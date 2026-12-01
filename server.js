@@ -223,14 +223,25 @@ let _cache = null;        // authoritative in-memory copy
 let _writeTimer = null;   // debounce so bursts of saves cost one command
 let _writePending = false;
 
+// Upstash free tier: 10 GB of traffic a month. Count what this server sends
+// and receives per day so it can be checked in /api/version.
+const _redisUse = { day:'', commands:0, bytes:0, sets:0 };
+function redisCount(n){
+  const day = new Date().toISOString().slice(0,10);
+  if(_redisUse.day !== day){ _redisUse.day = day; _redisUse.commands = 0; _redisUse.bytes = 0; _redisUse.sets = 0; }
+  _redisUse.bytes += n;
+}
 async function redisCmd(command) {
+  const body = JSON.stringify(command);
+  redisCount(body.length); _redisUse.commands++; if(command[0] === 'SET') _redisUse.sets++;
   const r = await fetch(REDIS_URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${REDIS_TOKEN}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(command)
+    body
   });
   if (!r.ok) throw new Error(`Upstash HTTP ${r.status}: ${(await r.text()).slice(0,200)}`);
-  const d = await r.json();
+  const txt = await r.text(); redisCount(txt.length);
+  const d = JSON.parse(txt);
   if (d.error) throw new Error('Upstash error: ' + d.error);
   return d.result;
 }
@@ -285,7 +296,13 @@ function readData() {
   return JSON.parse(JSON.stringify(_cache));
 }
 
-function writeData(data) {
+// Bot reports arrive every 5 minutes from 11 bots. Saving the whole record
+// to Upstash after each one used 10 GB in two weeks (Nov 2026), so their
+// saves are "lazy": kept in memory and written at most every 15 minutes.
+// Your own edits, alerts and the emergency stop still save at once.
+const LAZY_SAVE_MS = +process.env.LAZY_SAVE_MS || 15 * 60000;   // env only for tests
+let _writeDue = 0;
+function writeData(data, opts) {
   // Every write gets a revision stamp. Clients send back the revision they
   // loaded, which lets the server spot a stale payload and merge instead of
   // blindly overwriting (see /api/data below).
@@ -299,8 +316,11 @@ function writeData(data) {
   // Debounce: several writeData calls in quick succession (common during a
   // sync) collapse into a single Redis command.
   _writePending = true;
+  const due = Date.now() + (opts && opts.lazy ? LAZY_SAVE_MS : 400);
+  if (_writeTimer && _writeDue <= due) return;      // a save is already coming sooner
   if (_writeTimer) clearTimeout(_writeTimer);
-  _writeTimer = setTimeout(flushToRedis, 400);
+  _writeDue = due;
+  _writeTimer = setTimeout(() => { _writeTimer = null; _writeDue = 0; flushToRedis(); }, due - Date.now());
 }
 
 async function flushToRedis() {
@@ -311,6 +331,9 @@ async function flushToRedis() {
   } catch (e) {
     console.log('Redis write failed, will retry on next write:', e.message);
     _writePending = true; // don't lose the pending state
+    // Try again in 15 minutes even if nothing else changes (not sooner, so a
+    // suspended database isn't hammered).
+    if (!_writeTimer){ _writeDue = Date.now() + LAZY_SAVE_MS; _writeTimer = setTimeout(() => { _writeTimer = null; _writeDue = 0; flushToRedis(); }, LAZY_SAVE_MS); }
   }
 }
 
@@ -382,6 +405,7 @@ async function flushAndExit(signal) {
   console.log(`Received ${signal} — flushing pending data…`);
   if (_writeTimer) clearTimeout(_writeTimer);
   try { await flushToRedis(); } catch(e) {}
+  try { await botxFlushAll(); } catch(e) {}
   process.exit(0);
 }
 process.on('SIGTERM', () => flushAndExit('SIGTERM'));
@@ -1064,7 +1088,7 @@ app.post('/api/telegram/register-webhook', async (req, res) => {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-11-13-entries-badge';
+const BUILD_VERSION = '2026-11-16-save-less';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed, without
 // depending on Telegram. VAPID keys are generated once and kept in
@@ -1273,6 +1297,7 @@ app.post('/api/reminders/test-delivery', async (req, res) => {
 app.get('/api/version', (req, res) => {
   res.json({
     version: BUILD_VERSION,
+    storageToday: USE_REDIS ? { day:_redisUse.day, commands:_redisUse.commands, saves:_redisUse.sets, mb:+(_redisUse.bytes/1048576).toFixed(1) } : null,
     features: {
       taskNotesFromCommas: true,
       perOccurrenceRecurringDone: true,
@@ -5021,11 +5046,24 @@ const BOT_ORIGINS = ['live','cached','historical','hypothetical'];
 const BOT_ITEM_STATES = ['watching','bought','sold','target_hit','unsellable','worthless','partly_sold'];
 const BOTX_DIR = path.join(DATA_DIR, 'bot-extra');
 const _botx = new Map();                      // bot id -> { simulations, items, at }
-async function botxPut(id, obj){
-  _botx.set(id, obj);
+const _botxDirty = new Map();                 // bot id -> timer of the coming save
+async function botxWrite(id){
+  _botxDirty.delete(id);
+  const obj = _botx.get(id); if(!obj) return;
   const txt = JSON.stringify(obj);
   if(USE_REDIS) return redisCmd(['SET', 'organizer:botx:'+id, txt]);
   fs.mkdirSync(BOTX_DIR, { recursive:true }); fs.writeFileSync(path.join(BOTX_DIR, id+'.json'), txt);
+}
+// Kept in memory at once; written to storage at most every 15 minutes per bot
+// (the bot sends all of it again 5 minutes later anyway).
+async function botxPut(id, obj){
+  _botx.set(id, obj);
+  if(!USE_REDIS) return botxWrite(id);
+  if(_botxDirty.has(id)) return;
+  _botxDirty.set(id, setTimeout(() => botxWrite(id).catch(e => console.log('Bot extra save failed:', e.message)), LAZY_SAVE_MS));
+}
+async function botxFlushAll(){
+  for(const [id, t] of [..._botxDirty]){ clearTimeout(t); await botxWrite(id).catch(() => {}); }
 }
 async function botxGet(id){
   if(_botx.has(id)) return _botx.get(id);
@@ -5494,7 +5532,7 @@ app.post('/api/bot/report', async (req, res) => {
   }
   bot.log = bot.log.slice(-100);
   bot.seen = [...seen].slice(-300);
-  writeData(d);
+  writeData(d, { lazy: fresh.length === 0 });
   for(const a of made){
     try{ await sendWebPush(a.title, a.body, { bot:1, ...(a.tab ? { tab:a.tab } : {}), ...(a.item ? { item:a.item } : {}), date:a.date, id:a.evId, tag:'bot-'+a.evId, alertId:a.id, badge: alertsCount(d) }, { ttl: 24*3600, urgency: a.kind==='trade' ? 'normal' : 'high' }); }
     catch(e){ console.log('Bot push failed:', e.message); }
