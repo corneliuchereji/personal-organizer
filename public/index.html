@@ -2304,6 +2304,92 @@ html[data-look="d"] #nextUp .nu-chips span{background:#000;color:#fff}
   #weekStrip button{min-height:54px}
 }
 
+
+/* ═══ Release 2 (Dec 2026): Widgets and Settings screens, one card style ═══ */
+#wscreen,#sscreen{display:none;padding:calc(env(safe-area-inset-top) + 16px) 16px 24px}
+body.vw-wid #wscreen,body.vw-set #sscreen{display:block}
+.scr-h{font-family:var(--font-d);font-size:28px;font-weight:800;letter-spacing:-.02em;color:var(--txt);margin:4px 2px 12px}
+html[data-look="b"] .scr-h{font-weight:600}
+.scr-sect{display:flex;align-items:center;gap:8px;margin:22px 2px 10px}
+.scr-sect h2{flex:1;font-family:var(--font-d);font-size:19px;margin:0;color:var(--txt)}
+.ws-search{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border-radius:var(--r);background:rgba(var(--hi),.06);border:1px solid var(--border);color:var(--txt2)}
+html[data-look="b"] .ws-search{background:#fff}
+.ws-search input{flex:1;min-width:0;border:0;background:none;color:var(--txt);font:inherit;font-size:16px;outline:0}
+.ws-search i{font-size:20px}
+.ws-peeks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.ws-peek{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;min-height:108px;text-align:left;cursor:pointer;font:inherit;color:var(--txt);
+  border-radius:var(--rl);border:1px solid var(--border);background:linear-gradient(160deg,color-mix(in srgb,var(--wt) 14%,transparent),rgba(var(--hi),.03) 75%)}
+.ws-peek .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:color-mix(in srgb,var(--wt) 20%,transparent);color:var(--wt)}
+.ws-peek .n{font-size:13px;color:var(--txt2);margin-top:4px}
+.ws-peek .v{font-family:var(--font-d);font-size:16px;font-weight:700;line-height:1.25;color:var(--txt)}
+.ws-peek .d{font-size:13px;line-height:1.35;color:var(--txt2)}
+.ws-peek .n{font-weight:650}
+.scr-sect h2{white-space:nowrap}
+@media(max-width:360px){.scr-sect h2{font-size:17px}.ws-sort{max-width:112px}}
+.ws-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ws-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;min-height:84px;font:inherit;font-size:12px;font-weight:600;color:var(--txt2);
+  text-align:center;line-height:1.2;border:0;background:none;border-radius:var(--r);cursor:pointer}
+.ws-tile .ic{position:relative;width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:22px;background:rgba(var(--hi),.06);border:1px solid var(--border);color:var(--wt)}
+html[data-look="b"] .ws-tile .ic{background:#fff}
+.ws-tile .wtile-count{top:-6px;right:-8px}
+.ws-tile.hide,.ws-peek.hide{display:none}
+.ws-sort{height:36px;border-radius:var(--r);border:1px solid var(--border);background:var(--field);color:var(--txt);font:inherit;font-size:13px;padding:0 8px}
+.ws-links{display:flex;flex-direction:column;gap:6px}
+.ws-found{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 12px;margin-top:6px;border-radius:var(--r);border:1px solid var(--border);
+  background:rgba(var(--hi),.04);font:inherit;color:var(--txt);text-align:left;cursor:pointer}
+.ws-found small{display:block;color:var(--txt2);font-size:12.5px}
+.ws-empty{padding:18px;text-align:center;color:var(--txt3);font-size:14px}
+/* Settings list */
+.set-row{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 14px;margin-bottom:8px;border-radius:var(--rl);border:1px solid var(--border);
+  background:rgba(var(--hi),.045);font:inherit;color:var(--txt);text-align:left;cursor:pointer}
+html[data-look="b"] .set-row{background:#fff}
+.set-row .ic{width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:20px;background:rgba(var(--hi),.08);color:var(--accent)}
+.set-row b{display:block;font-size:15px}
+.set-row small{display:block;color:var(--txt2);font-size:12.5px;margin-top:2px}
+.set-row > i:last-child{margin-left:auto;color:var(--txt3);font-size:18px}
+.set-grp{font-size:13px;font-weight:600;color:var(--txt2);margin:18px 4px 8px}
+#bnav [data-v="wid"]{position:relative}
+#bnav [data-v="wid"].has-new::after{content:"";position:absolute;top:6px;right:calc(50% - 18px);width:8px;height:8px;border-radius:50%;background:#ef4444}
+@media(max-width:900px){
+  body.vw-wid #wx,body.vw-wid #lp,body.vw-set #wx,body.vw-set #lp{display:none}
+  body.vw-wid #tools,body.vw-set #tools{display:none}
+}
+@media(min-width:901px){
+  #wscreen,#sscreen{grid-area:1/2/3/4;overflow-y:auto;padding:24px 28px;border-radius:var(--rl);background:var(--bg1);border:1px solid var(--border)}
+  body.vw-wid #wx,body.vw-wid #lp,body.vw-wid #cal,body.vw-set #wx,body.vw-set #lp,body.vw-set #cal{display:none}
+  .ws-peeks{grid-template-columns:repeat(4,1fr)}
+  .ws-tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+  #sscreen > *{max-width:640px}
+  #wscreen > *{max-width:960px}
+}
+
+/* One card style for tasks in every look (the cream "paper" cards are retired).
+   The card takes the look's own colours; the group colour stays on the spine. */
+html{--k-txt:var(--txt);--k-txt2:var(--txt2);--k-txt3:var(--txt3);--k-border:var(--border);--k-border2:var(--border2)}
+html .ecard.task{--txt:var(--k-txt);--txt2:var(--k-txt2);--txt3:var(--k-txt3);--border:var(--k-border);--border2:var(--k-border2);
+  background:rgba(var(--hi),.06);border:1px solid var(--k-border);box-shadow:none;color:var(--txt)}
+html[data-look="b"] .ecard.task{background:#fff;box-shadow:0 1px 2px rgba(20,29,58,.06),0 6px 16px -8px rgba(20,29,58,.12)}
+html[data-look="c"] .ecard.task{background:#1C2529;border-color:transparent}
+html[data-look="d"] .ecard.task{background:#000;border-color:#5C5C5C}
+html .ecard.task .ec-title{font-family:var(--font-d);font-weight:650;font-size:16px;color:var(--txt)}
+html[data-look="a"] .ecard.task .ec-title{font-family:inherit}
+html .ecard.task .ea{background:rgba(var(--hi),.06);color:var(--txt2);border:1px solid var(--k-border)}
+html .ecard.task .ea:hover{background:rgba(var(--hi),.12);color:var(--txt)}
+html .ecard.task .plabel.normal,html .ecard.task .plabel.low{background:rgba(var(--hi),.08);color:var(--txt2)}
+html .ecard.task .plabel.high{background:rgba(251,146,60,.16);color:#fdba74}
+html .ecard.task .plabel.very{background:rgba(248,113,113,.16);color:#fca5a5}
+html[data-look="b"] .ecard.task .plabel.high{color:#9A3412}
+html[data-look="b"] .ecard.task .plabel.very{color:#991B1B}
+html .ecard.task .rem-badge{background:rgba(167,139,250,.14)!important;color:#c4b5fd!important;border-color:rgba(167,139,250,.3)!important}
+html[data-look="b"] .ecard.task .rem-badge{background:rgba(91,63,184,.08)!important;color:#5B3FB8!important;border-color:rgba(91,63,184,.22)!important}
+html .ecard.task .grp-name{color:color-mix(in srgb,var(--gc) 70%,var(--k-txt))!important}
+html .ecard.task.concert{background:linear-gradient(180deg,rgba(240,139,184,.12),rgba(240,139,184,.04))}
+html[data-look="b"] .ecard.task.concert{background:#FFF5F9}
+html .ecard.task.overdue{border-color:rgba(239,68,68,.55);box-shadow:inset 0 0 0 1px rgba(239,68,68,.25)}
+html .ecard.task:hover{border-color:var(--k-border2)}
+html:not([data-look="b"]) .ecard.task .od-pill{color:#fca5a5;background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.45)}
+html .ecard.task .al-snooze .sh-chip{background:rgba(250,204,21,.14);border-color:rgba(250,204,21,.4);color:var(--txt)}
+
 /* Settings → Look picker */
 .look-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px}
 .look-pick button{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:6px;min-height:76px;border-radius:var(--r);
@@ -2363,8 +2449,8 @@ html[data-look="d"] #nextUp .nu-chips span{background:#000;color:#fff}
   <button type="button" data-v="today" aria-current="page" onclick="bnGo('today')"><i class="ti ti-sun"></i><span>Today</span></button>
   <button type="button" data-v="cal" onclick="bnGo('cal')"><i class="ti ti-calendar-month"></i><span>Calendar</span></button>
   <button type="button" class="bn-add" onclick="openAddTask()" aria-label="Add"><i class="ti ti-plus"></i><span>Add</span></button>
-  <button type="button" data-v="wid" onclick="toggleWidgets(event)"><i class="ti ti-apps"></i><span>Widgets</span></button>
-  <button type="button" data-v="set" onclick="openSettings()"><i class="ti ti-settings"></i><span>Settings</span></button>
+  <button type="button" data-v="wid" onclick="bnGo('wid')"><i class="ti ti-apps"></i><span>Widgets</span></button>
+  <button type="button" data-v="set" onclick="bnGo('set')"><i class="ti ti-settings"></i><span>Settings</span></button>
 </nav>
 <!-- crypto removed -->
 
@@ -2394,6 +2480,9 @@ html[data-look="d"] #nextUp .nu-chips span{background:#000;color:#fff}
   <div id="calUp"></div>
 </div>
 
+<!-- WIDGETS and SETTINGS screens (Dec 2026) -->
+<section id="wscreen" aria-label="Widgets"></section>
+<section id="sscreen" aria-label="Settings"></section>
 <!-- right panel removed -->
 
 <!-- WIDGET LAUNCHER -->
@@ -2841,6 +2930,7 @@ function agendaEventsOnDay(ds){
 
 // ─── MODAL ───────────────────────────────────────────────
 function closeModal(){
+  setTimeout(()=>{ try{ if(document.body.classList.contains('vw-wid')) renderWScreen(); }catch(e){} }, 0);
   if(typeof btLwcClear==='function') btLwcClear();
   // The life timer ticks once a second; stop it as soon as its dialog goes.
   if(typeof _timerInt!=='undefined' && _timerInt){ clearInterval(_timerInt); _timerInt=null; }
@@ -3887,7 +3977,7 @@ function openSettings(){
   showModal('Settings',
     '<div class="slabel"><i class="ti ti-palette"></i> Look on this device</div>'+lookPickerHtml()+
     '<div style="font-size:10px;color:var(--txt3);margin-bottom:4px">Each phone or computer keeps its own choice.</div>'+
-    '<div class="slabel" style="margin-top:14px">Groups</div>'+
+    '<div class="slabel" style="margin-top:14px"><i class="ti ti-tags"></i> Groups</div>'+
     '<div>'+S.groups.map(g=>'<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><span style="width:10px;height:10px;border-radius:50%;background:'+g.color+';flex-shrink:0;display:inline-block"></span><span style="flex:1;font-size:13px">'+escHtml(g.name)+'</span><button class="btn sm" onclick="editGroup(\''+g.id+'\')"><i class="ti ti-edit"></i></button><button class="btn sm red" onclick="delGroup(\''+g.id+'\')"><i class="ti ti-trash"></i></button></div>').join('')+'</div>'+
     '<button class="btn" style="margin-top:10px;width:100%;justify-content:center" onclick="newGroup()"><i class="ti ti-plus"></i> New group</button>'+
     '<div class="slabel" style="margin-top:14px"><i class="ti ti-ball-football"></i> Sport follows</div>'+
@@ -10202,20 +10292,26 @@ window.addEventListener('load', ()=>{
 // stay visible and the bar is a menu on the left.
 const _isPhone=()=>window.matchMedia('(max-width:900px)').matches;
 function bnMark(v){ document.querySelectorAll('#bnav [data-v]').forEach(b=>{ if(b.dataset.v===v) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); }); }
+const VW=['vw-cal','vw-wid','vw-set'];
+function bnSet(cls){ VW.forEach(c=>document.body.classList.toggle(c, c===cls)); }
+function bnTop(){ try{ window.scrollTo({top:0}); document.body.scrollTo && document.body.scrollTo({top:0}); ['wscreen','sscreen'].forEach(id=>{ const e=document.getElementById(id); if(e) e.scrollTop=0; }); }catch(e){} }
 function bnGo(v){
-  const wasCal=document.body.classList.contains('vw-cal');
+  const wasCal=document.body.classList.contains('vw-cal'), wasToday=!VW.some(c=>document.body.classList.contains(c));
+  closeWidgets();
   if(v==='today'){
     // Tapping Today while on Today jumps back to today's date.
-    if(!wasCal || !_isPhone()) gotoToday();
-    document.body.classList.remove('vw-cal'); bnMark('today');
+    if(wasToday || !_isPhone()) gotoToday();
+    bnSet(null); bnMark('today');
   } else if(v==='cal'){
     if(wasCal || !_isPhone()){ S.weekOffset=0; renderCal(); }
-    document.body.classList.add('vw-cal'); bnMark(_isPhone()?'cal':'today'); renderCalUp();
-  }
-  try{ (document.scrollingElement||document.documentElement).scrollTo({top:0}); document.body.scrollTo && document.body.scrollTo({top:0}); }catch(e){}
+    if(_isPhone()){ bnSet('vw-cal'); bnMark('cal'); renderCalUp(); }
+    else { bnSet(null); bnMark('cal'); }
+  } else if(v==='wid'){ bnSet('vw-wid'); bnMark('wid'); renderWScreen(); }
+  else if(v==='set'){ bnSet('vw-set'); bnMark('set'); renderSScreen(); }
+  bnTop();
 }
 // Picking a day in the month opens it on the Today screen (phone).
-{ const _sd=selectDay; selectDay=function(ds){ _sd(ds); if(_isPhone() && document.body.classList.contains('vw-cal')){ document.body.classList.remove('vw-cal'); bnMark('today'); try{ window.scrollTo({top:0}); document.body.scrollTo && document.body.scrollTo({top:0}); }catch(e){} } }; }
+{ const _sd=selectDay; selectDay=function(ds){ _sd(ds); if(VW.some(c=>document.body.classList.contains(c)) && (_isPhone() || !document.body.classList.contains('vw-cal'))){ bnSet(null); bnMark('today'); bnTop(); } }; }
 
 function _evMins(ev){ const t=ev && ev.time ? fmtTime(ev.time) : ''; const m=String(t).match(/^(\d{1,2}):(\d{2})/); return m ? (+m[1])*60+(+m[2]) : null; }
 function _inText(mins){ if(mins<1) return 'now'; const h=Math.floor(mins/60), m=mins%60; return (h?h+' h ':'')+(m||!h?m+' min':'').trim(); }
@@ -10268,11 +10364,79 @@ window.addEventListener('load', ()=>{
   setInterval(()=>{ try{ renderNextUp(); }catch(e){} }, 60000);
 });
 
+
+// ─── WIDGETS SCREEN (Dec 2026) ───
+// Search, four live previews (the first widgets in your order that have
+// something to show) and every widget as a tile. Same widgets, same actions
+// as the old drop-down panel; Manage and the sort order still work.
+function wsSort(v){ try{ localStorage.setItem('org:wsort', v); }catch(e){} renderWScreen(); }
+function renderWScreen(){
+  const el=document.getElementById('wscreen'); if(!el) return;
+  const q=(el.querySelector('#wsQ')||{}).value||'';
+  const list=wSorted(getWidgets()), tools=list.filter(w=>w.action), links=list.filter(w=>!w.action);
+  const tint=w=>WIDGET_TINT[w.action]||'#8CA8FF';
+  // Previews: widgets with something live to show first, then the next ones in your order.
+  const live=tools.map(w=>({w,p:widgetPeek(w),live:true})).filter(x=>x.p);
+  const peeks=[...live, ...tools.filter(w=>!live.some(x=>x.w===w)).map(w=>({w,p:w.desc||'',live:false}))].slice(0,4);
+  el.innerHTML='<h1 class="scr-h">Widgets</h1>'+
+    '<label class="ws-search"><i class="ti ti-search"></i><input id="wsQ" type="search" placeholder="Search widgets and tasks" autocomplete="off" aria-label="Search widgets and tasks"></label>'+
+    '<div id="wsFound"></div>'+
+    '<div class="ws-peeks">'+peeks.map(x=>'<button type="button" class="ws-peek" data-n="'+escHtml((x.w.name||'').toLowerCase())+'" style="--wt:'+tint(x.w)+'" onclick="openWidget(\''+x.w.id+'\')">'+
+      '<span class="ic"><i class="ti '+(x.w.icon||'ti-apps')+'"></i>'+widgetCount(x.w)+'</span><span class="n">'+escHtml(x.w.name)+'</span><span class="'+(x.live?'v':'d')+'">'+escHtml(x.p)+'</span></button>').join('')+'</div>'+
+    '<div class="scr-sect"><h2>All widgets</h2><select class="ws-sort" aria-label="Sort widgets" onchange="wsSort(this.value)">'+
+      [['custom','Your order'],['az','A to Z'],['za','Z to A'],['used','Most used']].map(o=>'<option value="'+o[0]+'"'+(wSort()===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'+
+      '<button class="btn sm" onclick="manageWidgets()"><i class="ti ti-adjustments"></i> Manage</button></div>'+
+    '<div class="ws-tiles">'+tools.map(w=>'<button type="button" class="ws-tile" data-n="'+escHtml((w.name||'').toLowerCase())+'" style="--wt:'+tint(w)+'" onclick="openWidget(\''+w.id+'\')">'+
+      '<span class="ic"><i class="ti '+(w.icon||'ti-apps')+'"></i>'+widgetCount(w)+'</span>'+escHtml(w.name)+'</button>').join('')+'</div>'+
+    (links.length?'<div class="scr-sect"><h2>Links</h2></div><div class="ws-links">'+links.map(w=>'<button type="button" class="ws-found ws-link" data-n="'+escHtml((w.name||'').toLowerCase())+'" onclick="openWidget(\''+w.id+'\')"><i class="ti '+(w.icon||'ti-external-link')+'"></i><span style="flex:1"><b>'+escHtml(w.name)+'</b>'+(w.desc?'<small>'+escHtml(w.desc)+'</small>':'')+'</span><i class="ti ti-arrow-up-right"></i></button>').join('')+'</div>':'')+
+    (!list.length?'<div class="ws-empty">No widgets yet. Tap Manage to add some.</div>':'');
+  const inp=el.querySelector('#wsQ'); inp.value=q; inp.addEventListener('input', wsFilter); if(q) wsFilter();
+}
+function wsFilter(){
+  const el=document.getElementById('wscreen'), q=(el.querySelector('#wsQ').value||'').trim().toLowerCase();
+  el.querySelectorAll('.ws-tile,.ws-peek,.ws-link').forEach(t=>t.classList.toggle('hide', !!q && !t.dataset.n.includes(q)));
+  const out=el.querySelector('#wsFound');
+  if(q.length<2){ out.innerHTML=''; return; }
+  const hits=(S.tasks||[]).filter(t=>((t.name||'')+' '+(t.notes||'')).toLowerCase().includes(q)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,8);
+  out.innerHTML=hits.length ? '<div class="scr-sect"><h2>Tasks</h2></div>'+hits.map(t=>'<button type="button" class="ws-found" onclick="selectDay(\''+escHtml(t.date||TODAY)+'\')"><i class="ti ti-checkbox"></i><span style="flex:1"><b>'+escHtml(t.name||'')+'</b><small>'+(t.date?fmtShort(parseD(t.date)):'')+(t.time?' · '+escHtml(fmtTime(t.time)):'')+(t.repeat&&t.repeat!=='none'?' · repeats':'')+'</small></span></button>').join('')
+    : (el.querySelectorAll('.ws-tile:not(.hide),.ws-peek:not(.hide),.ws-link:not(.hide)').length ? '' : '<div class="ws-empty">Nothing matches. Try a shorter word.</div>');
+}
+// The bar's Widgets button gets the same "something new" dot as the old one.
+{ const _wd=widgetsDot; widgetsDot=function(){ _wd(); const b=document.querySelector('#bnav [data-v="wid"]'); if(b) b.classList.toggle('has-new', !!(_bt && _bt.unseen)); if(document.body.classList.contains('vw-wid')) try{ const q=document.getElementById('wsQ'); if(!q || document.activeElement!==q) renderWScreen(); }catch(e){} }; }
+
+// ─── SETTINGS SCREEN (Dec 2026) ───
+// A list of topics; each opens the same settings as before, showing just
+// that topic. "Everything" shows the whole page as it used to be.
+const SET_TOPICS=[
+  ['Everyday',[['ti-palette','Look on this device','Night, Paper, Lamp or Ink'],['ti-bell','Notifications on this device','Turn on, test, check delivery'],['ti-car','Travel & leave-by','Leave-by reminders, traffic, time to spare']]],
+  ['Your calendar',[['ti-tags','Groups','Colours for your tasks'],['ti-ball-football','Sport follows','Teams and competitions you follow'],['ti-book','Bible reading plan','Verses a day, start date, time']]],
+  ['This app',[['ti-lock','Private','Keys, home address, Claude connector, backups, password'],['ti-refresh','App version & updates','Check for updates and refresh'],['ti-device-mobile','Install as an app','Home screen and desktop install']]]];
+function renderSScreen(){
+  const el=document.getElementById('sscreen'); if(!el) return;
+  el.innerHTML='<h1 class="scr-h">Settings</h1>'+SET_TOPICS.map(([g,rows])=>'<div class="set-grp">'+g+'</div>'+rows.map(([ic,n,d])=>
+    '<button type="button" class="set-row" onclick="openSettingsTopic(\''+n.replace(/'/g,"\\'")+'\')"><span class="ic"><i class="ti '+ic+'"></i></span><span><b>'+escHtml(n)+'</b><small>'+escHtml(d)+'</small></span><i class="ti ti-chevron-right"></i></button>').join('')).join('')+
+    '<div class="set-grp">&nbsp;</div><button type="button" class="set-row" onclick="openSettings()"><span class="ic"><i class="ti ti-list"></i></span><span><b>Everything on one page</b><small>All settings, as before</small></span><i class="ti ti-chevron-right"></i></button>';
+}
+function openSettingsTopic(name){
+  openSettings();
+  const body=document.getElementById('mBody'); if(!body) return;
+  const norm=t=>String(t||'').replace(/\s+/g,' ').trim().toLowerCase();
+  let cur=null, found=false;
+  [...body.children].forEach(ch=>{
+    if(ch.classList && ch.classList.contains('slabel')) cur=norm(ch.textContent);
+    const mine = cur===norm(name);
+    if(mine) found=true;
+    ch.style.display = mine && !(ch.classList && ch.classList.contains('slabel')) ? '' : 'none';
+  });
+  if(!found){ [...body.children].forEach(ch=>ch.style.display=''); return; }
+  const t=document.getElementById('mTitle'); if(t) t.textContent=name;
+}
+
 // ─── VERSION / FORCE UPDATE ───────────────────────────────
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-01-new-look';
+const APP_BUILD='2026-12-01-widgets-settings';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
