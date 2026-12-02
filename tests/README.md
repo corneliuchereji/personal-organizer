@@ -16,6 +16,7 @@ node tests/sign-in-screens.js              # own test copy: sign-in screen in ev
 node tests/live-clock.js                   # a live match clock sent as a number doesn't crash Today
 node tests/quick-add.js                   # + sheet: "dentist Friday 3pm" fills the form
 node tests/notify.js                      # notification kinds, quiet hours, morning summary (own copy, ~2 min)
+node tests/secrets.js                     # diagnostic pages never show a key; strong connector secret
 node tests/friendly-errors.js             # errors shown as plain words, no web addresses or traces
 node tests/icons.js                        # every icon the page uses is in the small icon font
 ```

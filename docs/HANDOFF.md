@@ -1,6 +1,6 @@
 # Personal Organizer — project handoff
 
-Updated 3 Dec 2026 · build **2026-12-03-quick-add-quiet-hours**
+Updated 3 Dec 2026 · build **2026-12-03-tidy-ups**
 
 Everything needed to carry on in a fresh chat. To work on the code, attach `server.js`, `index.html`
 and `sw.js` with this file, or let Claude clone the public repo (read-only).
@@ -75,8 +75,8 @@ release in one commit, on a branch first, merged to `main` only when Corneliu sa
    Always state the order with each delivery.
 3. In the app: Settings → **Check for updates & refresh**. Both lines must match:
    ```
-   App build:    2026-12-03-quick-add-quiet-hours   (index.html, APP_BUILD)
-   Server build: 2026-12-03-quick-add-quiet-hours   (server.js, BUILD_VERSION)
+   App build:    2026-12-03-tidy-ups   (index.html, APP_BUILD)
+   Server build: 2026-12-03-tidy-ups   (server.js, BUILD_VERSION)
    SW cache:     organizer-shell-v21        (sw.js, CACHE)
    ```
    If they differ, one file didn't deploy (check Northflank builds). This is the first thing to check
@@ -149,6 +149,10 @@ sent as one round-up when they end; a calendar reminder for something starting b
 hours end still comes through. Tests he taps and the morning summary pass `{always:true}`. The
 morning summary (`sendDigest`, once a day, `notifyState.digestLast` in `KEEP_SERVER_SIDE`) lists
 today's events and opens Today. New push senders: set `data.kind` or rely on `pushKind`. Test: `tests/notify.js`.
+
+**Diagnostic pages** (`/api/…debug…`): only for a signed-in device, and every answer goes through
+`maskSecrets` (a middleware), which replaces any saved key/secret/password with "…" + its last 4.
+TheSportsDB puts its key in the web address, so this matters. Test: `tests/secrets.js`.
 
 **Error messages** (2 Dec 2026): the server's `friendlyError(e)` and the page's `friendlyErr(e)` turn
 technical errors (ENOTFOUND, HTTP 500, TypeError, bad JSON) into plain words; the original goes to the

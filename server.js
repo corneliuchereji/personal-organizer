@@ -33,6 +33,12 @@ app.use('/api/bot/report', (req, res, next) => {
 // signed-out caller's upload isn't even read.
 app.use((req, res, next) => authGate(req, res, next));
 app.use(express.json({ limit:'12mb' }));
+// Diagnostic pages (…/debug…) show raw answers from outside services, and some of those
+// addresses contain a key. Every saved key is blanked out of their answers (Dec 2026).
+app.use('/api', (req, res, next) => {
+  if (/debug/i.test(req.path)) { const send = res.json.bind(res); res.json = o => send(maskSecrets(o)); }
+  next();
+});
 // A body that isn't valid JSON gets a clear JSON answer (instead of an HTML error page).
 app.use((err, req, res, next) => {
   if(err && (err.type === 'entity.parse.failed' || err instanceof SyntaxError)) return res.status(400).json({ error:'The request body is not valid JSON: '+String(err.message).slice(0,120) });
@@ -75,6 +81,18 @@ function friendlyError(e){
 const crypto = require('crypto');
 const PRIVATE_SETTING_KEYS = ['footballDataKey','highlightlyKey','apiFootballKey','tsdbKey','orsKey',
   'mcpSecret','homeAddress','homeLat','homeLon','homeName','vapidPrivateKey','privatePass','cartoKey','ticketmasterKey','remoteKey','remotePhones','shellyKey','shellyServer','botKey'];
+// Replaces every saved key / secret / password found anywhere in a value with "…" + its last 4.
+function maskSecrets(o){
+  try {
+    const st = (_cache && _cache.settings) || {};
+    const vals = PRIVATE_SETTING_KEYS.filter(k => /key|secret|pass|server/i.test(k))
+      .map(k => st[k]).filter(v => typeof v === 'string' && v.length >= 6).sort((a, b) => b.length - a.length);
+    if (!vals.length) return o;
+    let t = JSON.stringify(o);
+    for (const v of vals) { const enc = JSON.stringify(v).slice(1, -1); t = t.split(enc).join('…' + v.slice(-4)); }
+    return JSON.parse(t);
+  } catch (e) { return { error: 'Couldn’t show this safely.' }; }
+}
 // Telegram settings, retired with Telegram (Dec 2026). Removed from stored
 // data at startup and never accepted from a browser, a backup or a snapshot.
 const RETIRED_SETTING_KEYS = ['tgToken','tgChatId','tgMorningHour','tgMorningMin','tgWeeklyDay'];
@@ -1242,7 +1260,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-03-quick-add-quiet-hours';
+const BUILD_VERSION = '2026-12-03-tidy-ups';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
@@ -1923,16 +1941,6 @@ app.delete('/api/follows/:kind/:id', (req, res) => {
 // them. Kickoff times below are already converted from Italian local time
 // to Romanian local time — Italy and Romania observe DST on identical
 // dates, so the offset is a constant +1 hour for every fixture here.
-const ACM_EL_FIXTURES = [
-  { date:'2026-09-16', time:'22:00', home:'AC Milan',      away:'S.L. Benfica' },
-  { date:'2026-10-15', time:'19:45', home:'Salzburg',      away:'AC Milan' },
-  { date:'2026-10-22', time:'22:00', home:'Bournemouth',   away:'AC Milan' },
-  { date:'2026-11-05', time:'19:45', home:'AC Milan',      away:'Ferencváros' },
-  { date:'2026-11-26', time:'19:45', home:'Olympiacos',    away:'AC Milan' },
-  { date:'2026-12-10', time:'22:00', home:'AC Milan',      away:'Sunderland' },
-  { date:'2027-01-21', time:'22:00', home:'Levski Sofia',  away:'AC Milan' },
-  { date:'2027-01-28', time:'22:00', home:'AC Milan',      away:'Ararat-Armenia' }
-];
 // Removes auto-synced fixtures that share an identical date+time with
 // other fixtures involving the same team — the signature of a provider
 // placeholder date (a whole campaign stamped onto one slot). Manual events
@@ -2081,33 +2089,6 @@ app.post('/api/sports/purge-placeholders', (req, res) => {
   } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
-app.post('/api/sports/seed-acm-el', (req, res) => {
-  try {
-    const d = readData();
-    if (!d.sportEvents) d.sportEvents = [];
-    let added = 0, skipped = 0;
-    for (const f of ACM_EL_FIXTURES) {
-      const id = 'acmel_' + f.date;
-      if (d.sportEvents.find(e => e.id === id)) { skipped++; continue; }
-      d.sportEvents.push({
-        id, source:'manual', provider:'manual', sport:'football', freq:'none',
-        date: f.date, time: f.time,
-        name: f.home + ' vs ' + f.away,
-        home: { name: f.home, logo:'' },
-        away: { name: f.away, logo:'' },
-        competitionId: null,
-        competitionName: 'UEFA Europa League', competitionLogo: '',
-        followType: 'team',   // renders as a highlighted card, like other AC Milan games
-        status: 'Not started', score: null,
-        notes: '', color: '#f97316'
-      });
-      added++;
-    }
-    writeData(d);
-    res.json({ ok:true, added, skipped, total: ACM_EL_FIXTURES.length });
-  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
-});
-
 app.post('/api/sports/sync-now', async (req, res) => {
   try { const { count, log } = await syncFixtures(); res.json({ ok:true, synced:count, log }); }
   catch(e){
@@ -2143,7 +2124,7 @@ app.get('/api/sports/debug-football', async (req, res) => {
       results.push({ label:t.label, url:t.url, status:'network-error', body:e.message });
     }
   }
-  res.json({ keyPrefix: key.slice(0,6)+'…'+key.slice(-4), results });
+  res.json({ keyPrefix: '…'+key.slice(-4), results });
 });
 
 // Diagnostic specifically for the "competition follow shows almost nothing"
@@ -3069,7 +3050,7 @@ function mcpSecret(data, create){
   const d = data || readData();
   if(!d.settings) d.settings = {};
   if(!d.settings.mcpSecret && create){
-    d.settings.mcpSecret = [...Array(4)].map(()=>Math.random().toString(36).slice(2,10)).join('');
+    d.settings.mcpSecret = crypto.randomBytes(16).toString('hex');   // strong random (was Math.random)
     writeData(d);
   }
   return d.settings.mcpSecret || null;

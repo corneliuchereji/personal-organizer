@@ -75,6 +75,7 @@ node tests/icons.js                     # every icon used is in the small icon f
 node tests/friendly-errors.js           # errors on screen are plain words
 node tests/quick-add.js                 # quick add in the + sheet
 node tests/notify.js                    # kinds off, quiet hours, morning summary (own copy, ~2 min)
+node tests/secrets.js                   # debug pages never show a key; strong connector secret
 node --check server.js && node --check public/sw.js
 ```
 Also syntax-check the page's scripts (extract the `<script>` blocks of index.html into a .js file and
@@ -113,3 +114,6 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
 - Quick add and notification settings 3 Dec 2026 (build 2026-12-03-quick-add-quiet-hours): quick add
   reuses the chat reader (`parseTaskText`); every push goes through `sendWebPush`, which applies
   kinds turned off and quiet hours (HANDOFF). The review's open items are all done.
+- Tidy-ups 3 Dec 2026 (build 2026-12-03-tidy-ups): debug answers pass through `maskSecrets`; MCP secret
+  from `crypto.randomBytes`. The "Import AC Milan Europa League fixtures" button and its route were
+  removed at his request (fixtures already imported stay). Still open, ask first: fewer `readData` copies.
