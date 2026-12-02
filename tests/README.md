@@ -17,6 +17,8 @@ node tests/live-clock.js                   # a live match clock sent as a number
 node tests/quick-add.js                   # + sheet: "dentist Friday 3pm" fills the form
 node tests/notify.js                      # notification kinds, quiet hours, morning summary (own copy, ~2 min)
 node tests/secrets.js                     # diagnostic pages never show a key; strong connector secret
+# (secrets.js sets a sign-in password on the test copy: run it last, or restart run-local.sh after it)
+node tests/event-weather.js                # forecast temperature on task and match cards, every look
 node tests/friendly-errors.js             # errors shown as plain words, no web addresses or traces
 node tests/icons.js                        # every icon the page uses is in the small icon font
 ```

@@ -817,9 +817,8 @@ function formatEventLine(data, ev){
   if(ev._display==='collapsed'){
     let line = '🏆 <b>'+ev.name+'</b> — '+fmtTime(ev.time);
     ev.fixtures.forEach(f=>{
-      const score = (f.score && f.score.home!=null) ? '  ('+f.score.home+'-'+f.score.away+')' : '';
       const nm = (f.home && f.away) ? (f.home.name+' vs '+f.away.name) : f.name;
-      line += '\n   • '+nm+score;
+      line += '\n   • '+nm;   // no scores: see renderSportCard in index.html
     });
     const button = ev.count>1
       ? { text:'📋 '+ev.name+' — '+ev.count+' fixtures', callback_data:'fx|'+ev.date+'|'+ev.competitionId }
@@ -830,7 +829,6 @@ function formatEventLine(data, ev){
   // card in the app.
   let line = '⭐ <b>'+ev.name+'</b> — '+fmtTime(ev.time);
   if(ev.competitionName) line += '\n   <i>'+ev.competitionName+'</i>';
-  if(ev.score && ev.score.home!=null) line += '  ('+ev.score.home+'-'+ev.score.away+')';
   return { line, button:null };
 }
 
@@ -842,7 +840,6 @@ function formatFixtureListMsg(slot){
   let msg = '🏆 <b>'+slot.name+'</b>\n'+dateLabel+'\n\n';
   slot.fixtures.forEach(f=>{
     msg += '⏱ '+fmtTime(f.time)+' — <b>'+f.name+'</b>';
-    if(f.score && f.score.home!=null) msg += ' (' + f.score.home+'-'+f.score.away+')';
     msg += '\n';
   });
   return msg;
@@ -1260,7 +1257,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-03-tidy-ups';
+const BUILD_VERSION = '2026-12-03-weather-no-scores';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would

@@ -1242,12 +1242,13 @@ select option:checked{background:#2E3A78;color:#fff}
 .wx-day:active{transform:scale(0.97)}
 .wx-day.on{background:rgba(140,168,255,.16);box-shadow:inset 0 0 0 1px rgba(140,168,255,.5)}
 @media (max-width:380px){ .wx-stats{grid-template-columns:repeat(2,minmax(0,1fr))} }
-/* Weather chip on event cards (ivory cards, so darker ink) */
-.ev-wx{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;color:#3A3542;padding:1px 8px;border-radius:99px;
-  background:rgba(43,39,51,.06);border:1px solid rgba(43,39,51,.10);font-variant-numeric:tabular-nums}
+/* Weather chip on event cards: the forecast at the event's start. Tokens only, so the
+   temperature reads in every look (it was dark ink on dark cards after the redesign). */
+.ev-wx{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--txt);padding:1px 8px;border-radius:99px;
+  background:rgba(var(--hi),.07);border:1px solid var(--border);font-variant-numeric:tabular-nums}
 .ev-wx i{font-size:14px}
-.ev-wx.wet{background:rgba(37,99,235,.10);border-color:rgba(37,99,235,.28)}
-.ev-wx b{font-weight:650;color:#1d4ed8;margin-left:2px}
+.ev-wx.wet{background:rgba(var(--hi),.12)}
+.ev-wx b{font-weight:650;color:var(--accent);margin-left:2px}
 /* Sun (or moon) behind a cloud: "partly sunny" */
 .wxi2{position:relative;display:inline-block;width:1.2em;height:1em;vertical-align:middle;line-height:1}
 .wxi2 i{position:absolute;line-height:1}
@@ -3291,7 +3292,7 @@ function evWxChip(ev){
   const f=S.wx.forecast.find(x=>x.date===h.t.slice(0,10));
   const wet=h.rain>=30;
   const tip='Weather at '+h.t.slice(11,16)+' in '+(S.wxLocName||'your area')+': '+(WMO_TEXT[h.cond]||h.cond)+', '+h.temp+'°, '+h.rain+'% chance of rain';
-  return '<span class="ev-wx'+(wet?' wet':'')+'" title="'+escHtml(tip)+'">'+wxIconHtml(h.cond, wxIsNight(h.t, f), true)+h.temp+'°'+(wet?'<b>💧'+h.rain+'%</b>':'')+'</span>';
+  return '<span class="ev-wx'+(wet?' wet':'')+'" title="'+escHtml(tip)+'">'+wxIconHtml(h.cond, wxIsNight(h.t, f), true)+h.temp+'°'+(wet?'<b><i class="ti ti-droplet" aria-hidden="true"></i>'+h.rain+'%</b>':'')+'</span>';
 }
 
 // Fetches real weather from our backend (which calls Open-Meteo).
@@ -3309,6 +3310,7 @@ async function loadWeather(opts){
     const d=await r.json();
     S.wx=d;
     lsSet('org:wx', d);
+    const moved = String(S.wxLat)!==String(d.lat) || String(S.wxLon)!==String(d.lon) || (d.locName && d.locName!==S.wxLocName);
     S.wxLat=d.lat; S.wxLon=d.lon;
     if(d.locName) S.wxLocName=d.locName;
     renderWx();
@@ -3316,7 +3318,8 @@ async function loadWeather(opts){
     // Settings-only save. Routing this through the full saveState() meant
     // every weather refresh re-sent this tab's whole task list — which is
     // how a stale phone tab wiped tasks created on the laptop.
-    fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},
+    // Only when the place changed: every 30-minute refresh used to re-save it (needless database traffic).
+    if(moved) fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({wxLat:S.wxLat, wxLon:S.wxLon, wxLocName:S.wxLocName})})
       .then(r=>r.json()).then(x=>{ if(x && x._rev) S._rev = x._rev; })
       .catch(e=>console.log('Weather location save failed:',e.message));
@@ -3469,7 +3472,7 @@ function renderSportCard(ev){
   // One kickoff time per card, shown here under the competition name. The
   // fixture rows below repeat the same time, so they no longer print it.
   let meta='<span style="color:'+col+';font-size:9px">'+gName+'</span>'+
-    '<span class="ec-kick" style="color:'+col+'">'+fmtTime(ev.time)+'</span>';
+    '<span class="ec-kick" style="color:'+col+'">'+fmtTime(ev.time)+'</span>'+evWxChip(ev);
 
   if(ev._display==='collapsed'){
     // Generic competition slot — matches not involving a followed team never
@@ -3488,7 +3491,6 @@ function renderSportCard(ev){
     // every match at that time bundled directly beneath it — always visible,
     // no tap needed to see what's on. Each row still taps through to full detail.
     const rows=ev.fixtures.map(f=>{
-      const scoreTxt = f.score && f.score.home!=null ? (f.score.home+' - '+f.score.away) : '';
       // Same fixed two-row shape as the highlighted cards, so every fixture
       // in the app reads identically: home on top, away underneath.
       const nameHtml = (f.home && f.away)
@@ -3499,7 +3501,7 @@ function renderSportCard(ev){
         '<div style="color:var(--txt2);line-height:1.5;min-width:0">'+nameHtml+'</div>'+
         // Every fixture in this block kicks off at the same time, already
         // shown in the header — printing it again on each row was noise.
-        (scoreTxt ? '<span style="color:var(--txt3);white-space:nowrap;flex-shrink:0">'+scoreTxt+'</span>' : '')+'</div>';
+        '</div>';
     }).join('');
     return '<div class="ecard sport">'+
       '<div class="ec-top"><div class="ec-bar" style="background:'+col+'"></div>'+
@@ -3511,7 +3513,8 @@ function renderSportCard(ev){
 
   // Single fixture (team-follow match or a lone competition fixture)
   const hasTeams = ev.home && ev.away;
-  const scoreTxt = ev.score && (ev.score.home!=null) ? (ev.score.home+' - '+ev.score.away) : '';
+  // No scores on match cards (removed 3 Dec 2026 at Corneliu's request): fixtures only sync every
+  // 6 hours, so a stored score was usually out of date and did not match the real result.
   // A real followed-team match (has home/away team data) gets a visually
   // bigger, more prominent card than everything else — this is the match
   // the user specifically follows, so it should stand out.
@@ -3535,7 +3538,7 @@ function renderSportCard(ev){
         '<div style="display:flex;align-items:center;gap:8px">'+
           badgeImg(ev.away.logo,ev.away.name,col)+
           '<span style="flex:1;min-width:0">'+escHtml(ev.away.name)+'</span>'+
-          (scoreTxt?'<span style="color:var(--txt2);flex-shrink:0">'+scoreTxt+'</span>':'')+liveBadge(ev)+
+          liveBadge(ev)+
         '</div>'+
       '</div>'+
       (ev.competitionName?'<div style="font-size:11px;color:var(--txt3);margin-top:3px">'+escHtml(ev.competitionName)+'</div>':'')+
@@ -3551,7 +3554,7 @@ function renderSportCard(ev){
   return '<div class="ecard sport" onclick="showSportDetail(\''+ev.id+'\')" style="cursor:pointer">'+
     '<div class="ec-top"><div class="ec-bar" style="background:'+col+'"></div>'+
     '<div style="display:flex;align-items:center;gap:8px;flex:1">'+badges+
-    '<div class="ec-body" style="padding-left:0"><div class="ec-title">'+escHtml(ev.name)+(scoreTxt?' <span style="color:var(--txt2);font-weight:700">'+scoreTxt+'</span>':'')+'</div>'+
+    '<div class="ec-body" style="padding-left:0"><div class="ec-title">'+escHtml(ev.name)+'</div>'+
     (ev.competitionName?'<div style="font-size:10px;color:var(--txt3)">'+escHtml(ev.competitionName)+'</div>':'')+
     '<div class="ec-meta">'+meta+'</div></div></div></div>'+
     '<div class="ec-actions" onclick="event.stopPropagation()">'+acts+'</div>'+
@@ -4025,7 +4028,7 @@ function showFixtureList(id){
   const rows=slot.fixtures.map(f=>{
     const hasTeams=f.home&&f.away;
     const badges=hasTeams?badgeImg(f.home.logo,f.home.name)+'<span style="font-size:10px;color:var(--txt3);margin:0 4px">vs</span>'+badgeImg(f.away.logo,f.away.name):'';
-    const scoreTxt=f.score&&(f.score.home!=null)?(f.score.home+' - '+f.score.away):fmtTime(f.time);
+    const scoreTxt=fmtTime(f.time);   // kickoff time only: no scores (see renderSportCard)
     return '<div style="display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid var(--border);cursor:pointer" onclick="showSportDetail(\''+f.id+'\')">'+
       badges+'<div style="flex:1;font-size:12px">'+escHtml(f.name)+'</div>'+
       '<div style="font-size:11px;color:var(--txt2);font-weight:600">'+scoreTxt+'</div></div>';
@@ -4131,7 +4134,6 @@ function renderFixtureDetailBody(ev,d){
     let html='<div class="sd-grid">'+
       sdItem('Status',(fx.state&&fx.state.description)||'Scheduled')+
       sdItem('Venue',(fx.venue&&fx.venue.name)||'—');
-    if(fx.state&&fx.state.score&&fx.state.score.current) html+=sdItem('Score',fx.state.score.current,true);
     html+='</div>';
     if(fx.events && fx.events.length){
       const notable=fx.events.filter(e=>['Goal','Own Goal','Penalty','Red Card'].includes(e.type));
@@ -10666,7 +10668,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-03-tidy-ups';
+const APP_BUILD='2026-12-03-weather-no-scores';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and

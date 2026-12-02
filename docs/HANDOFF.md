@@ -1,6 +1,6 @@
 # Personal Organizer — project handoff
 
-Updated 3 Dec 2026 · build **2026-12-03-tidy-ups**
+Updated 3 Dec 2026 · build **2026-12-03-weather-no-scores**
 
 Everything needed to carry on in a fresh chat. To work on the code, attach `server.js`, `index.html`
 and `sw.js` with this file, or let Claude clone the public repo (read-only).
@@ -75,8 +75,8 @@ release in one commit, on a branch first, merged to `main` only when Corneliu sa
    Always state the order with each delivery.
 3. In the app: Settings → **Check for updates & refresh**. Both lines must match:
    ```
-   App build:    2026-12-03-tidy-ups   (index.html, APP_BUILD)
-   Server build: 2026-12-03-tidy-ups   (server.js, BUILD_VERSION)
+   App build:    2026-12-03-weather-no-scores (index.html, APP_BUILD)
+   Server build: 2026-12-03-weather-no-scores (server.js, BUILD_VERSION)
    SW cache:     organizer-shell-v21        (sw.js, CACHE)
    ```
    If they differ, one file didn't deploy (check Northflank builds). This is the first thing to check
@@ -284,3 +284,17 @@ Tools: `list_day`, `upcoming`, `add_task`, `complete_task`, `delete_task`, `add_
 - Patch scripts: assert each replacement is unique; keep backups of the previous files.
 - Deliver `.txt` copies (downloads of `.js` were blocked on the PC), with the upload order.
 - After a meta-prompt is implemented: mark the IB task done with a note on how it was tested.
+
+### Weather on event cards (build 2026-12-03-event-weather)
+Task and match cards show the forecast at their start hour (`evWx`/`evWxChip`, from `S.wx.hourly`), with a
+rain chance when it is 30 % or more. The chip uses look tokens only (it was dark ink on dark cards after
+the redesign). It follows newer forecasts: `loadWeather` runs every 30 min and on return to the app, then
+redraws the cards. `loadWeather` now saves the place only when it changed (it used to save every 30 min).
+Test: `node tests/event-weather.js`.
+
+### No match scores (build 2026-12-03-weather-no-scores)
+Removed at Corneliu's request: fixtures sync only every 6 hours (`_fixtureSyncCron`), so a stored score was
+usually a mid-match snapshot that did not match the real result. Cards, the competition list, the match
+details and the briefing messages show no score. The providers' `score` field is still stored (harmless);
+don't show it again without a live refresh. Key events (goals, red cards) in the match details stay: they
+are fetched fresh when the details open.
