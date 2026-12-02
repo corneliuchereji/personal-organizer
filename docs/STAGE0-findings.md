@@ -19,7 +19,7 @@ Measured on a local copy with fake data. Several items are fixed since (see "Sta
 5. Two visual languages, 3 dialog patterns, emoji in UI. PARTLY FIXED (looks + one card style, Dec 2026).
 6. No bottom navigation on the phone. FIXED (Dec 2026).
 7. Push: only 404/410 subscriptions are removed; a 400 is retried forever (likely the open "Push failed: 400"). No categories/quiet hours. OPEN.
-8. Error states show technical text (Currency shows URLs + ENOTFOUND). OPEN.
+8. Error states show technical text (Currency shows URLs + ENOTFOUND). FIXED 2 Dec 2026 (build 2026-12-02-friendly-errors): plain words on server and page, no URLs or stacks.
 9. Small layout bugs at 375 px: Settings → Bible plan row, journey/assistant placeholders, simulations table. OPEN.
 10. Leftovers: Telegram code + /api/chat parser named processTgCommand, Railway comments, README about Telegram/Railway, seed-acm-el route, many deep copies of the data (readData). PARTLY FIXED (Telegram code, Railway notes and README done 2 Dec 2026; seed-acm-el route and readData copies still open).
 - /api/bot (all items + simulations) is downloaded on every app open and every 5 min for a badge. OPEN.

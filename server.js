@@ -42,6 +42,28 @@ app.use((err, req, res, next) => {
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ═══════════════════════════════════════════════════
+// FRIENDLY ERRORS (Dec 2026)
+// What reaches the screen is plain English. Messages the app writes itself
+// ("Wrong PIN.", "Set up the laptop first.") pass through unchanged;
+// technical ones (database, network codes, programming errors, a service's
+// raw answer) are put into words, and the original goes to the server log.
+// Web addresses are never shown: they can carry a key.
+// ═══════════════════════════════════════════════════
+function friendlyError(e){
+  const m = String((e && e.message) || e || '');
+  let out = null;
+  if(/upstash|redis/i.test(m)) out = 'Couldn’t reach the database just now. Your data is safe; try again in a minute.';
+  else if(/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ESOCKETTIMEDOUT|EPROTO|socket hang up|network timeout|fetch failed|request to \S+ failed|certificate|aborted/i.test(m)) out = 'An outside service didn’t answer. It may be busy or down; try again in a few minutes.';
+  else if(/\b429\b|Too Many Requests|rate.?limit/i.test(m)) out = 'An outside service says we asked too often. Try again later.';
+  else if(/\bHTTP (401|403)\b|status(?: code)? (401|403)\b|\bUnauthorized\b|\bForbidden\b/i.test(m)) out = 'An outside service refused the key. Check it in Settings → Private.';
+  else if(/\bHTTP 5\d\d\b|status(?: code)? 5\d\d\b/i.test(m)) out = 'An outside service had a problem. Try again in a few minutes.';
+  else if(/Unexpected token|Unexpected end of JSON|in JSON at position|invalid json|is not valid JSON/i.test(m)) out = 'An outside service sent an answer we couldn’t read. Try again later.';
+  else if(/is not a function|Cannot read prop|Cannot set prop|is not defined|of undefined|of null|TypeError|ReferenceError|RangeError|Maximum call stack|ENOENT|EACCES|ENOSPC/i.test(m)) out = 'Something went wrong on the server. Try again; if it keeps happening, tell Claude what you tapped.';
+  if(out){ console.log('Error shown as plain text:', m.slice(0, 300)); return out; }
+  return m.replace(/https?:\/\/[^\s)\]'"]+/g, 'the service').slice(0, 300) || 'Something went wrong. Try again.';
+}
+
+// ═══════════════════════════════════════════════════
 // PRIVATE SETTINGS (password-protected)
 // API keys, the home address, the Claude connector link and restore
 // actions sit behind a password. The password is stored only as a scrypt
@@ -322,7 +344,7 @@ app.post('/api/auth/passkey/finish', (req, res) => {
     writeData(d, { lazy:true, auth:true });           // the new counter; nothing else changed
     authStart(req, res, 'passkey');
     res.json({ ok:true });
-  }catch(e){ res.status(401).json({ error: e.message }); }
+  }catch(e){ res.status(401).json({ error: friendlyError(e) }); }
 });
 app.post('/api/auth/passkey/register-begin', requireSignedIn, (req, res) => {
   const d = readData(); const a = authOf(d);
@@ -1202,7 +1224,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-02-small-icons';
+const BUILD_VERSION = '2026-12-02-friendly-errors';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
@@ -1231,7 +1253,7 @@ function ensureVapid() {
 
 app.get('/api/push/key', (req, res) => {
   try { res.json({ key: ensureVapid() }); }
-  catch(e) { res.status(500).json({ error: e.message }); }
+  catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.post('/api/push/subscribe', (req, res) => {
@@ -1246,7 +1268,7 @@ app.post('/api/push/subscribe', (req, res) => {
     d.pushSubs.push({ ...sub, label: (req.body.label||'device'), addedAt: new Date().toISOString() });
     writeData(d);
     res.json({ ok:true, devices: d.pushSubs.length });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.post('/api/push/unsubscribe', (req, res) => {
@@ -1256,7 +1278,7 @@ app.post('/api/push/unsubscribe', (req, res) => {
     d.pushSubs = (d.pushSubs||[]).filter(x => x.endpoint !== endpoint);
     writeData(d);
     res.json({ ok:true, devices: d.pushSubs.length });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.get('/api/push/status', (req, res) => {
@@ -1299,7 +1321,7 @@ app.post('/api/push/test', async (req, res) => {
       }
     }
     res.json({ ok:true, sent: results.filter(r=>r.ok).length, devices: results });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 // The reason a push service gives when it refuses a message, e.g. Apple's
@@ -1405,7 +1427,7 @@ app.get('/api/reminders/debug', (req, res) => {
       recentDeliveryErrors: d.reminderErrors || {},
       items: rows
     });
-  } catch(e) { res.status(500).json({ error: e.message, stack:(e.stack||'').split('\n').slice(0,4).join(' | ') }); }
+  } catch(e) { console.log('Reminders debug failed:', e.stack); res.status(500).json({ error: friendlyError(e) }); }
 });
 
 // Sends a reminder-style notification right now the way the reminder job
@@ -1416,7 +1438,7 @@ app.post('/api/reminders/test-delivery', async (req, res) => {
   try {
     const n = await sendWebPush('⏰ Delivery test', 'If you can see this, reminders work.');
     out.push = { ok: n>0, devices: n, error: n===0 ? 'No subscribed devices' : null };
-  } catch(e) { out.push = { ok:false, error:e.message }; }
+  } catch(e) { out.push = { ok:false, error: friendlyError(e) }; }
   out.summary = out.push.ok ? 'Push delivered.' : 'Push failed — see the error above.';
   res.json(out);
 });
@@ -1446,7 +1468,7 @@ app.post('/api/chat', async (req, res) => {
     const data = readData();
     const reply = await processChatCommand(text, data);
     res.json({ reply, _rev: readData()._rev });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.get('/api/data', (req, res) => res.json(publicView(readData())));
@@ -1544,7 +1566,7 @@ app.get('/api/sports/next/:league', async (req, res) => {
   try {
     const r = await fetch(`https://www.thesportsdb.com/api/v1/json/3/eventsnextleague.php?id=${req.params.league}`);
     res.json(await r.json());
-  } catch(e){ res.status(500).json({error:e.message}); }
+  } catch(e){ res.status(500).json({error: friendlyError(e)}); }
 });
 
 // ═══════════════════════════════════════════════════
@@ -1698,7 +1720,7 @@ async function hlFetchCompetitionMatches(base, headers, leagueId, windowStartMs,
     try {
       r = await fetch(`${base}/matches?${qs}`, { headers });
       d = await r.json();
-    } catch(e) { return { error: e.message }; }
+    } catch(e) { return { error: friendlyError(e) }; }
     if (d.message && !d.data) return page===0 ? { error: d.message } : { data: all }; // later pages failing just means we stop, not a hard error
     const batch = d.data || [];
     all = all.concat(batch);
@@ -1771,7 +1793,7 @@ app.get('/api/sports/search', async (req, res) => {
         return res.json({ results });
       }
     }
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 // GET /api/sports/competition-teams?sport=football&leagueId=X
@@ -1815,7 +1837,7 @@ app.get('/api/sports/competition-teams', async (req, res) => {
     flatTeams.forEach(t=>{ if(t && !seen.has(t.id)){ seen.add(t.id); teams.push({ id:t.id, name:t.name, logo:t.logo||'' }); } });
     if (!teams.length) return res.json({ results: [], note:'No standings/team list available for this competition (may be a cup or international tournament without a season-long table).' });
     res.json({ results: teams });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.get('/api/follows', (req, res) => {
@@ -1886,7 +1908,7 @@ app.get('/api/backup', (req, res) => {
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Content-Disposition', `attachment; filename="organizer-backup-${stamp}.json"`);
     res.send(JSON.stringify(d, null, 2));
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.post('/api/restore', (req, res) => {
@@ -1921,7 +1943,7 @@ app.post('/api/restore', (req, res) => {
       sportEvents: merged.sportEvents.length,
       follows: (merged.follows.teams||[]).length + (merged.follows.competitions||[]).length
     });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 // ── Snapshots: list / create / restore ──
@@ -1941,14 +1963,14 @@ app.get('/api/snapshots', async (req, res) => {
       });
     }
     res.json({ snapshots: out, keeping: SNAP_KEEP });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.post('/api/snapshots', async (req, res) => {
   try {
     const id = await saveSnapshot((req.body && req.body.label) || 'manual');
     res.json({ ok:true, id });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.post('/api/snapshots/:id/restore', async (req, res) => {
@@ -1972,7 +1994,7 @@ app.post('/api/snapshots/:id/restore', async (req, res) => {
       tasks: (snap.data.tasks||[]).length,
       sportEvents: (snap.data.sportEvents||[]).length
     });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.get('/api/snapshots/:id/download', async (req, res) => {
@@ -1983,7 +2005,7 @@ app.get('/api/snapshots/:id/download', async (req, res) => {
     res.setHeader('Content-Disposition', `attachment; filename="organizer-${req.params.id}.json"`);
     const pv = publicView(snap.data); delete pv.settings.hasHome; delete pv.settings.privateSet;
     res.send(JSON.stringify(pv, null, 2));
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 
@@ -2012,7 +2034,7 @@ app.post('/api/sports/purge-placeholders', (req, res) => {
     d.sportEvents = [...others, ...kept];
     writeData(d);
     res.json({ ok:true, removed, remaining: d.sportEvents.length });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.post('/api/sports/seed-acm-el', (req, res) => {
@@ -2039,14 +2061,14 @@ app.post('/api/sports/seed-acm-el', (req, res) => {
     }
     writeData(d);
     res.json({ ok:true, added, skipped, total: ACM_EL_FIXTURES.length });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.post('/api/sports/sync-now', async (req, res) => {
   try { const { count, log } = await syncFixtures(); res.json({ ok:true, synced:count, log }); }
   catch(e){
     console.log('Sync-now failed:', e.stack || e.message);
-    res.status(500).json({ error: e.message, stack: (e.stack||'').split('\n').slice(0,5).join(' | ') });
+    console.log('Sport sync failed:', e.stack); res.status(500).json({ error: friendlyError(e) });
   }
 });
 
@@ -2118,7 +2140,7 @@ app.get('/api/sports/debug-competition', async (req, res) => {
     const leagueSeasons = league.seasons || null;
 
     res.json({ league:{ id:league.id, name:league.name, seasons:leagueSeasons }, withSeason, noSeason, todayIs: getToday() });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 // Same diagnostic, but using the EXACT id already saved for a currently
@@ -2177,7 +2199,7 @@ app.get('/api/sports/debug-followed-competition', async (req, res) => {
         sample: pagedInWindow.slice(0,5).map(m=>({date:m.date, home:m.homeTeam.name, away:m.awayTeam.name}))
       }
     });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 // Diagnostic for TheSportsDB — tests a specific team id plus a known-good
@@ -2395,7 +2417,7 @@ async function syncFixtures() {
           normalized.forEach(n => newAuto.push(n));
           log.push({ name:t.name, followId:t.id, ok:true, count:normalized.length,
             note: droppedPlaceholders ? droppedPlaceholders+' fixture(s) skipped — provider has no real kickoff times for them yet' : undefined });
-        } catch(e){ log.push({ name:t.name, followId:t.id, ok:false, error:e.message }); }
+        } catch(e){ log.push({ name:t.name, followId:t.id, ok:false, error: friendlyError(e) }); }
         await sleep(1200);
       }
       // Football competitions are handled by football-data.org below —
@@ -2409,7 +2431,7 @@ async function syncFixtures() {
             const found = r.data.filter(inWindow);
             found.forEach(m => { const n=normalizeHLMatch(m,'competition',c.id,sport); if(n) newAuto.push(n); });
             log.push({ name:c.name, followId:c.id, ok:true, count:found.length });
-          } catch(e){ log.push({ name:c.name, followId:c.id, ok:false, error:e.message }); }
+          } catch(e){ log.push({ name:c.name, followId:c.id, ok:false, error: friendlyError(e) }); }
           await sleep(1200);
         }
       }
@@ -2440,7 +2462,7 @@ async function syncFixtures() {
         }
         found.forEach(m => { const n=normalizeFDMatch(m,'competition',c.id); if(n) newAuto.push(n); });
         log.push({ name:c.name, followId:c.id, ok:true, count:found.length });
-      } catch(e){ log.push({ name:c.name, followId:c.id, ok:false, error:e.message }); }
+      } catch(e){ log.push({ name:c.name, followId:c.id, ok:false, error: friendlyError(e) }); }
       await sleep(6500); // football-data.org free tier: 10 req/min
     }
   }
@@ -2456,7 +2478,7 @@ async function syncFixtures() {
       const found = upcoming.map(ev => normalizeMotoGpEvent(ev, c.id)).filter(Boolean);
       found.forEach(n => newAuto.push(n));
       log.push({ name:c.name, followId:c.id, ok:true, count:found.length });
-    } catch(e){ log.push({ name:c.name, followId:c.id, ok:false, error:e.message }); }
+    } catch(e){ log.push({ name:c.name, followId:c.id, ok:false, error: friendlyError(e) }); }
   }
 
   for (const c of d.follows.competitions.filter(x=>x.sport!=='football' && x.sport!=='motogp_official')) {
@@ -2487,7 +2509,7 @@ async function syncFixtures() {
       });
       windowed.forEach(ev => { const n=normalizeTSDBEvent(ev,'competition',c.id); if(n) newAuto.push(n); });
       log.push({ name:c.name, followId:c.id, ok:true, count:windowed.length, note });
-    } catch(e){ log.push({ name:c.name, followId:c.id, ok:false, error:e.message }); }
+    } catch(e){ log.push({ name:c.name, followId:c.id, ok:false, error: friendlyError(e) }); }
   }
   for (const t of d.follows.teams.filter(x=>x.sport!=='football')) {
     try {
@@ -2497,7 +2519,7 @@ async function syncFixtures() {
       if (found.length === 0) { log.push({ name:t.name, followId:t.id, ok:true, count:0, note:'TheSportsDB has no scheduled fixtures listed for this team right now' }); continue; }
       found.forEach(ev => { const n=normalizeTSDBEvent(ev,'team',t.id); if(n) newAuto.push(n); });
       log.push({ name:t.name, followId:t.id, ok:true, count:found.length });
-    } catch(e){ log.push({ name:t.name, followId:t.id, ok:false, error:e.message }); }
+    } catch(e){ log.push({ name:t.name, followId:t.id, ok:false, error: friendlyError(e) }); }
   }
 
   // A match can legitimately be fetched twice — once via a followed
@@ -2593,7 +2615,7 @@ app.get('/api/fixture/:provider/:id', async (req, res) => {
       return res.json({ fixture: ev });
     }
     res.status(400).json({ error: 'Unknown provider' });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 // ═══════════════════════════════════════════════════
@@ -2727,7 +2749,7 @@ async function drivingRoute(from, to, mode, data){
   }catch(e){
     // Nothing reachable: straight-line distance with a road factor.
     const km = haversineKm(from, to) * 1.28 * (cfg.detour || 1);
-    return { mins: withExtras(km/(cfg.kmh||62)*60), km:+km.toFixed(1), estimated:true, source:'estimate', mode, error:e.message };
+    return { mins: withExtras(km/(cfg.kmh||62)*60), km:+km.toFixed(1), estimated:true, source:'estimate', mode, error: friendlyError(e) };
   }
 }
 
@@ -2930,7 +2952,7 @@ app.get('/api/bible/plan', (req, res) => {
     const d = readData();
     if(!d.biblePlan) return res.json({ active:false, defaultVerses:50 });
     res.json(biblePlanState(d.biblePlan));
-  }catch(e){ res.status(500).json({ error:e.message }); }
+  }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.post('/api/bible/plan', (req, res) => {
@@ -2948,7 +2970,7 @@ app.post('/api/bible/plan', (req, res) => {
     };
     writeData(d);
     res.json(biblePlanState(d.biblePlan));
-  }catch(e){ res.status(500).json({ error:e.message }); }
+  }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
 });
 
 // Tick (or untick) a chapter. Reading is sequential, so marking a chapter
@@ -2965,7 +2987,7 @@ app.post('/api/bible/read', (req, res) => {
     d.biblePlan.lastReadAt = new Date().toISOString();
     writeData(d);
     res.json(biblePlanState(d.biblePlan));
-  }catch(e){ res.status(500).json({ error:e.message }); }
+  }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
 });
 
 // "Done for today" — advances past the whole suggested batch at once.
@@ -2979,7 +3001,7 @@ app.post('/api/bible/session', (req, res) => {
     d.biblePlan.lastReadAt = new Date().toISOString();
     writeData(d);
     res.json(biblePlanState(d.biblePlan));
-  }catch(e){ res.status(500).json({ error:e.message }); }
+  }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.post('/api/bible/plan/remove', (req, res) => {
@@ -2989,7 +3011,7 @@ app.post('/api/bible/plan/remove', (req, res) => {
     d.tasks = (d.tasks||[]).filter(t => t.planId !== BIBLE_PLAN_ID);
     writeData(d);
     res.json({ ok:true });
-  }catch(e){ res.status(500).json({ error:e.message }); }
+  }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
 });
 
 // ═══════════════════════════════════════════════════
@@ -3535,7 +3557,7 @@ app.get('/api/concerts/search', async (req, res) => {
       upcoming: (a.upcomingEvents && a.upcomingEvents._total) || 0
     }));
     res.json({ results: list });
-  }catch(e){ res.json({ error: e.message }); }
+  }catch(e){ res.json({ error: friendlyError(e) }); }
 });
 app.post('/api/concerts/follow', async (req, res) => {
   const { id, name, image } = req.body || {};
@@ -3543,7 +3565,7 @@ app.post('/api/concerts/follow', async (req, res) => {
   const d = readData(); const c = concertsOf(d);
   if(!c.artists.some(a => a.id === id)) c.artists.push({ id: String(id), name: String(name), image: image || '', since: new Date().toISOString() });
   writeData(d);
-  const r = await syncConcerts([String(id)], [String(id)]).catch(e => ({ error: e.message }));
+  const r = await syncConcerts([String(id)], [String(id)]).catch(e => ({ error: friendlyError(e) }));
   res.json({ ok:true, sync: r });
 });
 app.delete('/api/concerts/follow/:id', (req, res) => {
@@ -3952,7 +3974,7 @@ app.get('/api/fx', async (req, res) => {
     const data = await bnrRates(debug);
     res.json(debug ? { ...data, feedErrors: _fxLastErrors } : data);
   }
-  catch(e){ res.json({ error: e.message, feedErrors: _fxLastErrors }); }
+  catch(e){ res.json({ error: friendlyError(e), feedErrors: _fxLastErrors }); }
 });
 
 // ═══════════════════════════════════════════════════
@@ -4407,7 +4429,7 @@ async function plugSet(id, on, minutes){
 }
 app.get('/api/plugs', async (req, res) => {
   try{ res.json(await plugStatus(req.query.fresh === '1')); }
-  catch(e){ res.json({ error: e.message, plugs: [] }); }
+  catch(e){ res.json({ error: friendlyError(e), plugs: [] }); }
 });
 // Switching a plug works like the rest of the calendar (no password);
 // adding or removing plugs and the Shelly key need the private password.
@@ -4416,7 +4438,7 @@ app.post('/api/plugs/set', async (req, res) => {
   const p = plugList(readData()).find(x => x.id === b.id);
   if(!p) return res.status(400).json({ error:'Unknown plug.' });
   try{ await plugSet(p.id, !!b.on, +b.minutes || 0); res.json({ ok:true }); }
-  catch(e){ res.status(502).json({ error: e.message }); }
+  catch(e){ res.status(502).json({ error: friendlyError(e) }); }
 });
 app.post('/api/plugs/config', requirePrivate, (req, res) => {
   const list = Array.isArray((req.body||{}).plugs) ? req.body.plugs : null;
@@ -4625,7 +4647,7 @@ app.post('/api/notes/bio/finish', (req, res) => {
     writeData(d);
     _pinFails = 0;
     res.json({ ok:true, token: notesNewSession() });
-  }catch(e){ res.status(401).json({ error: e.message }); }
+  }catch(e){ res.status(401).json({ error: friendlyError(e) }); }
 });
 app.post('/api/notes/bio/remove', requireNotes, (req, res) => {
   const d = readData(); const a = notesAuthOf(d);
@@ -4789,7 +4811,7 @@ app.get('/api/tithe', (req, res) => {
     const carry = round2(titheCarry(t, month));
     res.json({ percent:t.percent, currency:t.currency, month,
                ...titheSummary(t, month, carry), carry, months });
-  }catch(e){ res.status(500).json({ error:e.message }); }
+  }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.post('/api/tithe/entry', (req, res) => {
@@ -4805,7 +4827,7 @@ app.post('/api/tithe/entry', (req, res) => {
       note: String(note||'').slice(0,120) });
     writeData(d);
     res.json({ ok:true });
-  }catch(e){ res.status(500).json({ error:e.message }); }
+  }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.post('/api/tithe/delete', (req, res) => {
@@ -4815,7 +4837,7 @@ app.post('/api/tithe/delete', (req, res) => {
     t.entries = t.entries.filter(e => e.id !== (req.body||{}).id);
     writeData(d);
     res.json({ ok:true });
-  }catch(e){ res.status(500).json({ error:e.message }); }
+  }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.post('/api/tithe/settings', (req, res) => {
@@ -4826,7 +4848,7 @@ app.post('/api/tithe/settings', (req, res) => {
     if(req.body.currency) t.currency = String(req.body.currency).slice(0,6);
     writeData(d);
     res.json({ ok:true, percent:t.percent, currency:t.currency });
-  }catch(e){ res.status(500).json({ error:e.message }); }
+  }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
 });
 
 app.get('/api/home', async (req, res) => {
@@ -4846,14 +4868,14 @@ app.get('/api/home', async (req, res) => {
     d.travelCache = {};
     writeData(d);
     res.json({ ok:true, lat:geo.lat, lon:geo.lon, name:geo.label, precise:geo.precise!==false });
-  }catch(e){ res.status(500).json({ error:e.message }); }
+  }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
 });
 
 // Settings that change the maths (traffic allowance, routing key) make the
 // cached journeys wrong, so the app clears them after saving.
 app.post('/api/travel/clear', (req, res) => {
   try{ const d=readData(); d.travelCache={}; writeData(d); res.json({ok:true}); }
-  catch(e){ res.status(500).json({error:e.message}); }
+  catch(e){ res.status(500).json({error: friendlyError(e)}); }
 });
 
 // GET /api/travel?to=Timisoara[&force=1]
@@ -4863,7 +4885,7 @@ app.get('/api/travel', async (req, res) => {
     const out = await travelFor(data, req.query.to, req.query.force === '1', req.query.mode, req.query.from);
     const { line, fromLat, fromLon, ...rest } = out || {};
     res.json(rest);
-  }catch(e){ res.status(500).json({ error:e.message }); }
+  }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
 });
 
 // CARTO's map tiles need a (free) key since Aug 2026, otherwise they carry an
@@ -4893,7 +4915,7 @@ app.get('/api/travel/map', async (req, res) => {
     res.json({ mode, mins:e.mins, km:e.km, estimated:!!e.estimated, derived:!!e.derived,
       from:{ lat:e.fromLat, lon:e.fromLon, name:e.fromName }, to:{ lat:e.lat, lon:e.lon, name:e.toName }, line:e.line || null,
       tileKey: mapTileKey(data) });
-  }catch(err){ res.status(500).json({ error:err.message }); }
+  }catch(err){ res.status(500).json({ error: friendlyError(err) }); }
 });
 
 // GET /api/weather?q=Timisoara            -> geocodes the name first
@@ -4967,7 +4989,7 @@ app.get('/api/weather', async (req, res) => {
       forecast, hourly
     });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: friendlyError(e) });
   }
 });
 
@@ -5990,7 +6012,7 @@ async function sendBotSummary(force){
   return sendWebPush(t.title, t.body, { bot:1, tag:'bot-summary', noBadge:true }, { ttl: 6*3600 });
 }
 app.post('/api/bot/summary/test', async (req, res) => {
-  try{ const n = await sendBotSummary(true); res.json({ ok:true, sent:n }); }catch(e){ res.status(500).json({ error:e.message }); }
+  try{ const n = await sendBotSummary(true); res.json({ ok:true, sent:n }); }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
 });
 let _botCron = cron.schedule('* * * * *', async () => {
   try{ await sendBotSummary(false); }catch(e){ console.log('Bot summary failed:', e.message); }
@@ -6452,6 +6474,13 @@ try {
 
 const initialData = readData();
 
+// Last safety net: an error nothing else caught gets a plain answer, never
+// Express's own page with programming details.
+app.use((err, req, res, next) => {
+  console.log('Unhandled error on', req.method, req.path, '-', err && err.stack || err);
+  if(res.headersSent) return next(err);
+  res.status(err && err.status && err.status < 500 ? err.status : 500).json({ error: friendlyError(err) });
+});
 const httpServer = app.listen(PORT, async ()=>{
   console.log(`✅ Personal Organizer running on port ${PORT}`);
   console.log(`   APP_URL: ${APP_URL||'NOT SET'}`);

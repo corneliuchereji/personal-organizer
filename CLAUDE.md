@@ -72,6 +72,7 @@ node tests/fake-bot-reports.js fund     # fake bots, items fund, events
 node tests/smoke.js                     # all looks × phone/340/computer, every widget, bot tabs
 node tests/offline.js                   # only when sw.js or shell files change
 node tests/icons.js                     # every icon used is in the small icon font
+node tests/friendly-errors.js           # errors on screen are plain words
 node --check server.js && node --check public/sw.js
 ```
 Also syntax-check the page's scripts (extract the `<script>` blocks of index.html into a .js file and
@@ -103,6 +104,7 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
 - Sign-in added 2 Dec 2026 (build 2026-12-02-sign-in): see HANDOFF §4. Anything a bot or script calls
   without a browser must be in `AUTH_OPEN` and check its own key.
 - Icon font made small 2 Dec 2026 (build 2026-12-02-small-icons): 905 KB → 44 KB, served by the app.
-- Open items from the review: technical
-  text in error messages; notification categories, quiet hours and a daily digest; natural-language
+- Friendly error messages 2 Dec 2026 (build 2026-12-02-friendly-errors): show errors through
+  `friendlyError` (server) / `friendlyErr` (page), see HANDOFF.
+- Open items from the review: notification categories, quiet hours and a daily digest; natural-language
   quick add in the + sheet.

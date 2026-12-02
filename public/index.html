@@ -2866,6 +2866,21 @@ async function loadFromServer(){
   }catch(e){ console.log('Load error:',e); }
 }
 
+// ─── FRIENDLY ERRORS (Dec 2026) ───
+// Turns a technical error into plain words for the screen. The server's own
+// messages are already plain and pass through; network failures, "HTTP 500"
+// and programming errors are put into words.
+function friendlyErr(e){
+  const m=String((e&&e.message)||e||'');
+  if(/^(Failed to fetch|Load failed|NetworkError|Network request failed)/i.test(m))
+    return navigator.onLine===false ? 'You’re offline. Try again when you have a connection.' : 'Couldn’t reach the server. Check the connection and try again.';
+  if(e && e.name==='AbortError' || /timed? ?out/i.test(m)) return 'That took too long. Try again.';
+  const h=m.match(/\bHTTP (\d{3})\b/);
+  if(h){ const c=+h[1]; return c===401?'Please sign in again.':c===404?'The server doesn’t know that (it may need an update). Try Settings → Check for updates.':c===413?'That’s too big to send.':c===429?'Too many tries. Wait a minute and try again.':c>=500?'The server had a problem. Try again in a minute.':'The server didn’t accept that. Try again.'; }
+  if((e&&e.name==='SyntaxError') || /Unexpected token|in JSON|JSON\.parse/i.test(m)) return 'The server sent an unexpected answer. Try again in a minute.';
+  if(/is not a function|Cannot read prop|Cannot set prop|is not defined|of undefined|of null/i.test(m)) return 'Something went wrong in the app. Refresh and try again.';
+  return m || 'That didn’t work. Try again.';
+}
 // ─── HELPERS ─────────────────────────────────────────────
 // Notes may contain a link (the reading plan puts the T4T passage URL
 // there); turn it into something tappable rather than raw text.
@@ -4230,7 +4245,7 @@ async function renderAuthBox(msg){
 async function authBioHere(){
   const ch=_authRegCh; _authRegCh=null;
   try{ await window.orgBioRegister(ch); renderAuthBox('<span style="color:var(--green)"><i class="ti ti-circle-check"></i> Done. Next time this device signs in with '+escHtml(window.orgBioName||'Face ID')+'.</span>'); }
-  catch(e){ renderAuthBox('<span style="color:var(--red)">'+escHtml(e.message||'That didn’t work.')+'</span>'); }
+  catch(e){ renderAuthBox('<span style="color:var(--red)">'+escHtml(friendlyErr(e)||'That didn’t work.')+'</span>'); }
 }
 async function authPost(url, body){ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}); return r.json(); }
 async function authSignOut(id){ await authPost('/api/auth/devices/remove',{id}); renderAuthBox('Signed out.'); }
@@ -4528,7 +4543,7 @@ async function makeSnapshot(){
     const d=await r.json();
     if(d.error){ el.style.color='var(--red)'; el.textContent='Failed: '+d.error; return; }
     el.style.color='var(--green)'; el.textContent='✅ Snapshot saved.';
-  }catch(e){ el.style.color='var(--red)'; el.textContent='Failed: '+e.message; }
+  }catch(e){ el.style.color='var(--red)'; el.textContent='Failed: '+friendlyErr(e); }
 }
 
 
@@ -4556,7 +4571,7 @@ async function openSnapshots(){
       }).join('');
   }catch(e){
     const el=document.getElementById('snapBody');
-    if(el) el.innerHTML='<div style="color:var(--red)">Failed: '+escHtml(e.message)+'</div>';
+    if(el) el.innerHTML='<div style="color:var(--red)">Failed: '+escHtml(friendlyErr(e))+'</div>';
   }
 }
 
@@ -4579,7 +4594,7 @@ async function confirmRestoreSnapshot(id){
     document.getElementById('mActs').innerHTML='<span class="msp"></span><button class="btn acc" onclick="closeModal()">Done</button>';
   }catch(e){
     const el=document.getElementById('snapBody');
-    if(el) el.innerHTML='<div style="color:var(--red)">Failed: '+escHtml(e.message)+'</div>';
+    if(el) el.innerHTML='<div style="color:var(--red)">Failed: '+escHtml(friendlyErr(e))+'</div>';
   }
 }
 
@@ -4599,7 +4614,7 @@ async function doRestore(input){
     el.style.color='var(--green)';
     el.textContent='✅ Restored '+d.tasks+' tasks, '+d.sportEvents+' sport events, '+d.follows+' follows.';
     await loadFromServer(); renderAll(); renderWx();
-  }catch(e){ el.style.color='var(--red)'; el.textContent='Restore failed: '+e.message; }
+  }catch(e){ el.style.color='var(--red)'; el.textContent='Restore failed: '+friendlyErr(e); }
   finally { input.value=''; }
 }
 
@@ -4613,7 +4628,7 @@ async function fmPurgePlaceholders(){
     el.style.color='var(--green)';
     el.textContent='✅ Removed '+d.removed+' wrongly-dated fixture'+(d.removed===1?'':'s')+'.';
     await loadFromServer(); renderAll();
-  }catch(e){ el.style.color='var(--red)'; el.textContent='Cleanup failed: '+e.message; }
+  }catch(e){ el.style.color='var(--red)'; el.textContent='Cleanup failed: '+friendlyErr(e); }
 }
 
 async function fmSeedAcmEl(){
@@ -4626,7 +4641,7 @@ async function fmSeedAcmEl(){
     el.style.color='var(--green)';
     el.textContent='✅ Imported '+d.added+' fixture'+(d.added===1?'':'s')+(d.skipped?' ('+d.skipped+' already present)':'')+'.';
     await loadFromServer(); renderAll();
-  }catch(e){ el.style.color='var(--red)'; el.textContent='Import failed: '+e.message; }
+  }catch(e){ el.style.color='var(--red)'; el.textContent='Import failed: '+friendlyErr(e); }
 }
 
 async function fmSyncNow(){
@@ -4643,7 +4658,7 @@ async function fmSyncNow(){
     el.style.color='var(--green)'; el.style.textAlign='left';
     el.innerHTML='<div style="text-align:center;margin-bottom:4px">✅ Synced '+d.synced+' total fixtures.</div>'+lines;
     await loadFromServer(); renderAll();
-  }catch(e){ el.style.color='var(--red)'; el.textContent='Sync failed: '+e.message; }
+  }catch(e){ el.style.color='var(--red)'; el.textContent='Sync failed: '+friendlyErr(e); }
 }
 
 async function fmDebugFootball(){
@@ -4667,7 +4682,7 @@ async function fmDebugFootball(){
       }).join('');
   }catch(e){
     const el=document.getElementById('fmDebugBody');
-    if(el) el.innerHTML='<div style="color:var(--red)">Diagnostic failed: '+escHtml(e.message)+'</div>';
+    if(el) el.innerHTML='<div style="color:var(--red)">Diagnostic failed: '+escHtml(friendlyErr(e))+'</div>';
   }
 }
 
@@ -4693,7 +4708,7 @@ async function fmDebugTsdb(){
       }).join('');
   }catch(e){
     const el=document.getElementById('fmDebugBody');
-    if(el) el.innerHTML='<div style="color:var(--red)">Diagnostic failed: '+escHtml(e.message)+'</div>';
+    if(el) el.innerHTML='<div style="color:var(--red)">Diagnostic failed: '+escHtml(friendlyErr(e))+'</div>';
   }
 }
 
@@ -4737,7 +4752,7 @@ async function fmDebugTsdbCompetition(followId){
       }).join('');
   }catch(e){
     const el=document.getElementById('fmDebugBody');
-    if(el) el.innerHTML='<div style="color:var(--red)">Diagnostic failed: '+escHtml(e.message)+'</div>';
+    if(el) el.innerHTML='<div style="color:var(--red)">Diagnostic failed: '+escHtml(friendlyErr(e))+'</div>';
   }
 }
 
@@ -4765,7 +4780,7 @@ async function fmDebugFollowedCompetition(followId){
       '<div style="padding:8px;background:var(--bg2);border-radius:var(--r);font-size:11px"><b>Without season param (page 1 only):</b>'+fmt(d.noSeason)+'</div>';
   }catch(e){
     const el=document.getElementById('fmDebugBody');
-    if(el) el.innerHTML='<div style="color:var(--red)">Diagnostic failed: '+escHtml(e.message)+'</div>';
+    if(el) el.innerHTML='<div style="color:var(--red)">Diagnostic failed: '+escHtml(friendlyErr(e))+'</div>';
   }
 }
 
@@ -4846,7 +4861,7 @@ async function fmSearch(){
       badgeImg(x.logo,x.name)+'<span style="flex:1;font-size:12px">'+escHtml(x.name)+(x.country?' <span style="color:var(--txt3);font-size:10px">'+escHtml(x.country)+'</span>':'')+'</span>'+
       '<button class="btn sm acc" onclick="fmAdd('+i+')"><i class="ti ti-plus"></i> Follow</button></div>'
     ).join('');
-  }catch(e){ resEl.innerHTML='<div style="font-size:11px;color:var(--red)">Search failed: '+escHtml(e.message)+'</div>'; }
+  }catch(e){ resEl.innerHTML='<div style="font-size:11px;color:var(--red)">Search failed: '+escHtml(friendlyErr(e))+'</div>'; }
 }
 
 // Shows every club in a competition (via its standings table) with its own
@@ -4871,7 +4886,7 @@ async function fmViewClubs(i){
         badgeImg(x.logo,x.name)+'<span style="flex:1;font-size:12px">'+escHtml(x.name)+'</span>'+
         '<button class="btn sm acc" onclick="fmAdd('+idx+')"><i class="ti ti-plus"></i> Follow</button></div>'
       ).join('');
-  }catch(e){ resEl.innerHTML='<div style="font-size:11px;color:var(--red)">Failed to load clubs: '+escHtml(e.message)+'</div>'; }
+  }catch(e){ resEl.innerHTML='<div style="font-size:11px;color:var(--red)">Failed to load clubs: '+escHtml(friendlyErr(e))+'</div>'; }
 }
 function renderCompetitionResults(){
   const resEl=document.getElementById('fmResults');
@@ -4892,7 +4907,7 @@ async function fmAdd(i){
     if(d.error){ alert(d.error); return; }
     S.follows=d.follows;
     openFollowManager(); // refresh list; sync happens in background server-side
-  }catch(e){ alert('Could not add follow: '+e.message); }
+  }catch(e){ alert('Could not add follow: '+friendlyErr(e)); }
 }
 
 async function removeFollow(kind,id){
@@ -4901,7 +4916,7 @@ async function removeFollow(kind,id){
     const r=await fetch('/api/follows'); S.follows=await r.json();
     openFollowManager();
     await loadFromServer(); renderAll();
-  }catch(e){ alert('Could not remove: '+e.message); }
+  }catch(e){ alert('Could not remove: '+friendlyErr(e)); }
 }
 
 function remindersBadge(ev){
@@ -6001,7 +6016,7 @@ async function btCtlSet(pause, sellAll){
     if(!res.ok) throw new Error(j.error||('Error '+res.status));
     _bt.control=j.control; _bt.controlAck=j.ack; _btCtlAsk=false;
     showToast(pause?(sellAll?'Selling everything at the next check.':'Paused. The bot picks it up within 5 minutes.'):'Resumed.');
-  }catch(e){ showToast('Couldn’t change it: '+escHtml(e.message||'no connection')); }
+  }catch(e){ showToast('Couldn’t change it: '+escHtml(friendlyErr(e)||'no connection')); }
   _btCtlBusy=false; btRender();
 }
 // While the bot hasn't confirmed, check again every 30 s (only while the widget is open).
@@ -6179,7 +6194,7 @@ function btApplyRange(chart, r){
 }
 async function btItemChart(i){
   const el=document.getElementById('btItemChart'); if(!el) return;
-  let L; try{ L=await btLwc(); }catch(e){ el.innerHTML='<div class="bt-nochart">'+escHtml(e.message)+'</div>'; return; }
+  let L; try{ L=await btLwc(); }catch(e){ el.innerHTML='<div class="bt-nochart">'+escHtml(friendlyErr(e))+'</div>'; return; }
   if(!document.getElementById('btItemChart') || _btItemPage!==i.id) return;
   const data=btPts(i.series,'price',true);
   if(data.length<2){ el.innerHTML='<div class="bt-nochart">No price history yet.</div>'; return; }
@@ -6274,7 +6289,7 @@ async function btDashChart(bots){
   const times=[...new Set(lines.flatMap(a=>a.map(p=>Math.floor(p.time/3600)*3600)))].sort((a,b)=>a-b);
   if(times.length<2){ el.innerHTML='<div class="bt-nochart">Not enough history yet.</div>'; return; }
   const data=times.map(t=>({ time:t, value: lines.reduce((sum,a)=>{ let v=a[0].value; for(const p of a){ if(p.time<=t+3599) v=p.value; else break; } return sum+v; },0) }));
-  let L; try{ L=await btLwc(); }catch(e){ el.innerHTML='<div class="bt-nochart">'+escHtml(e.message)+'</div>'; return; }
+  let L; try{ L=await btLwc(); }catch(e){ el.innerHTML='<div class="bt-nochart">'+escHtml(friendlyErr(e))+'</div>'; return; }
   if(!document.getElementById('btDashChart')) return;
   el.innerHTML='';
   const chart=L.createChart(el, btChartOpts(140, { width:el.clientWidth||320, grid:{ vertLines:{ visible:false }, horzLines:{ visible:false } } }));
@@ -7214,7 +7229,7 @@ async function rmSend(cmd){
   try{
     const r=await fetch('/api/remote/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd})});
     const d=await r.json(); if(d.error) throw new Error(d.error);
-  }catch(e){ _rmBusy=null; _rmMsg='<span style="color:var(--red)">'+escHtml(e.message)+'</span>'; rmRender(); return; }
+  }catch(e){ _rmBusy=null; _rmMsg='<span style="color:var(--red)">'+escHtml(friendlyErr(e))+'</span>'; rmRender(); return; }
   // Wait for the laptop to report back (it usually takes a second or two).
   const t0=Date.now();
   while(Date.now()-t0 < 20000){
@@ -7259,7 +7274,7 @@ async function rmDownload(){
     if(m) m.innerHTML='<i class="ti ti-check" style="color:var(--green)"></i> Downloaded. Open <b>Organizer-Screen-Remote.cmd</b> from your Downloads.';
     await rmLoad();
     const m2=document.getElementById('rmSetupMsg'); if(m2) m2.innerHTML='<i class="ti ti-check" style="color:var(--green)"></i> Downloaded. Open <b>Organizer-Screen-Remote.cmd</b> from your Downloads.';
-  }catch(e){ if(m) m.innerHTML='<span style="color:var(--red)">'+escHtml(e.message)+'</span>'; }
+  }catch(e){ if(m) m.innerHTML='<span style="color:var(--red)">'+escHtml(friendlyErr(e))+'</span>'; }
 }
 async function rmUnpair(){
   const d=await privPost('/api/remote/unpair',{});
@@ -7711,7 +7726,7 @@ async function wsPick(inp){
     _ws={ url, month:r.month, year:r.year, entries:r.entries.map(e=>({ ...e, on:true })) };
     wsMarkExisting();
     wsRender();
-  }catch(e){ _ws=null; wsRender('<span style="color:var(--red)">'+escHtml(e.message||String(e))+'</span>'); }
+  }catch(e){ _ws=null; wsRender('<span style="color:var(--red)">'+escHtml(friendlyErr(e)||String(e))+'</span>'); }
 }
 function wsTitle(e){ const o=wsOpts(); return (o.prefix||'Worship')+' · '+(e.name||'?')+(e.tag?' · '+e.tag:''); }
 function wsMarkExisting(){
@@ -7960,7 +7975,7 @@ async function plSet(i, on, minutes){
     await new Promise(r=>setTimeout(r,1400));
     delete _plBusy[p.id]; await plLoad(true, true);
     if(minutes){ _plMsg='<i class="ti ti-clock"></i> '+escHtml(p.name)+' '+(on?'on — off again':'off — on again')+' in '+(minutes<60?minutes+' min':(minutes/60)+' h')+'.'; plShowMsg(); }
-  }catch(e){ delete _plBusy[p.id]; _plMsg='<span style="color:var(--red)">'+escHtml(e.message)+'</span>'; plShowMsg(); plRenderLive(); }
+  }catch(e){ delete _plBusy[p.id]; _plMsg='<span style="color:var(--red)">'+escHtml(friendlyErr(e))+'</span>'; plShowMsg(); plRenderLive(); }
 }
 // ── Schedules ──
 function plRulesHtml(plugs){
@@ -8152,7 +8167,7 @@ async function ntBioUnlock(){
     if(!d.token) throw new Error(d.error||'Not accepted.');
     await ntUnlocked(d.token);
   }catch(e){
-    if(msg) msg.innerHTML='<span style="color:#fca5a5">'+escHtml(e.name==='NotAllowedError'?'Cancelled — use your PIN or try again.':(e.message||'Didn’t work.'))+'</span>';
+    if(msg) msg.innerHTML='<span style="color:#fca5a5">'+escHtml(e.name==='NotAllowedError'?'Cancelled — use your PIN or try again.':friendlyErr(e))+'</span>';
     try{ _nt.bioCh=await (await fetch('/api/notes/bio/begin',{method:'POST'})).json(); }catch(err){}
   }
 }
@@ -8536,7 +8551,7 @@ async function ntAddImage(file){
     ntRestoreSel();
     document.execCommand('insertHTML', false, '<img data-nimg="'+d.id+'" src="'+ntImgSrc(d.id)+'" alt=""><div><br></div>');
     ntAfterEdit(); setTimeout(ntCaretIntoView, 300);
-  }catch(e){ if(e.message!=='locked') ntSavedLabel('Picture not added — '+(e.message||'try again')); }
+  }catch(e){ if(e.message!=='locked') ntSavedLabel('Picture not added — '+friendlyErr(e)); }
 }
 // The editor's HTML as stored: picture addresses (which carry the token) removed.
 function ntEditorHtml(){
@@ -8710,7 +8725,7 @@ async function bwFetch(){
     const errs=Object.values(d.errors||{});
     _bw.msg=errs.length?'<span style="color:#fca5a5">'+escHtml(errs.join(' · '))+' — you can type it in.</span>':'<span style="color:var(--green)"><i class="ti ti-circle-check"></i> '+escHtml(d.ref)+' — check the texts, then Save.</span>';
     try{ let rec=JSON.parse(localStorage.getItem('org:bwRecent')||'[]'); rec=[d.ref,...rec.filter(x=>x!==d.ref)].slice(0,6); localStorage.setItem('org:bwRecent',JSON.stringify(rec)); }catch(e){}
-  }catch(e){ _bw.msg='<span style="color:#fca5a5">'+escHtml(e.message)+'</span>'; }
+  }catch(e){ _bw.msg='<span style="color:#fca5a5">'+escHtml(friendlyErr(e))+'</span>'; }
   _bw.busy=false; bwKeep(); bwRender(); bwDraw(true);
 }
 // Splits text into lines that fit the width; the text's own line breaks are kept.
@@ -10106,7 +10121,7 @@ async function openRouteMap(o){
   try{
     const qs = 'to='+encodeURIComponent(o.to)+'&mode='+encodeURIComponent(o.mode||'drive')+(o.from?'&from='+encodeURIComponent(o.from):'');
     [d] = await Promise.all([ fetch('/api/travel/map?'+qs).then(r=>r.json()), loadLeaflet() ]);
-  }catch(e){ d = { error: e.message }; }
+  }catch(e){ d = { error: friendlyErr(e) }; }
   if(!document.getElementById('mapOv')) return;        // closed meanwhile
   const box = document.getElementById('rmap');
   if(d.error){
@@ -10595,7 +10610,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-02-small-icons';
+const APP_BUILD='2026-12-02-friendly-errors';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
@@ -10740,7 +10755,7 @@ async function backupToFolder(force){
     const w=await fh.createWritable(); await w.write(data); await w.close();
     lsSet('org:fsLast', new Date().toISOString());
     if(el) el.innerHTML='\u2705 Saved <b>'+escHtml(name)+'</b> to <b>'+escHtml(h.name)+'</b>';
-  }catch(e){ if(el) el.innerHTML='<span style="color:var(--red)">Backup failed: '+escHtml(e.message)+'</span>'; }
+  }catch(e){ if(el) el.innerHTML='<span style="color:var(--red)">Backup failed: '+escHtml(friendlyErr(e))+'</span>'; }
 }
 // Opportunistic daily backup when the app is opened.
 window.addEventListener('load', ()=>{ setTimeout(()=>backupToFolder(false), 4000); });
@@ -10782,7 +10797,7 @@ async function refreshVersionInfo(){
                  '<span style="color:var(--txt3)">running since '+escHtml(started)+
                  ' · storage: '+(d.features&&d.features.upstashStorage?'Upstash':'file')+'</span>';
   }catch(e){
-    el.innerHTML='<span style="color:var(--red)">Could not read version ('+escHtml(e.message)+') \u2014 the server may be running an older build.</span>';
+    el.innerHTML='<span style="color:var(--red)">Could not read version ('+escHtml(friendlyErr(e))+') \u2014 the server may be running an older build.</span>';
   }
 }
 
@@ -10809,7 +10824,7 @@ async function forceUpdate(){
     // 3. Cache-busting query string defeats any remaining HTTP cache.
     setTimeout(()=>{ location.replace(location.pathname+'?v='+Date.now()); }, 400);
   }catch(e){
-    if(el) el.innerHTML='<span style="color:var(--red)">Update failed: '+escHtml(e.message)+'</span>';
+    if(el) el.innerHTML='<span style="color:var(--red)">Update failed: '+escHtml(friendlyErr(e))+'</span>';
   }
 }
 
@@ -11020,7 +11035,7 @@ async function refreshPushStatus(){
     el.innerHTML = sub
       ? '<span style="color:var(--green)">\u2705 Enabled on this device.</span>'
       : 'Not enabled on this device yet.';
-  }catch(e){ el.textContent='Status unknown: '+e.message; }
+  }catch(e){ el.textContent='Status unknown: '+friendlyErr(e); }
 }
 
 async function enablePush(){
@@ -11054,7 +11069,7 @@ async function enablePush(){
     const d=await r.json();
     if(d.error) throw new Error(d.error);
     el.innerHTML='<span style="color:var(--green)">\u2705 Enabled. '+d.devices+' device(s) registered.</span>';
-  }catch(e){ el.innerHTML='<span style="color:var(--red)">Failed: '+escHtml(e.message)+'</span>'; }
+  }catch(e){ el.innerHTML='<span style="color:var(--red)">Failed: '+escHtml(friendlyErr(e))+'</span>'; }
 }
 
 async function disablePush(){
@@ -11068,7 +11083,7 @@ async function disablePush(){
       await sub.unsubscribe();
     }
     el.textContent='Disabled on this device.';
-  }catch(e){ el.innerHTML='<span style="color:var(--red)">Failed: '+escHtml(e.message)+'</span>'; }
+  }catch(e){ el.innerHTML='<span style="color:var(--red)">Failed: '+escHtml(friendlyErr(e))+'</span>'; }
 }
 
 async function testDelivery(){
@@ -11082,7 +11097,7 @@ async function testDelivery(){
     el.innerHTML=
                  '<div>'+line('Push'+(d.push.devices!=null?' ('+d.push.devices+' device'+(d.push.devices===1?'':'s')+')':''),d.push)+'</div>'+
                  '<div style="margin-top:4px;color:var(--txt2)">'+escHtml(d.summary)+'</div>';
-  }catch(e){ el.innerHTML='<span style="color:var(--red)">Failed: '+escHtml(e.message)+'</span>'; }
+  }catch(e){ el.innerHTML='<span style="color:var(--red)">Failed: '+escHtml(friendlyErr(e))+'</span>'; }
 }
 
 async function testPush(){
@@ -11102,7 +11117,7 @@ async function testPush(){
       (x.ok ? '\u2705 ' : '\u274c ') + escHtml(x.label) + ' (' + escHtml(x.host) + ')' +
       (x.ok ? '' : ' \u2014 ' + escHtml(x.meaning || x.error || ('HTTP '+x.status)))
     ).join('<br>') + '<div style="margin-top:4px;color:var(--txt2)">Delivered to '+d.sent+' of '+d.devices.length+'.</div>';
-  }catch(e){ el.innerHTML='<span style="color:var(--red)">Failed: '+escHtml(e.message)+'</span>'; }
+  }catch(e){ el.innerHTML='<span style="color:var(--red)">Failed: '+escHtml(friendlyErr(e))+'</span>'; }
 }
 
 // ─── PWA INSTALL ──────────────────────────────────────────

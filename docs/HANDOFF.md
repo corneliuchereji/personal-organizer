@@ -1,6 +1,6 @@
 # Personal Organizer — project handoff
 
-Updated 2 Dec 2026 · build **2026-12-02-small-icons**
+Updated 2 Dec 2026 · build **2026-12-02-friendly-errors**
 
 Everything needed to carry on in a fresh chat. To work on the code, attach `server.js`, `index.html`
 and `sw.js` with this file, or let Claude clone the public repo (read-only).
@@ -75,8 +75,8 @@ release in one commit, on a branch first, merged to `main` only when Corneliu sa
    Always state the order with each delivery.
 3. In the app: Settings → **Check for updates & refresh**. Both lines must match:
    ```
-   App build:    2026-12-02-small-icons   (index.html, APP_BUILD)
-   Server build: 2026-12-02-small-icons   (server.js, BUILD_VERSION)
+   App build:    2026-12-02-friendly-errors   (index.html, APP_BUILD)
+   Server build: 2026-12-02-friendly-errors   (server.js, BUILD_VERSION)
    SW cache:     organizer-shell-v21        (sw.js, CACHE)
    ```
    If they differ, one file didn't deploy (check Northflank builds). This is the first thing to check
@@ -133,6 +133,13 @@ Public holidays.
 **Private settings** (Settings → Private, password; scrypt hash; 30-min token)
 API keys, home address, MCP link, bot key, Shelly key, etc. live in `PRIVATE_SETTING_KEYS` and are
 **never** sent in `/api/data`, backups or error messages. Keys are pasted there, never in chat.
+
+**Error messages** (2 Dec 2026): the server's `friendlyError(e)` and the page's `friendlyErr(e)` turn
+technical errors (ENOTFOUND, HTTP 500, TypeError, bad JSON) into plain words; the original goes to the
+server log as "Error shown as plain text". Web addresses are never shown (they can hold a key). Plain
+messages the app writes itself ("Wrong PIN.") pass through. Use them for any new error shown on screen;
+never send `e.stack` in a response. A final Express error handler catches anything a route missed.
+The bad-JSON body handler stays technical on purpose (bots read it). Test: `tests/friendly-errors.js`.
 
 **Sign-in** (2 Dec 2026, "SIGN-IN" block in server.js; screen at the top of index.html)
 - With a Private password set, every `/api/*` call needs a signed-in device; otherwise 401 with header
