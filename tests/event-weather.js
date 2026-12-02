@@ -1,4 +1,4 @@
-// No match scores on cards. Forecast temperature on task and match cards: shown in Night, Paper and Ink,
+// No match scores on cards. Forecast temperature on task cards only (not on match cards): shown in Night, Paper and Ink,
 // readable (text colour from the look), and updated when a newer forecast arrives.
 // Needs the test copy running: bash tests/run-local.sh
 const { chromium, devices } = require('playwright');
@@ -26,7 +26,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); i
         scoreShown: /3\s*-\s*1/.test(document.getElementById('lpBody').textContent),
         sport: !!document.querySelector('.ev-wx .ti-moon, .ev-wx .ti-moon-stars, .ev-wx i'), emoji: /\p{Extended_Pictographic}/u.test(after.join('')) };
     }, look);
-    ok(r.before.length >= 2 && r.before.every(t => t.startsWith('0°')), look + ': chips on task and match card ' + JSON.stringify(r.before));
+    ok(r.before.length === 1 && r.before[0].startsWith('0°'), look + ': chip on the task card only, none on the match card ' + JSON.stringify(r.before));
     ok(r.after.every(t => t.startsWith('7°')), look + ': chips follow the newer forecast');
     ok(r.color !== 'rgb(58, 53, 66)', look + ': chip text uses the look colour (' + r.color + ')');
     ok(!r.scoreShown, look + ': match card shows no score (removed at his request)');

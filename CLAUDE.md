@@ -117,6 +117,6 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
 - Tidy-ups 3 Dec 2026 (build 2026-12-03-tidy-ups): debug answers pass through `maskSecrets`; MCP secret
   from `crypto.randomBytes`. The "Import AC Milan Europa League fixtures" button and its route were
   removed at his request (fixtures already imported stay). Still open, ask first: fewer `readData` copies.
-- Weather on cards and no match scores 3 Dec 2026 (build 2026-12-03-weather-no-scores): forecast temperature back on task and match
-  cards, readable in every look, follows newer forecasts (`tests/event-weather.js`).
+- Weather on cards and no match scores 3 Dec 2026 (build 2026-12-03-weather-tasks-only): forecast temperature back on task and event
+  cards (not match cards), readable in every look, follows newer forecasts (`tests/event-weather.js`).
   Scores removed from match cards, lists, details and briefings at his request (HANDOFF).

@@ -3472,7 +3472,7 @@ function renderSportCard(ev){
   // One kickoff time per card, shown here under the competition name. The
   // fixture rows below repeat the same time, so they no longer print it.
   let meta='<span style="color:'+col+';font-size:9px">'+gName+'</span>'+
-    '<span class="ec-kick" style="color:'+col+'">'+fmtTime(ev.time)+'</span>'+evWxChip(ev);
+    '<span class="ec-kick" style="color:'+col+'">'+fmtTime(ev.time)+'</span>';   // no weather on match cards (his choice): tasks and events only
 
   if(ev._display==='collapsed'){
     // Generic competition slot — matches not involving a followed team never
@@ -10668,7 +10668,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-03-weather-no-scores';
+const APP_BUILD='2026-12-03-weather-tasks-only';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
