@@ -2546,7 +2546,7 @@ const MONTHS_LONG = ['January','February','March','April','May','June','July','A
 function uid(){return 'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
 
 const DFLT = {
-  weekOffset:0, dayOffset:0, ftKey:'', tgToken:'', tgChatId:'', tgMorningHour:'08',
+  weekOffset:0, dayOffset:0, ftKey:'',
   wxLat:45.689, wxLon:21.903, wxLocName:'Lugoj, RO',
   apiFootballKey:'', footballDataKey:'', highlightlyKey:'', tsdbKey:'123', follows:{teams:[],competitions:[]},
   wx:null, // filled in by loadWeather() on boot — null shows a loading state, never fake data
@@ -2579,8 +2579,6 @@ function saveState(){
         sportEvents: (S.sportEvents||[]).filter(e=>e.source!=='auto'),
         groups: S.groups,
         settings:{
-          tgMorningHour: S.tgMorningHour||'08',
-          tgMorningMin: S.tgMorningMin||'00',
           wxLat: S.wxLat, wxLon: S.wxLon, wxLocName: S.wxLocName,
           leaveBy: S.leaveBy!==false, leaveBuffer: S.leaveBuffer!=null?S.leaveBuffer:10,
           trafficPct: S.trafficPct!=null?S.trafficPct:20,
@@ -2686,10 +2684,6 @@ async function loadFromServer(){
       tasks: d.tasks||[],
       sportEvents: d.sportEvents||[],
       groups: d.groups&&d.groups.length ? d.groups : DFLT.groups,
-      tgToken: d.settings?.tgToken||'',
-      tgChatId: d.settings?.tgChatId||'',
-      tgMorningHour: d.settings?.tgMorningHour||'08',
-      tgMorningMin: d.settings?.tgMorningMin||'00',
       wxLat: d.settings?.wxLat ?? DFLT.wxLat,
       wxLon: d.settings?.wxLon ?? DFLT.wxLon,
       wxLocName: d.settings?.wxLocName || DFLT.wxLocName,
@@ -3650,7 +3644,7 @@ function requestNotifPermission(cb){
 const _timers={};
 
 // Local (in-page) reminders are only a fallback now — the server sends
-// reminders via push and Telegram even when the app is closed. Two bugs
+// reminders by web push even when the app is closed. Two bugs
 // lived here:
 //  • setTimeout overflows above 2^31 ms (~24.8 days), so an event weeks
 //    away fired IMMEDIATELY on save. We now only arm timers for the next
@@ -4013,7 +4007,7 @@ function openSettings(){
       '<button class="btn sm" style="flex:1;justify-content:center" onclick="testPush()"><i class="ti ti-send"></i> Test</button>'+
       '<button class="btn sm red" style="flex:1;justify-content:center" onclick="disablePush()"><i class="ti ti-bell-off"></i> Off</button>'+
     '</div>'+
-    '<button class="btn sm" style="width:100%;justify-content:center;margin-bottom:4px" onclick="testDelivery()"><i class="ti ti-stethoscope"></i> Test reminder delivery (both channels)</button>'+
+    '<button class="btn sm" style="width:100%;justify-content:center;margin-bottom:4px" onclick="testDelivery()"><i class="ti ti-stethoscope"></i> Send a test reminder</button>'+
     '<div style="font-size:10px;color:var(--txt3);line-height:1.6">Works when the app is closed. On iPhone it only works if the app was added to the Home Screen.</div>'+
     '<div class="slabel" style="margin-top:14px"><i class="ti ti-refresh"></i> App version & updates</div>'+
     '<div style="margin:2px 0 8px;font-size:12px;line-height:1.5;color:var(--txt3)">About / licences: the Trading bot charts use <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts™ (Apache License 2.0, © TradingView, Inc.).</div>'+
@@ -4695,51 +4689,6 @@ async function removeFollow(kind,id){
   }catch(e){ alert('Could not remove: '+e.message); }
 }
 
-// ─── TELEGRAM ────────────────────────────────────────────
-function saveTgSettings(){
-  S.tgToken=(document.getElementById('tgTok').value||'').trim();
-  S.tgChatId=(document.getElementById('tgCid').value||'').trim();
-  const hv=document.getElementById('tgHour').value||'08:00';
-  S.tgMorningHour=hv.slice(0,2);
-  S.tgMorningMin=hv.slice(3,5)||'00';
-  saveState(); // saves to server, server reschedules crons automatically
-  const el=document.getElementById('tgStatus');
-  if(el){el.style.color='var(--green)';el.textContent='✅ Saved! Server will send messages automatically.';}
-  setTimeout(()=>{const el=document.getElementById('tgStatus');if(el)el.textContent=''},3000);
-}
-
-
-
-function buildDailyMsg(dateStr){
-  const d=parseD(dateStr);
-  const evs=eventsOnDay(dateStr);
-  const dow=d.toLocaleDateString('en-GB',{weekday:'long'});
-  const dateDisp=d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
-  let msg='📅 <b>Daily briefing — '+dow+', '+dateDisp+'</b>\n\n';
-  if(!evs.length){
-    msg+='✨ No events scheduled today. Enjoy your day!';
-  } else {
-    msg+='<b>'+evs.length+' event'+(evs.length>1?'s':'')+' today:</b>\n\n';
-    evs.forEach(ev=>{
-      const icon=ev._type==='task'?'📋':'🏆';
-      msg+=icon+' <b>'+ev.name+'</b>\n';
-      msg+='   🕐 '+fmtTime(ev.time);
-      if(ev._type==='task'){
-        const g=getGroup(ev.group);
-        msg+=' · '+g.name;
-        if(ev.priority&&ev.priority!=='normal') msg+=' · ⚠️ '+ev.priority;
-      } else {
-        msg+=' · '+(ev.sport||'sport');
-      }
-      if(ev.notes) msg+='\n   📝 '+ev.notes;
-      if(ev.reminder) msg+='\n   🔔 Reminder: '+reminderBadgeTxt(ev.reminder)+' before';
-      msg+='\n\n';
-    });
-  }
-  msg+='—\n🗂 Personal Organizer';
-  return msg;
-}
-
 function remindersBadge(ev){
   const list=remindersOf(ev);
   if(!list.length) return '';
@@ -4795,9 +4744,6 @@ function buildWeeklyMsg(){
   msg+='\n—\n🗂 Personal Organizer';
   return msg;
 }
-
-// Telegram has been retired — reminders go out via web push, and backups
-// go to the folder you choose in Settings.
 
 // ─── CHATBOT ──────────────────────────────────────────────
 function addChatMsg(text,role){
@@ -5010,9 +4956,7 @@ async function sendChat(){
   const text=(inp.value||'').trim();if(!text)return;
   inp.value='';inp.style.height='auto';
   addChatMsg(text,'u');
-  // Uses the SAME server-side parser as the Telegram bot, so a sentence
-  // typed here behaves identically to one sent to the bot. The old local
-  // parser understood far less, and the two could disagree.
+  // The parser lives on the server (the old local one understood far less).
   try{
     const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
     const d=await r.json();
@@ -10158,8 +10102,8 @@ function initTimePicker(){
 // ─── VIEW FILTER ─────────────────────────────────────────
 // Chooses what the calendar and day list show on THIS device: personal
 // events, sport, or both — and for sport, optionally only fixtures of the
-// teams you follow. It only changes what's displayed; reminders and the
-// Telegram briefings are unaffected.
+// teams you follow. It only changes what's displayed; reminders are
+// unaffected.
 const VIEW_DEFAULT={personal:true, sport:true, teamsOnly:false};
 function getView(){ return Object.assign({}, VIEW_DEFAULT, lsGet('org:view')||{}); }
 function isFollowedTeamFixture(e){
@@ -10436,7 +10380,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-02-push-cleanup';
+const APP_BUILD='2026-12-02-telegram-cleanup';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
@@ -10523,7 +10467,7 @@ if('serviceWorker' in navigator){
 }
 
 // ─── BACKUP TO A PC FOLDER ───────────────────────────────
-// Replaces the backups that used to be sent to Telegram. The browser can
+// A copy of your data outside the app. The browser can
 // only write to a folder you pick, and only while the app is open, so this
 // is desktop Chrome/Edge; elsewhere the Download button still works.
 const FS_DB='org-fs', FS_KEY='backupDir';
@@ -10914,16 +10858,14 @@ async function disablePush(){
 
 async function testDelivery(){
   const el=document.getElementById('pushStatus');
-  el.style.color='var(--txt3)'; el.innerHTML='<i class="ti ti-loader-2"></i> Testing both channels\u2026';
+  el.style.color='var(--txt3)'; el.innerHTML='<i class="ti ti-loader-2"></i> Sending a test reminder\u2026';
   try{
     const d=await (await fetch('/api/reminders/test-delivery',{method:'POST'})).json();
     if(d.error){ el.innerHTML='<span style="color:var(--red)">Failed: '+escHtml(d.error)+'</span>'; return; }
     const line=(label,r)=> (r.ok?'\u2705 ':'\u274c ')+label+(r.ok?'':' \u2014 '+escHtml(r.error||'failed'));
     el.style.textAlign='left';
-    // Naming the bot matters: "delivered" with nothing visible usually
-    // means the token belongs to a different bot than the chat you have open.
     el.innerHTML=
-                 '<div>'+line('Push'+(d.push.devices!=null?' ('+d.push.devices+' device)':''),d.push)+'</div>'+
+                 '<div>'+line('Push'+(d.push.devices!=null?' ('+d.push.devices+' device'+(d.push.devices===1?'':'s')+')':''),d.push)+'</div>'+
                  '<div style="margin-top:4px;color:var(--txt2)">'+escHtml(d.summary)+'</div>';
   }catch(e){ el.innerHTML='<span style="color:var(--red)">Failed: '+escHtml(e.message)+'</span>'; }
 }

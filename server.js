@@ -7,13 +7,13 @@ const fetch   = require('node-fetch');
 
 const app       = express();
 const PORT      = process.env.PORT || 3000;
-// DATA_DIR should point at a Railway Volume mount (e.g. /data) so the file
-// survives redeploys. Falls back to the app folder for local dev, but on
-// Railway WITHOUT a volume this will still reset on every deploy.
+// DATA_DIR is where data.json lives when Upstash isn't configured (local
+// copies and tests). The live app on Northflank keeps its data in Upstash.
+// Falls back to the app folder, which resets on every deploy.
 const DATA_DIR  = process.env.DATA_DIR || __dirname;
 const DATA_FILE = path.join(DATA_DIR, 'data.json');
 const SEED_FILE = path.join(__dirname, 'data.json'); // template shipped with the repo
-const APP_URL   = process.env.APP_URL || ''; // e.g. https://personal-organizer-xxx.up.railway.app
+const APP_URL   = process.env.APP_URL || ''; // the app's public address, used in notification links
 
 // Note pictures arrive as JSON (base64), so allow bigger bodies than the 100 kB default.
 // Bot reports: at most ~1 MB (checked before reading the body, with a clear answer).
@@ -43,7 +43,16 @@ app.use(express.static(path.join(__dirname, 'public')));
 // ═══════════════════════════════════════════════════
 const crypto = require('crypto');
 const PRIVATE_SETTING_KEYS = ['footballDataKey','highlightlyKey','apiFootballKey','tsdbKey','orsKey',
-  'tgToken','tgChatId','mcpSecret','homeAddress','homeLat','homeLon','homeName','vapidPrivateKey','privatePass','cartoKey','ticketmasterKey','remoteKey','remotePhones','shellyKey','shellyServer','botKey'];
+  'mcpSecret','homeAddress','homeLat','homeLon','homeName','vapidPrivateKey','privatePass','cartoKey','ticketmasterKey','remoteKey','remotePhones','shellyKey','shellyServer','botKey'];
+// Telegram settings, retired with Telegram (Dec 2026). Removed from stored
+// data at startup and never accepted from a browser, a backup or a snapshot.
+const RETIRED_SETTING_KEYS = ['tgToken','tgChatId','tgMorningHour','tgMorningMin','tgWeeklyDay'];
+function dropRetiredSettings(d){
+  if(!d || !d.settings) return false;
+  let changed = false;
+  for(const k of RETIRED_SETTING_KEYS) if(k in d.settings){ delete d.settings[k]; changed = true; }
+  return changed;
+}
 const PRIV_EDITABLE = ['footballDataKey','highlightlyKey','orsKey','cartoKey','ticketmasterKey','shellyKey','shellyServer'];
 const PRIV_TTL_MS = 30*60*1000;              // 30 min, renewed while in use
 const _privSessions = new Map();             // token -> expiry
@@ -77,6 +86,7 @@ function publicView(d){
   st.hasHome = !!(st.homeLat && st.homeLon);
   st.privateSet = privHasPassword(d);
   for(const k of PRIVATE_SETTING_KEYS) delete st[k];
+  for(const k of RETIRED_SETTING_KEYS) delete st[k];
   out.settings = st;
   delete out.pushSubs;
   delete out.notes; delete out.notesAuth; delete out.notesImgs;   // only via /api/notes, behind the PIN
@@ -101,6 +111,7 @@ function stripPrivateIncoming(settings){
   if(!settings || typeof settings !== 'object') return settings;
   const o = { ...settings };
   for(const k of PRIVATE_SETTING_KEYS) delete o[k];
+  for(const k of RETIRED_SETTING_KEYS) delete o[k];
   delete o.hasHome; delete o.privateSet;
   return o;
 }
@@ -174,7 +185,7 @@ app.post('/api/private', requirePrivate, (req, res) => {
   res.json({ ok:true });
 });
 // Everything below these prefixes needs the private unlock.
-['/api/restore','/api/mcp','/api/home','/api/telegram'].forEach(pfx => app.use(pfx, requirePrivate));
+['/api/restore','/api/mcp','/api/home'].forEach(pfx => app.use(pfx, requirePrivate));
 app.use('/api/snapshots/:id/restore', requirePrivate);
 
 // ═══════════════════════════════════════════════════
@@ -190,7 +201,6 @@ const DEFAULT_DATA = {
     {id:'g_sport',name:'Sport',color:'#f97316'}
   ],
   settings: {
-    tgToken:'', tgChatId:'', tgMorningHour:'08', tgMorningMin:'00', tgWeeklyDay:'1',
     wxLat: 45.689, wxLon: 21.903, wxLocName: 'Lugoj, RO',
     apiFootballKey: '', footballDataKey: '', highlightlyKey: '', tsdbKey: '123'
   },
@@ -394,12 +404,6 @@ async function pruneSnapshots() {
   return stale.length;
 }
 
-// Sends the backup to Telegram as a downloadable file. This is the part
-// that makes it a real backup: the copy lives outside the app entirely, so
-// it survives even if the database itself is lost.
-
-
-
 // Make sure a pending write isn't lost if the container is stopped.
 async function flushAndExit(signal) {
   console.log(`Received ${signal} — flushing pending data…`);
@@ -508,8 +512,8 @@ function collapseSportEventsSrv(data, sportEvs){
 }
 
 // Same eventsOnDay filtering, but with sport fixtures pre-grouped per the
-// rule above, re-sorted with tasks. Used everywhere a Telegram message needs
-// "what's happening on day X".
+// rule above, re-sorted with tasks. Used by the chat box and the Claude
+// connector for "what's happening on day X".
 function groupedEventsOnDay(data, ds){
   const tasks = data.tasks.map(t=>({...t,_type:'task',_occDate:ds,done:isDoneOn(t,ds)})).filter(ev=>matchesDate(ev,ds));
   const sportsRaw = (data.sportEvents||[]).map(e=>({...e,_type:'sport'})).filter(ev=>matchesDate(ev,ds));
@@ -522,9 +526,8 @@ function groupedEventsOnDay(data, ds){
   });
 }
 
-// Maps a group's hex color to the closest Telegram circle emoji — actual
-// background colors aren't supported in Bot API messages, so this is the
-// nearest visual equivalent.
+// Maps a group's hex color to the closest circle emoji, for text replies
+// (chat box) where real colours can't be shown.
 const CIRCLE_EMOJI = [
   { hex:'#ef4444', e:'🔴' }, { hex:'#f97316', e:'🟠' }, { hex:'#eab308', e:'🟡' },
   { hex:'#22c55e', e:'🟢' }, { hex:'#3b82f6', e:'🔵' }, { hex:'#a855f7', e:'🟣' },
@@ -615,64 +618,8 @@ function formatFixtureListMsg(slot){
 }
 
 // ═══════════════════════════════════════════════════
-// TELEGRAM SEND
+// WEEKLY SUMMARY (the chat box's "week" command)
 // ═══════════════════════════════════════════════════
-let _lastTgError = null;
-async function sendTg(token, chatId, text, replyMarkup) {
-  try {
-    const body = {chat_id:chatId, text, parse_mode:'HTML'};
-    if (replyMarkup) body.reply_markup = replyMarkup;
-    const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify(body)
-    });
-    const d = await r.json();
-    if(!d.ok){
-      // Keep the reason retrievable — callers only get a boolean, so the
-      // actual cause (bad token, blocked bot, wrong chat id) was otherwise
-      // only visible in server logs.
-      _lastTgError = d.description || 'unknown error';
-      console.log('TG error:', _lastTgError);
-    } else {
-      _lastTgError = null;
-    }
-    return d.ok;
-  } catch(e) {
-    console.log('TG fetch error:',e.message);
-    return false;
-  }
-}
-
-
-// ═══════════════════════════════════════════════════
-// MESSAGE BUILDERS
-// ═══════════════════════════════════════════════════
-function buildDailyMsg(data) {
-  const today = getToday();
-  const d     = new Date(today+'T00:00:00');
-  const dow   = d.toLocaleDateString('en-GB',{weekday:'long'});
-  const dt    = d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
-  const evs   = groupedEventsOnDay(data, today);
-
-  let msg = '📅 <b>Daily briefing — '+dow+', '+dt+'</b>\n\n';
-  const buttons = [];
-  if(!evs.length) {
-    msg += '✨ No events today. Enjoy your day!';
-  } else {
-    msg += '<b>'+evs.length+' item'+(evs.length>1?'s':'')+' today:</b>\n\n';
-    evs.forEach(ev=>{
-      const { line, button } = formatEventLine(data, ev);
-      msg += line;
-      if(ev._type==='task' && ev.notes) msg += '\n   📝 '+ev.notes;
-      msg += '\n\n';
-      if(button) buttons.push([button]);
-    });
-  }
-  msg += '—\n🗂 Personal Organizer';
-  return { msg, buttons };
-}
-
 function buildWeeklyMsg(data) {
   const today  = getToday();
   const dt     = new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
@@ -707,7 +654,7 @@ function buildWeeklyMsg(data) {
 }
 
 // ═══════════════════════════════════════════════════
-// TWO-WAY TELEGRAM BOT — COMMAND PARSER
+// CHAT BOX — COMMAND PARSER (also understands Romanian)
 // ═══════════════════════════════════════════════════
 function parseDate(str, today) {
   if(!str) return null;
@@ -790,7 +737,7 @@ function guessPriority(text) {
   return 'normal';
 }
 
-async function processTgCommand(text, data) {
+async function processChatCommand(text, data) {
   const today = getToday();
   const raw   = text.trim();
   // Strip ALL conversational/polite prefixes in any order
@@ -1059,39 +1006,14 @@ async function processTgCommand(text, data) {
 }
 
 // ═══════════════════════════════════════════════════
-// WEBHOOK — Telegram sends messages here
-// ═══════════════════════════════════════════════════
-
-
-// Register webhook with Telegram
-app.post('/api/telegram/register-webhook', async (req, res) => {
-  const { token, chatId } = req.body;
-  if(!token || !APP_URL) return res.json({ok:false, err:'Missing token or APP_URL env var'});
-  const webhookUrl = APP_URL.replace(/\/$/,'')+'/webhook/'+token;
-  try {
-    const r = await fetch(`https://api.telegram.org/bot${token}/setWebhook`,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({url: webhookUrl, drop_pending_updates:true})
-    });
-    const d = await r.json();
-    console.log('Webhook registered:', d);
-    res.json({ok:d.ok, err:d.description||'', webhookUrl});
-  } catch(e) {
-    res.json({ok:false, err:e.message});
-  }
-});
-
-// ═══════════════════════════════════════════════════
 // API ROUTES
 // ═══════════════════════════════════════════════════
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-02-push-cleanup';
+const BUILD_VERSION = '2026-12-02-telegram-cleanup';
 // ═══════════════════════════════════════════════════
-// WEB PUSH — notifications that arrive when the app is closed, without
-// depending on Telegram. VAPID keys are generated once and kept in
+// WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
 // invalidate every existing subscription, which is why they're persisted
 // rather than regenerated per boot.
@@ -1284,7 +1206,6 @@ app.get('/api/reminders/debug', (req, res) => {
       serverTimeLocal: new Date(nowMs).toLocaleString('en-GB',{timeZone:'Europe/Bucharest'}),
       serverTZ: process.env.TZ || '(not set — should be Europe/Bucharest)',
       todayAccordingToServer: getToday(),
-      telegramConfigured: !!(d.settings && d.settings.tgToken && d.settings.tgChatId),
       pushDevices: (d.pushSubs||[]).length,
       itemsWithReminders: rows.length,
       sentCount: Object.keys(sent).length,
@@ -1296,12 +1217,11 @@ app.get('/api/reminders/debug', (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message, stack:(e.stack||'').split('\n').slice(0,4).join(' | ') }); }
 });
 
-// Sends a reminder-style message through BOTH channels right now and
-// reports precisely what happened to each. Unlike the individual test
-// buttons, this mirrors what the reminder cron actually does.
+// Sends a reminder-style notification right now the way the reminder job
+// does (sendWebPush, which also removes dead registrations) and reports
+// what happened. The Test button only checks each device.
 app.post('/api/reminders/test-delivery', async (req, res) => {
-  // Telegram has been retired, so this now exercises web push only.
-  const out = { telegram: { ok:false, error:'Telegram removed' }, push: {} };
+  const out = { push: {} };
   try {
     const n = await sendWebPush('⏰ Delivery test', 'If you can see this, reminders work.');
     out.push = { ok: n>0, devices: n, error: n===0 ? 'No subscribed devices' : null };
@@ -1326,15 +1246,14 @@ app.get('/api/version', (req, res) => {
   });
 });
 
-// In-app chat uses the SAME parser as Telegram, so both entry points
-// behave identically — previously the browser had its own weaker parser
-// and the two could disagree about the same sentence.
+// The in-app chat box. The parser lives on the server so the page doesn't
+// need its own copy (the old browser parser understood far less).
 app.post('/api/chat', async (req, res) => {
   try {
     const text = (req.body && req.body.text || '').trim();
     if (!text) return res.status(400).json({ error: 'No text' });
     const data = readData();
-    const reply = await processTgCommand(text, data);
+    const reply = await processChatCommand(text, data);
     res.json({ reply, _rev: readData()._rev });
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
@@ -1372,7 +1291,7 @@ app.post('/api/data', (req, res) => {
   updated.pushSubs = current.pushSubs || [];
 
   // A client sends the revision it last loaded. If the server has moved on
-  // since (another device saved, or Telegram added something), this payload
+  // since (another device saved, or the chat box or Claude connector added something), this payload
   // is stale and must NOT be treated as the truth — otherwise a phone with
   // yesterday's list silently deletes everything added elsewhere. Merging
   // by id keeps both sides' work; the cost is that a deletion made against
@@ -1416,7 +1335,6 @@ app.post('/api/data', (req, res) => {
   // clear it, or reminders would re-fire after every save.
   updated.sentReminders = current.sentReminders || {};
   writeData(updated);
-  if(req.body.settings) setupCrons(updated.settings);
   res.json({ok:true, _rev: updated._rev, merged: isStale});
 });
 
@@ -1428,7 +1346,6 @@ app.post('/api/settings', (req, res) => {
   const current = readData();
   current.settings = { ...(current.settings||{}), ...stripPrivateIncoming(req.body||{}) };
   writeData(current);
-  setupCrons(current.settings);
   res.json({ ok:true, _rev: current._rev });
 });
 
@@ -1807,7 +1724,6 @@ app.post('/api/restore', (req, res) => {
       sentReminders: incoming.sentReminders || current.sentReminders || {}
     };
     writeData(merged);
-    if (merged.settings) setupCrons(merged.settings);
     res.json({
       ok:true,
       tasks: merged.tasks.length,
@@ -1817,7 +1733,7 @@ app.post('/api/restore', (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
-// ── Snapshots: list / create / restore / send-to-Telegram ──
+// ── Snapshots: list / create / restore ──
 app.get('/api/snapshots', async (req, res) => {
   try {
     const ids = await listSnapshots();
@@ -1860,7 +1776,6 @@ app.post('/api/snapshots/:id/restore', async (req, res) => {
     // roll your notes back too.
     for(const k of KEEP_SERVER_SIDE){ if(cur[k]) restored[k] = cur[k]; else delete restored[k]; }
     writeData(restored);
-    setupCrons(restored.settings);
     res.json({
       ok:true,
       tasks: (snap.data.tasks||[]).length,
@@ -4851,55 +4766,26 @@ app.get('/api/weather', async (req, res) => {
   }
 });
 
-app.post('/api/telegram/send', async (req, res) => {
-  const {token,chatId,text}=req.body;
-  if(!token||!chatId) return res.json({ok:false,err:'Missing token or chatId'});
-  try {
-    const r=await fetch(`https://api.telegram.org/bot${token}/sendMessage`,{
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({chat_id:chatId,text,parse_mode:'HTML'})
-    });
-    const d=await r.json();
-    res.json({ok:d.ok,err:d.description||''});
-  } catch(e){ res.json({ok:false,err:e.message}); }
-});
-
 // ═══════════════════════════════════════════════════
 // DEBUG ENDPOINTS
 // ═══════════════════════════════════════════════════
 app.get('/api/status', async (req, res) => {
   const data = readData();
-  const token = data.settings?.tgToken;
-  let webhookInfo = null;
-  if(token){
-    try{
-      const r = await fetch(`https://api.telegram.org/bot${token}/getWebhookInfo`);
-      webhookInfo = await r.json();
-    }catch(e){ webhookInfo = {error: e.message}; }
-  }
   res.json({
     ok: true,
     appUrl: APP_URL,
     port: PORT,
-    hasTgToken: !!token,
-    hasTgChatId: !!data.settings?.tgChatId,
     taskCount: data.tasks?.length || 0,
-    sportCount: data.sportEvents?.length || 0,
-    webhookInfo: webhookInfo?.result || webhookInfo
+    sportCount: data.sportEvents?.length || 0
   });
 });
 
 // ═══════════════════════════════════════════════════
 // CRON SCHEDULING
 // ═══════════════════════════════════════════════════
-// The daily and weekly briefings were Telegram-only, so they retire with
-// it. setupCrons is kept as a no-op because several places still call it
-// after settings change.
-function setupCrons(){ /* nothing scheduled — notifications are push-based */ }
-
 // Fixture sync — refreshes followed teams/competitions into sportEvents.
-// Monthly snapshot on the 1st at 03:30. The copy that used to be sent to
-// Telegram is now the folder backup on your PC (see Settings).
+// Monthly snapshot on the 1st at 03:30. A copy outside the app is the
+// folder backup on your PC (see Settings).
 let _backupCron = cron.schedule('30 3 1 * *', async () => {
   console.log('Running monthly backup...');
   try {
@@ -4922,7 +4808,7 @@ let _fixtureSyncCron = cron.schedule('17 */6 * * *', async () => {
 });
 
 // ═══════════════════════════════════════════════════
-// EVENT REMINDERS — server-side, so they fire via Telegram whether or not
+// EVENT REMINDERS — server-side, so they arrive by web push whether or not
 // the app is open in a browser (the old browser-notification-only version
 // silently did nothing when the tab was closed).
 // ═══════════════════════════════════════════════════
@@ -6280,11 +6166,7 @@ let _reminderCron = cron.schedule('* * * * *', async () => {
   try {
     try { await sendSnoozedAlerts(); } catch(e) { console.log('Snooze check failed:', e.message); }
     const d = readData();
-    const token = null, chatId = null;          // Telegram retired
-    const hasPush = (d.pushSubs || []).length > 0;
-    // Previously this returned early without Telegram configured, which
-    // would have silently disabled web-push reminders too.
-    if ((!token || !chatId) && !hasPush) return;
+    if (!(d.pushSubs || []).length) return;     // no device to notify
     const nowMs = Date.now();
     // Cache travel times for today's and tomorrow's located events first, so
     // the (synchronous) due-check below can read them.
@@ -6296,29 +6178,7 @@ let _reminderCron = cron.schedule('* * * * *', async () => {
     if (!data.sentReminders) data.sentReminders = {};
     for (const item of due) {
       const ev = item.ev;
-      const emoji = ev._type === 'task' ? colorEmoji(groupColor(data, ev.group)) : '🏆';
-      let msg;
-      if (item.leave) {
-        const t = item.travel;
-        msg  = '🚗 <b>Time to leave</b>\n\n';
-        msg += emoji+' <b>'+ev.name+'</b>\n';
-        msg += '🕐 Starts '+fmtTime(ev.time)+(item.ds!==getToday()?' · '+item.ds:'')+'\n';
-        msg += '📍 '+(t.fromName && t.fromPlace ? t.fromName+' → ' : '')+(t.toName||ev.location)+'\n';
-        const mcfg = TRAVEL_MODES[t.mode||'drive'] || TRAVEL_MODES.drive;
-        msg += mcfg.emoji+' '+reminderLabel(t.mins)+' by '+mcfg.label.toLowerCase()+
-               (t.km?' · '+t.km+' km':'')+(t.estimated?' (estimated)':'')+(t.manual?' (your estimate)':'')+'\n';
-        if (item.buffer) msg += '⏳ includes '+item.buffer+' min to spare\n';
-      } else {
-      msg = '⏰ <b>Starting in '+reminderLabel(item.mins)+'</b>\n\n';
-      msg += emoji+' <b>'+ev.name+'</b>\n';
-      msg += '🕐 '+fmtTime(ev.time)+(item.ds!==getToday()?' · '+item.ds:'')+'\n';
-      }
-      if (ev.competitionName) msg += '🏆 '+ev.competitionName+'\n';
-      if (ev.notes) msg += '📝 '+ev.notes+'\n';
-      // Both channels: Telegram (reliable on phones) and web push (works
-      // without opening Telegram). Either failing must not stop the other.
-      // Telegram has been retired: notifications go out via web push only.
-      let tgOk = false, tgErr = 'Telegram removed', pushCount = 0, pushErr = null;
+      let pushCount = 0, pushErr = null;
       try {
         const when = fmtTime(ev.time) + (item.ds!==getToday() ? ' · '+item.ds : '');
         const secsToStart = Math.floor((item.startMs - Date.now())/1000);
@@ -6347,15 +6207,15 @@ let _reminderCron = cron.schedule('* * * * *', async () => {
       if (!delivered && data.alerts) data.alerts = data.alerts.filter(a => a.key !== item.key);
       if (delivered) {
         data.sentReminders[item.key] = nowMs;
-        console.log('Sent reminder for:', ev.name, item.ds, '| telegram:', tgOk, '| pushDevices:', pushCount);
+        console.log('Sent reminder for:', ev.name, item.ds, '| pushDevices:', pushCount);
       } else {
         console.log('⚠️ Reminder NOT delivered for:', ev.name, item.ds,
-                    '| telegram error:', tgErr, '| push error:', pushErr, '| will retry next tick');
+                    '| push error:', pushErr, '| will retry next tick');
       }
       // Keep the last failure visible in the diagnostic endpoint.
       if (!delivered) {
         if (!data.reminderErrors) data.reminderErrors = {};
-        data.reminderErrors[item.key] = { at: new Date().toISOString(), telegram: tgErr, push: pushErr };
+        data.reminderErrors[item.key] = { at: new Date().toISOString(), push: pushErr };
       } else if (data.reminderErrors) {
         delete data.reminderErrors[item.key];
       }
@@ -6381,6 +6241,9 @@ try {
   console.error('✗ Could not initialise storage — refusing to start with an empty dataset.');
   process.exit(1);
 }
+
+// One-off clean-up: Telegram settings left in older data (saved once).
+{ const d0 = readData(); if (dropRetiredSettings(d0)) { writeData(d0); console.log('   Removed retired Telegram settings.'); } }
 
 const initialData = readData();
 

@@ -21,6 +21,6 @@ Measured on a local copy with fake data. Several items are fixed since (see "Sta
 7. Push: only 404/410 subscriptions are removed; a 400 is retried forever (likely the open "Push failed: 400"). No categories/quiet hours. OPEN.
 8. Error states show technical text (Currency shows URLs + ENOTFOUND). OPEN.
 9. Small layout bugs at 375 px: Settings → Bible plan row, journey/assistant placeholders, simulations table. OPEN.
-10. Leftovers: Telegram code + /api/chat parser named processTgCommand, Railway comments, README about Telegram/Railway, seed-acm-el route, many deep copies of the data (readData). OPEN.
+10. Leftovers: Telegram code + /api/chat parser named processTgCommand, Railway comments, README about Telegram/Railway, seed-acm-el route, many deep copies of the data (readData). PARTLY FIXED (Telegram code, Railway notes and README done 2 Dec 2026; seed-acm-el route and readData copies still open).
 - /api/bot (all items + simulations) is downloaded on every app open and every 5 min for a badge. OPEN.
 - MCP gaps: no update/move task, delete/complete by name only, no day summary tool. OPEN.

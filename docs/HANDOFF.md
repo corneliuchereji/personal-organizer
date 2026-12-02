@@ -1,6 +1,6 @@
 # Personal Organizer — project handoff
 
-Updated 2 Dec 2026 · build **2026-12-02-push-cleanup**
+Updated 2 Dec 2026 · build **2026-12-02-telegram-cleanup**
 
 Everything needed to carry on in a fresh chat. To work on the code, attach `server.js`, `index.html`
 and `sw.js` with this file, or let Claude clone the public repo (read-only).
@@ -73,8 +73,8 @@ release in one commit, on a branch first, merged to `main` only when Corneliu sa
    Always state the order with each delivery.
 3. In the app: Settings → **Check for updates & refresh**. Both lines must match:
    ```
-   App build:    2026-12-02-push-cleanup   (index.html, APP_BUILD)
-   Server build: 2026-12-02-push-cleanup   (server.js, BUILD_VERSION)
+   App build:    2026-12-02-telegram-cleanup   (index.html, APP_BUILD)
+   Server build: 2026-12-02-telegram-cleanup   (server.js, BUILD_VERSION)
    SW cache:     organizer-shell-v21        (sw.js, CACHE)
    ```
    If they differ, one file didn't deploy (check Northflank builds). This is the first thing to check
@@ -117,7 +117,9 @@ bump the SW `CACHE` whenever `sw.js` changes. Plain, friendly English — Cornel
 - Web-push reminders from a server cron every minute; the bell lists alerts (snooze/clear).
 - Offline mode with queued edits; revision merge (`_rev`) so offline/multi-device edits are merged, not lost.
 - Backups: monthly in-app snapshots (restore/download) + optional PC folder auto-save.
-- In-app chat box (`/api/chat`) for quick commands.
+- In-app chat box (`/api/chat`, parser `processChatCommand`) for quick commands.
+- Telegram was retired earlier and its code removed on 2 Dec 2026 (build 2026-12-02-telegram-cleanup):
+  stored Telegram settings are dropped at startup (`RETIRED_SETTING_KEYS`) and never accepted again.
 
 **Widgets launcher** (built-ins + user links)
 Bible reading plan · Life timer · Giving · Concerts (followed artists, Europe, Ticketmaster key) ·
