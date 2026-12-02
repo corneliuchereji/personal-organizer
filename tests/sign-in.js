@@ -164,6 +164,14 @@ function authenticator() {
   ch = (await pc.post('/api/auth/passkey/begin')).body;
   check((await pc.post('/api/auth/passkey/finish', fid.get(ch.challenge))).status === 401, 'a removed Face ID can’t sign in');
 
+  // 10b. Sign-ins made while bot reports are being saved are not lost (a report saves its own copy).
+  const many = Array.from({ length: 8 }, () => client());
+  await Promise.all(many.flatMap((m, i) => [
+    m.post('/api/auth/login', { password: 'correct horse' }),
+    anon.post('/api/bot/report', { status: { mode: 'paper' }, trades: [], items: [], equity: [{ t: Date.now() + i, v: 100 + i }], events: [{ id: 'race' + i + Date.now(), kind: 'info', title: 'x' }] }, { 'X-Bot-Key': 'testbotkey123' })]));
+  const alive = await Promise.all(many.map(m => m.get('/api/data').then(r => r.status)));
+  check(alive.every(x => x === 200), 'sign-ins during bot reports all survive (' + alive.filter(x => x === 200).length + '/8)');
+
   // 11. Too many wrong passwords: locked for a while; Face ID still works.
   const bad = client();
   for (let i = 0; i < 5; i++) await bad.post('/api/auth/login', { password: 'guess' + i });

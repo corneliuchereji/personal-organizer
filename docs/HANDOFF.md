@@ -1,6 +1,6 @@
 # Personal Organizer — project handoff
 
-Updated 2 Dec 2026 · build **2026-12-02-sign-in**
+Updated 2 Dec 2026 · build **2026-12-02-sign-in-fix**
 
 Everything needed to carry on in a fresh chat. To work on the code, attach `server.js`, `index.html`
 and `sw.js` with this file, or let Claude clone the public repo (read-only).
@@ -73,8 +73,8 @@ release in one commit, on a branch first, merged to `main` only when Corneliu sa
    Always state the order with each delivery.
 3. In the app: Settings → **Check for updates & refresh**. Both lines must match:
    ```
-   App build:    2026-12-02-sign-in   (index.html, APP_BUILD)
-   Server build: 2026-12-02-sign-in   (server.js, BUILD_VERSION)
+   App build:    2026-12-02-sign-in-fix   (index.html, APP_BUILD)
+   Server build: 2026-12-02-sign-in-fix   (server.js, BUILD_VERSION)
    SW cache:     organizer-shell-v21        (sw.js, CACHE)
    ```
    If they differ, one file didn't deploy (check Northflank builds). This is the first thing to check
@@ -230,6 +230,7 @@ Tools: `list_day`, `upcoming`, `add_task`, `complete_task`, `delete_task`, `add_
 | "Push failed: 400" forever (fixed 2 Dec) | An old iPhone registration made with an earlier VAPID key; Apple answers 400 `VapidPkHashMismatch`. Now removed like 404/410 (`pushSubIsDead`); other 400s are kept and logged with their reason |
 | Upstash suspended for 10 GB traffic (15 Nov) | Every bot report (11 bots × every 5 min) re-saved the whole record; now bot saves wait up to 15 min |
 | Anyone with the address could read and change everything | No login; sign-in added 2 Dec 2026. New `/api` routes are behind it automatically; anything a bot or script calls without a browser must be added to `AUTH_OPEN` and check its own key |
+| A new sign-in could vanish at once | A bot report read the data, waited for Upstash, then saved its older copy over it. `writeData` now always keeps the current `auth`; only sign-in code passes `{auth:true}` |
 
 ---
 

@@ -245,7 +245,7 @@ function authTouch(req, res, s){
   if(now - Date.parse(s.seen||0) < AUTH_SEEN_SAVE_MS) return;
   const d = readData(); const x = authOf(d).sessions.find(y => y.id === s.id); if(!x) return;
   x.seen = new Date(now).toISOString(); x.exp = now + AUTH_TTL_MS;
-  writeData(d, { lazy:true });
+  writeData(d, { lazy:true, auth:true });
   authSetCookie(req, res, authCookieOf(req), AUTH_TTL_MS/1000);
 }
 function authGate(req, res, next){
@@ -276,7 +276,7 @@ function authStart(req, res, how){
     .sort((x, y) => Date.parse(y.seen) - Date.parse(x.seen)).slice(0, AUTH_MAX_SESSIONS-1);
   a.sessions.push({ id: crypto.randomBytes(6).toString('hex'), hash: authSha(tok), label: authDeviceLabel(req), how,
     at: now.toISOString(), seen: now.toISOString(), exp: now.getTime() + AUTH_TTL_MS });
-  writeData(d);
+  writeData(d, { auth:true });
   authSetCookie(req, res, tok, AUTH_TTL_MS/1000);
 }
 // Passkeys that can sign in: the sign-in ones, and Face ID already set up for Notes.
@@ -319,14 +319,14 @@ app.post('/api/auth/passkey/finish', (req, res) => {
     const hit = authPasskeys(d).find(x => x.c.id === String(b.id||''));
     if(!hit) throw new Error('This device’s Face ID isn’t registered any more. Sign in with the password.');
     passkeyVerify(hit.c, b, 'login-get');
-    writeData(d, { lazy:true });           // the new counter; nothing else changed
+    writeData(d, { lazy:true, auth:true });           // the new counter; nothing else changed
     authStart(req, res, 'passkey');
     res.json({ ok:true });
   }catch(e){ res.status(401).json({ error: e.message }); }
 });
 app.post('/api/auth/passkey/register-begin', requireSignedIn, (req, res) => {
   const d = readData(); const a = authOf(d);
-  if(!a.userId){ a.userId = b64u(crypto.randomBytes(16)); writeData(d); }
+  if(!a.userId){ a.userId = b64u(crypto.randomBytes(16)); writeData(d, { auth:true }); }
   res.json({ challenge: notesChallenge('login-create'), userId: a.userId, exclude: authPasskeys(d).map(x => x.c.id) });
 });
 app.post('/api/auth/passkey/register-finish', requireSignedIn, (req, res) => {
@@ -336,7 +336,7 @@ app.post('/api/auth/passkey/register-finish', requireSignedIn, (req, res) => {
     a.creds = a.creds.filter(c => c.id !== cred.id).slice(-9);
     cred.label = authDeviceLabel(req);
     a.creds.push(cred);
-    writeData(d);
+    writeData(d, { auth:true });
     res.json({ ok:true, id: cred.id });
   }catch(e){ res.status(400).json({ error:'Couldn’t set up Face ID / fingerprint: '+e.message }); }
 });
@@ -353,7 +353,7 @@ function authDevicesView(req, d){
 app.get('/api/auth/devices', requireSignedIn, (req, res) => res.json(authDevicesView(req, readData())));
 app.post('/api/auth/logout', (req, res) => {
   const s = authSessionOf(req);
-  if(s){ const d = readData(); const a = authOf(d); a.sessions = a.sessions.filter(x => x.id !== s.id); writeData(d); }
+  if(s){ const d = readData(); const a = authOf(d); a.sessions = a.sessions.filter(x => x.id !== s.id); writeData(d, { auth:true }); }
   authSetCookie(req, res, '', 0);
   res.json({ ok:true });
 });
@@ -362,7 +362,7 @@ app.post('/api/auth/devices/remove', requireSignedIn, (req, res) => {
   const b = req.body || {}, cur = authSessionOf(req);
   const d = readData(); const a = authOf(d);
   a.sessions = b.others ? a.sessions.filter(x => cur && x.id === cur.id) : a.sessions.filter(x => x.id !== String(b.id||''));
-  writeData(d);
+  writeData(d, { auth:true });
   res.json(authDevicesView(req, d));
 });
 // Remove a Face ID / fingerprint (a sign-in one, or a Notes one).
@@ -371,7 +371,7 @@ app.post('/api/auth/passkey/remove', requireSignedIn, (req, res) => {
   const d = readData(); const a = authOf(d);
   a.creds = a.creds.filter(c => c.id !== id);
   if(d.notesAuth && d.notesAuth.creds) d.notesAuth.creds = d.notesAuth.creds.filter(c => c.id !== id);
-  writeData(d);
+  writeData(d, { auth:true });
   res.json(authDevicesView(req, d));
 });
 
@@ -504,6 +504,10 @@ function writeData(data, opts) {
   // loaded, which lets the server spot a stale payload and merge instead of
   // blindly overwriting (see /api/data below).
   data._rev = Date.now();
+  // Signed-in devices belong to the sign-in code alone. Other handlers read
+  // the data, wait (Upstash, a bot's extra data…), then save their copy; that
+  // copy must not undo a sign-in made meanwhile.
+  if (!(opts && opts.auth) && _cache) { if (_cache.auth) data.auth = _cache.auth; else delete data.auth; }
   _cache = data;
   if (!USE_REDIS) {
     try { fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2)); }
@@ -1198,7 +1202,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-02-sign-in';
+const BUILD_VERSION = '2026-12-02-sign-in-fix';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
