@@ -73,6 +73,8 @@ node tests/smoke.js                     # all looks × phone/340/computer, every
 node tests/offline.js                   # only when sw.js or shell files change
 node tests/icons.js                     # every icon used is in the small icon font
 node tests/friendly-errors.js           # errors on screen are plain words
+node tests/quick-add.js                 # quick add in the + sheet
+node tests/notify.js                    # kinds off, quiet hours, morning summary (own copy, ~2 min)
 node --check server.js && node --check public/sw.js
 ```
 Also syntax-check the page's scripts (extract the `<script>` blocks of index.html into a .js file and
@@ -108,5 +110,6 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   `friendlyError` (server) / `friendlyErr` (page), see HANDOFF.
 - Offline opening fixed 2 Dec 2026 (build 2026-12-02-offline-open): the service worker must never answer
   a page load with nothing (HANDOFF §9).
-- Open items from the review: notification categories, quiet hours and a daily digest; natural-language
-  quick add in the + sheet.
+- Quick add and notification settings 3 Dec 2026 (build 2026-12-03-quick-add-quiet-hours): quick add
+  reuses the chat reader (`parseTaskText`); every push goes through `sendWebPush`, which applies
+  kinds turned off and quiet hours (HANDOFF). The review's open items are all done.

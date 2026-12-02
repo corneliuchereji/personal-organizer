@@ -1,6 +1,6 @@
 # Personal Organizer — project handoff
 
-Updated 2 Dec 2026 · build **2026-12-02-offline-open**
+Updated 3 Dec 2026 · build **2026-12-03-quick-add-quiet-hours**
 
 Everything needed to carry on in a fresh chat. To work on the code, attach `server.js`, `index.html`
 and `sw.js` with this file, or let Claude clone the public repo (read-only).
@@ -75,8 +75,8 @@ release in one commit, on a branch first, merged to `main` only when Corneliu sa
    Always state the order with each delivery.
 3. In the app: Settings → **Check for updates & refresh**. Both lines must match:
    ```
-   App build:    2026-12-02-offline-open   (index.html, APP_BUILD)
-   Server build: 2026-12-02-offline-open   (server.js, BUILD_VERSION)
+   App build:    2026-12-03-quick-add-quiet-hours   (index.html, APP_BUILD)
+   Server build: 2026-12-03-quick-add-quiet-hours   (server.js, BUILD_VERSION)
    SW cache:     organizer-shell-v21        (sw.js, CACHE)
    ```
    If they differ, one file didn't deploy (check Northflank builds). This is the first thing to check
@@ -133,6 +133,22 @@ Public holidays.
 **Private settings** (Settings → Private, password; scrypt hash; 30-min token)
 API keys, home address, MCP link, bot key, Shelly key, etc. live in `PRIVATE_SETTING_KEYS` and are
 **never** sent in `/api/data`, backups or error messages. Keys are pasted there, never in chat.
+
+**Quick add** (3 Dec 2026): the + sheet opens with a "Quick add" box. "dentist Friday 3pm" goes to
+`POST /api/quick-parse` → `parseTaskText()` (the same reader the chat box uses for "add …"; it saves
+nothing) and the form below is filled in; he checks it and taps Save. Understands today/tomorrow,
+weekdays (English and Romanian), 15.12, 15 December, "in 3 days", 3pm, 15:00, "at 9.30", morning/evening.
+Offline the words go into Name. Test: `tests/quick-add.js`.
+
+**What notifies you** (3 Dec 2026, Settings → What notifies you): `settings.notify` =
+`{off:{kind:true}, quiet, quietFrom, quietTo, digest, digestAt}`, saved only through `POST /api/notify`
+(not `/api/data`, so an old page copy can't undo it). Every push goes through `sendWebPush`, which
+gives it a kind (`pushKind`: reminder, bot, botinfo, concert, plug, dev). A kind turned off isn't
+sent but still goes in the bell. In quiet hours pushes are held **in memory** (no Upstash traffic) and
+sent as one round-up when they end; a calendar reminder for something starting before the quiet
+hours end still comes through. Tests he taps and the morning summary pass `{always:true}`. The
+morning summary (`sendDigest`, once a day, `notifyState.digestLast` in `KEEP_SERVER_SIDE`) lists
+today's events and opens Today. New push senders: set `data.kind` or rely on `pushKind`. Test: `tests/notify.js`.
 
 **Error messages** (2 Dec 2026): the server's `friendlyError(e)` and the page's `friendlyErr(e)` turn
 technical errors (ENOTFOUND, HTTP 500, TypeError, bad JSON) into plain words; the original goes to the
@@ -249,7 +265,7 @@ Tools: `list_day`, `upcoming`, `add_task`, `complete_task`, `delete_task`, `add_
 ## 10. Open items
 
 - Upstash was suspended 15 Nov–1 Dec 2026 (bandwidth); the save-less fix (2026-11-16-save-less) is live since 1 Dec. Check `/api/version` → `storageToday.mb` stays well under 300 a day.
-- Redesign done 1 Dec (Release 1: looks, Today/Calendar, bottom bar; Release 2: Widgets screen, Settings list, new cards). Ideas not built yet: natural-language quick add in the + sheet, notification categories / quiet hours / daily digest. (The login was added 2 Dec 2026.)
+- Redesign done 1 Dec (Release 1: looks, Today/Calendar, bottom bar; Release 2: Widgets screen, Settings list, new cards). Quick add and notification settings were added 3 Dec 2026. (The login was added 2 Dec 2026.)
 
 - **IB-29** (emergency stop): close on **17 Nov 2026** if a week passes without problems.
 - Bot equity charts on the Bots tab are still SVG; could move to Lightweight Charts later.

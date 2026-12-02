@@ -2423,6 +2423,18 @@ html[data-look="d"] #nextUp .nu-chips span{background:#000;color:#fff}
 #calUp .cu-when{width:74px;flex:none;font-size:12px;color:var(--txt2);line-height:1.3}
 #calUp .cu-when b{display:block;color:var(--txt);font-size:13px}
 #calUp .cu-name{flex:1;min-width:0;font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qa{padding:12px;border-radius:var(--r);background:rgba(var(--hi),.05);border:1px solid var(--border)}
+.qa-row{display:flex;gap:8px;align-items:center}
+.qa-row input{flex:1;min-width:0;min-height:44px}
+.qa-go{min-width:44px;min-height:44px;padding:0 12px;justify-content:center}
+.qa-msg{font-size:12px;color:var(--txt2);margin-top:6px;min-height:0}
+.qa-msg:empty{display:none}
+.nf-sub{font-size:12px;color:var(--txt3);line-height:1.5;margin:2px 0 8px}
+.nf-sub[hidden],.nf-times[hidden]{display:none}
+.nf-times{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:2px 0 6px}
+.nf-time{margin:0;flex:1 1 130px;min-width:130px}
+.nf-time input{min-height:44px;width:100%;padding-right:6px}
+.nf-times .btn{min-height:44px;margin-bottom:0;flex:1 1 130px;justify-content:center}
 #calUp .cu-empty{padding:16px;text-align:center;color:var(--txt3);font-size:13px}
 
 /* ── Phone ── */
@@ -3749,9 +3761,41 @@ function evForm(ev){
 }
 
 function openAddTask(prefill){
-  showModal('New event',evForm(prefill||null),
+  // Quick add (Dec 2026): type "dentist Friday 3pm" and the form below fills itself in.
+  const qa = prefill ? '' :
+    '<div class="field qa"><label for="fqa">Quick add <span style="font-weight:400;color:var(--txt3)">\u2014 type it, then check and save</span></label>'+
+      '<div class="qa-row"><input id="fqa" placeholder="e.g. dentist Friday 3pm" autocomplete="off" enterkeyhint="go" '+
+        'onkeydown="if(event.key===\'Enter\'){event.preventDefault();quickFill();}">'+
+      '<button type="button" class="btn acc qa-go" onclick="quickFill()" aria-label="Fill in the form"><i class="ti ti-arrow-right"></i></button></div>'+
+      '<div id="fqaMsg" class="qa-msg" aria-live="polite"></div></div>';
+  showModal('New event',qa+evForm(prefill||null),
     '<button class="btn" onclick="closeModal()">Cancel</button><span class="msp"></span><button class="btn acc" onclick="doSaveEvent()">Save</button>');
-  setTimeout(()=>{document.getElementById('fn').focus();toggleEvType();},50);
+  setTimeout(()=>{document.getElementById(prefill?'fn':'fqa').focus();toggleEvType();},50);
+}
+
+// Sends the typed line to the server's reader (the same one the chat box uses) and fills the
+// form. Nothing is saved until he taps Save. Offline: the words go into Name.
+async function quickFill(){
+  const inp=document.getElementById('fqa'), msg=document.getElementById('fqaMsg');
+  const text=(inp&&inp.value||'').trim(); if(!text){ inp&&inp.focus(); return; }
+  const set=(id,v)=>{ const el=document.getElementById(id); if(el&&v!=null&&v!=='') el.value=v; };
+  msg.textContent='Reading\u2026';
+  try{
+    const r=await fetch('/api/quick-parse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+    const q=await r.json(); if(!r.ok) throw new Error(q.error||('HTTP '+r.status));
+    const ft=document.getElementById('fevtype'); if(ft&&ft.value!=='task'){ ft.value='task'; toggleEvType(); }
+    set('fn',q.name||text); set('fd',q.date);
+    if(q.timeGiven && q.time) tpJump(q.time);
+    if(q.group && document.querySelector('#fg option[value="'+q.group+'"]')) set('fg',q.group);
+    if(q.priority) set('fp',q.priority);
+    if(q.notes){ const no=document.getElementById('fno'); if(no && !no.value) no.value=q.notes; }
+    const d=new Date((q.date||TODAY)+'T12:00:00');
+    msg.textContent='Filled in: '+(q.name||text)+' \u00b7 '+d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+
+      (q.timeGiven?' \u00b7 '+q.time:' \u00b7 no time given, kept '+(document.getElementById('ft')||{}).value)+'. Check it, then tap Save.';
+  }catch(e){
+    set('fn',text);
+    msg.textContent=(navigator.onLine===false?'Offline, so I put your words in Name. ':friendlyErr(e)+' ')+'Fill in the date and time below.';
+  }
 }
 
 function editTask(id){
@@ -4187,6 +4231,8 @@ function openSettings(){
     '</div>'+
     '<button class="btn sm" style="width:100%;justify-content:center;margin-bottom:4px" onclick="testDelivery()"><i class="ti ti-stethoscope"></i> Send a test reminder</button>'+
     '<div style="font-size:10px;color:var(--txt3);line-height:1.6">Works when the app is closed. On iPhone it only works if the app was added to the Home Screen.</div>'+
+    '<div class="slabel" style="margin-top:14px"><i class="ti ti-bell-ringing"></i> What notifies you</div>'+
+    '<div id="notifyBox"><div style="font-size:12px;color:var(--txt3)"><i class="ti ti-loader-2"></i> Checking\u2026</div></div>'+
     '<div class="slabel" style="margin-top:14px"><i class="ti ti-refresh"></i> App version & updates</div>'+
     '<div style="margin:2px 0 8px;font-size:12px;line-height:1.5;color:var(--txt3)">About / licences: the Trading bot charts use <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts™ (Apache License 2.0, © TradingView, Inc.).</div>'+
     '<div id="versionInfo" style="font-size:11px;color:var(--txt2);margin-bottom:6px">Checking\u2026</div>'+
@@ -4208,6 +4254,7 @@ function openSettings(){
     '<div id="privBox" class="priv-box"><div style="font-size:11px;color:var(--txt3)"><i class="ti ti-loader-2"></i> Checking…</div></div>',
     '<span class="msp"></span><button class="btn acc" onclick="closeModal()">Done</button>');
   refreshPushStatus(); // fill in whether push is active on this device
+  renderNotifyBox();
   refreshBiblePlan();
   refreshVersionInfo();
   renderAuthBox();
@@ -10290,6 +10337,20 @@ function tpSet(hhmm){
   if(inp) inp.value = hh+':'+mm;
   tpScrollTo(h,hh); tpScrollTo(m,mm);
 }
+// Jumps straight to a time (no animation), for quick add: a smooth scroll could be cut short
+// by the form reflowing and then read back as the wrong time.
+function tpJump(hhmm){
+  const [hh,mm]=hhmm.split(':');
+  const inp=document.getElementById('ft'); if(inp) inp.value=hh+':'+mm;
+  tpEnsureMinute(mm);
+  [['tpH',hh],['tpM',mm]].forEach(([id,v])=>{
+    const col=document.getElementById(id); if(!col) return;
+    const i=[...col.children].findIndex(el=>el.dataset.v===v); if(i<0) return;
+    col._prog=(col._prog||0)+1; clearTimeout(col._progT);
+    col.scrollTop=i*TP_ITEM_H; tpMark(col);
+    col._progT=setTimeout(()=>{ col._prog=0; }, 400);
+  });
+}
 function tpSetNow(){
   const d=new Date();
   // Snap to the nearest step so it lands on a value the wheel actually has.
@@ -10591,7 +10652,7 @@ function wsFilter(){
 // A list of topics; each opens the same settings as before, showing just
 // that topic. "Everything" shows the whole page as it used to be.
 const SET_TOPICS=[
-  ['Everyday',[['ti-palette','Look on this device','Night, Paper, Lamp or Ink'],['ti-bell','Notifications on this device','Turn on, test, check delivery'],['ti-car','Travel & leave-by','Leave-by reminders, traffic, time to spare']]],
+  ['Everyday',[['ti-palette','Look on this device','Night, Paper, Lamp or Ink'],['ti-bell','Notifications on this device','Turn on, test, check delivery'],['ti-bell-ringing','What notifies you','Kinds, quiet hours, morning summary'],['ti-car','Travel & leave-by','Leave-by reminders, traffic, time to spare']]],
   ['Your calendar',[['ti-tags','Groups','Colours for your tasks'],['ti-ball-football','Sport follows','Teams and competitions you follow'],['ti-book','Bible reading plan','Verses a day, start date, time']]],
   ['This app',[['ti-user-shield','Sign-in & devices','Who is signed in, Face ID, sign out'],['ti-lock','Private','Keys, home address, Claude connector, backups, password'],['ti-refresh','App version & updates','Check for updates and refresh'],['ti-device-mobile','Install as an app','Home screen and desktop install']]]];
 function renderSScreen(){
@@ -10619,7 +10680,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-02-offline-open';
+const APP_BUILD='2026-12-03-quick-add-quiet-hours';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
@@ -11033,6 +11094,59 @@ function alOpen(evId, date){ closeModal(); openOnDate(date, evId); }
 function alDone(evId, date){ markDone(evId, date); setTimeout(loadAlerts, 1500); setTimeout(loadAlerts, 4000); }
 setInterval(()=>{ if(!document.hidden) loadAlerts(); }, 60000);
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) loadAlerts(); });
+
+// ─── WHAT NOTIFIES YOU (Dec 2026) ─────────────────────────
+// Kinds of notification he can turn off, quiet hours and a morning summary. The server decides
+// (server.js → notifyCfg), so it works for every device and while the app is closed.
+const NOTIFY_KIND_LIST=[
+  ['reminder','Calendar reminders','Your tasks and matches'],
+  ['bot','Trading bot alerts','Buys, sells, targets'],
+  ['botinfo','Trading bot news','Daily bot summary and test trades'],
+  ['concert','New concerts','Artists you follow'],
+  ['plug','Smart plugs','When a schedule switches a plug'],
+  ['dev','Dev tracker','Tasks done or tests failing'],
+];
+let _nf=null;
+async function renderNotifyBox(){
+  const el=document.getElementById('notifyBox'); if(!el) return;
+  try{ const r=await fetch('/api/notify',{cache:'no-store'}); _nf=await r.json(); if(!r.ok) throw new Error(_nf.error||'HTTP '+r.status); }
+  catch(e){ el.innerHTML='<div style="font-size:12px;color:var(--txt3)">'+escHtml(friendlyErr(e))+'</div>'; return; }
+  const ck=(id,on,title,sub)=>'<label class="vopt" style="border:none;padding:6px 0"><input type="checkbox" id="'+id+'"'+(on?' checked':'')+' onchange="saveNotify()"><span class="vbox"></span><span><b>'+title+'</b><br><small>'+sub+'</small></span></label>';
+  const tm=(id,v,lbl)=>'<div class="field nf-time"><label for="'+id+'">'+lbl+'</label><input type="time" id="'+id+'" value="'+escHtml(v)+'" step="300" onchange="saveNotify()"></div>';
+  el.innerHTML=
+    NOTIFY_KIND_LIST.map(([k,t,sub])=>ck('nfk_'+k, !_nf.off[k], t, sub)).join('')+
+    '<div class="nf-sub">Turned-off kinds still appear in the bell, just without a buzz.</div>'+
+    ck('nfQuiet', _nf.quiet, 'Quiet hours', 'Nothing buzzes at night; you get one round-up when they end')+
+    '<div class="nf-times" id="nfQuietTimes"'+(_nf.quiet?'':' hidden')+'>'+tm('nfFrom',_nf.qFrom,'From')+tm('nfTo',_nf.qTo,'To')+'</div>'+
+    '<div class="nf-sub"'+(_nf.quiet?'':' hidden')+' id="nfQuietNote">Reminders for things that start during the quiet hours still come through.'+(_nf.quietNow?' <b>Quiet now'+(_nf.held?' \u00b7 '+_nf.held+' held':'')+'.</b>':'')+'</div>'+
+    ck('nfDigest', _nf.digest, 'Morning summary', 'One notification with your day')+
+    '<div class="nf-times" id="nfDigestTimes"'+(_nf.digest?'':' hidden')+'>'+tm('nfAt',_nf.digestAt,'At')+
+      '<button type="button" class="btn sm" onclick="testDigest()"><i class="ti ti-send"></i> Send one now</button></div>'+
+    '<div id="nfMsg" class="nf-sub" aria-live="polite"></div>';
+}
+let _nfT=null;
+function saveNotify(){
+  const v=id=>(document.getElementById(id)||{}).value, c=id=>!!(document.getElementById(id)||{}).checked;
+  const off={}; NOTIFY_KIND_LIST.forEach(([k])=>{ if(!c('nfk_'+k)) off[k]=true; });
+  const body={ off, quiet:c('nfQuiet'), quietFrom:v('nfFrom'), quietTo:v('nfTo'), digest:c('nfDigest'), digestAt:v('nfAt') };
+  ['nfQuietTimes','nfQuietNote'].forEach(id=>{ const e=document.getElementById(id); if(e) e.hidden=!body.quiet; });
+  const dt=document.getElementById('nfDigestTimes'); if(dt) dt.hidden=!body.digest;
+  const msg=document.getElementById('nfMsg');
+  clearTimeout(_nfT); _nfT=setTimeout(async()=>{
+    try{
+      const r=await fetch('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const j=await r.json(); if(!r.ok) throw new Error(j.error||'HTTP '+r.status);
+      _nf=j; if(msg) msg.textContent='Saved.';
+    }catch(e){ if(msg) msg.textContent=friendlyErr(e); }
+  },400);
+}
+async function testDigest(){
+  const msg=document.getElementById('nfMsg'); if(msg) msg.textContent='Sending\u2026';
+  try{
+    const r=await fetch('/api/notify/digest-test',{method:'POST'}); const j=await r.json(); if(!r.ok) throw new Error(j.error||'HTTP '+r.status);
+    if(msg) msg.textContent = j.sent ? 'Sent. It reads: \u201c'+j.title+'\u201d' : 'No device has notifications on. Tap Enable above first.';
+  }catch(e){ if(msg) msg.textContent=friendlyErr(e); }
+}
 
 async function refreshPushStatus(){
   const el=document.getElementById('pushStatus');

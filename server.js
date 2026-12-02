@@ -110,7 +110,7 @@ function requirePrivate(req, res, next){
 // Kept only on the server and never replaced by a browser save, a backup
 // restore or a snapshot roll-back: notes (and their PIN/passkeys/pictures)
 // and the list of notifications still waiting to be cleared.
-const KEEP_SERVER_SIDE = ['notes','notesAuth','notesImgs','alerts','games','dev','bot','auth'];
+const KEEP_SERVER_SIDE = ['notes','notesAuth','notesImgs','alerts','games','dev','bot','auth','notifyState'];
 function publicView(d){
   const out = { ...d };
   const st = { ...(d.settings||{}) };
@@ -950,6 +950,131 @@ function guessPriority(text) {
   return 'normal';
 }
 
+// Reads a task typed in plain words ("dentist Friday 3pm", "add pay bill on 15.08 at 9").
+// Used by the chat box and by quick add in the + sheet (which only fills the form).
+function parseTaskText(clean, raw, data){
+  const today = getToday();
+  const MONTH_NO={january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12,
+    ianuarie:1,februarie:2,martie:3,aprilie:4,mai:5,iunie:6,iulie:7,septembrie:9,octombrie:10,noiembrie:11,decembrie:12};
+  const futureDate=(mo,d)=>{ if(!(mo>=1&&mo<=12&&d>=1&&d<=31)) return today; let y=+today.slice(0,4);
+    const ds=()=>y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0'); if(ds()<today) y++; return ds(); };
+  // Strip trigger words. Done as a repeated loop rather than one fixed
+  // pattern because real phrasing stacks fillers in any order — "add a
+  // new task for ...", "create an appointment to ..." — and a single
+  // regex left fragments like "new task for" behind, which then got
+  // picked up as the task name.
+  let work = clean.replace(/^event\s*:\s*/i,'').trim();
+  const FILLER = /^(?:add|new|create|set|schedule|remind(?:er)?|adauga|pune|a|an|the|task|event|reminder|appointment|me|to|for|un|o)\b[\s:,\-]*/i;
+  let guard = 0;
+  while (FILLER.test(work) && guard++ < 12) {
+    work = work.replace(FILLER,'').trim();
+  }
+
+  // 1. Extract NAME — try patterns in order of priority
+  let name = null;
+
+  // "named: X" — takes everything after colon to end of string or next comma
+  const namedC = work.match(/\bnamed?\s*:\s*([^,\n]+?)\s*(?:,\s*(?:at|la|on|\d)|$)/i)
+              || work.match(/\bnamed?\s*:\s*(.+)$/i);
+  if(namedC){ name=namedC[1].trim(); work=work.replace(namedC[0],'').trim(); }
+
+  // Quoted name "..." or “...”
+  if(!name){
+    const qm=work.match(/[\u201c\u201d"]([^\u201c\u201d"]+)[\u201c\u201d"]|"([^"]+)"/);
+    if(qm){ name=(qm[1]||qm[2]).trim(); work=work.replace(qm[0],'').trim(); }
+  }
+
+  // 2. Extract DATE
+  let date=today, dateGiven=false;
+  const dps=[
+    // DD-MM-YYYY, DD.MM.YYYY, DD/MM/YYYY
+    {r:/\b(\d{1,2})[.\-\/](\d{1,2})[.\-\/](\d{4})\b/, f:m=>m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')},
+    // YYYY-MM-DD
+    {r:/\b(\d{4})-(\d{2})-(\d{2})\b/, f:m=>m[1]+'-'+m[2]+'-'+m[3]},
+    {r:/\b(tomorrow|maine|mâine)\b/i, f:()=>addDays(today,1)},
+    {r:/\b(today|azi|astazi|astăzi)\b/i,    f:()=>today},
+    {r:/\b(?:next\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|luni|marti|miercuri|joi|vineri|sambata|duminica)\b/i,
+      f:m=>{const DW={sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6,
+                     duminica:0,luni:1,marti:2,miercuri:3,joi:4,vineri:5,sambata:6};
+            const di=DW[m[1].toLowerCase()];const b=new Date(today+'T00:00:00');
+            let diff=di-b.getDay();if(diff<=0)diff+=7;return addDays(today,diff)}},
+    {r:/\b(?:on\s+)?(january|february|march|april|may|june|july|august|september|october|november|december|ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie)\s+(\d{1,2})\b/i,
+      f:m=>{const MI={january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,
+                     september:9,october:10,november:11,december:12,
+                     ianuarie:1,februarie:2,martie:3,aprilie:4,mai:5,iunie:6,
+                     iulie:7,august:8,septembrie:9,octombrie:10,noiembrie:11,decembrie:12};
+            return new Date().getFullYear()+'-'+String(MI[m[1].toLowerCase()]).padStart(2,'0')+'-'+String(parseInt(m[2])).padStart(2,'0')}},
+    {r:/\bin\s+(\d+)\s+days?\b/i, f:m=>addDays(today,parseInt(m[1]))},
+    // DD.MM or DD/MM with no year (not a time: "at 9.30" is left alone): this year, or next if passed.
+    {r:/(?<!\b(?:at|la)\s)\b(\d{1,2})[.\/](\d{1,2})\b(?![.\/:]\d)/i, f:m=>futureDate(+m[2], +m[1])},
+    // "15 December", "3 mai"
+    {r:/\b(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december|ianuarie|februarie|martie|aprilie|mai|iunie|iulie|septembrie|octombrie|noiembrie|decembrie)\b/i,
+      f:m=>futureDate(MONTH_NO[m[2].toLowerCase()], +m[1])},
+  ];
+  for(const p of dps){const m=work.match(p.r);if(m){date=p.f(m);dateGiven=true;work=work.replace(m[0],'').trim();break;}}
+
+  // 3. Extract TIME — try patterns from most specific to least
+  let time='09:00', timeGiven=false;
+  const tmPats=[
+    /\b(?:at|la)\s+(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?)\b/i,  // at 10:00, at 9.30, at 6AM
+    /\b(\d{1,2}:\d{2}\s*(?:am|pm)?)\b/i,                     // 22:00, 6:30PM
+    /\b(\d{1,2}\s*(?:am|pm))\b/i,                             // 6AM, 10pm
+    /\b(morning|afternoon|evening|noon|night|midnight)\b/i,      // morning, evening
+  ];
+  for(const r of tmPats){
+    const m=work.match(r);
+    if(m){time=parseTime(m[1].replace(".",":"));timeGiven=true;work=work.replace(m[0],'').trim();break;}
+  }
+
+  // 4. Strip leftover date/time keywords
+  work=work
+    .replace(/\b(morning|afternoon|evening|noon|night|midnight)\b/gi,'')
+    .replace(/\b(tomorrow|today|azi|maine)\b/gi,'')
+    .replace(/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|luni|marti|miercuri|joi|vineri|sambata|duminica)\b/gi,'')
+    .replace(/\s+/g,' ').trim();
+
+  // 5. Name from "- X" or ": X" separator pattern
+  if(!name){
+    const dashM=work.match(/^[,\s]*[-–:]\s*(.+)$/);
+    if(dashM){name=dashM[1].trim();}
+  }
+
+  // 6. Fallback: split on commas. When several descriptive fragments
+  //    remain, the FIRST is the task name and the rest become notes —
+  //    "go to market, don't forget the bags" should keep both halves
+  //    rather than discarding one.
+  let extraNotes = '';
+  if(!name){
+    const parts=work.split(',').map(s=>s.trim()).filter(Boolean);
+    const looksLikeMeta = p =>
+      /^\d{1,2}[:.\-]\d/.test(p) ||        // 07:00
+      /^\d{4}/.test(p) ||                   // 2026...
+      /^\d{1,2}\s*(am|pm)$/i.test(p) ||     // 7 PM
+      /^(at|la|on)\b/i.test(p) ||           // leftover connectors
+      p.length <= 1;
+    const candidates = parts.filter(p => !looksLikeMeta(p));
+    if(candidates.length){
+      name = candidates[0];
+      if(candidates.length > 1) extraNotes = candidates.slice(1).join(', ');
+    } else {
+      name = work;
+    }
+  }
+
+  // Final cleanup — also drop connectors left dangling once the date or
+  // time was removed from the middle of the sentence ("pay bill on" →
+  // "pay bill").
+  if(name){
+    name = name.replace(/^[,\s\-–:]+/,'').replace(/[,\s\-–:]+$/,'').trim();
+    name = name.replace(/\s+\b(on|at|la|pe|in|the|de)\b$/i,'').trim();
+    name = name.replace(/^\b(on|at|la|pe|in|the|de)\b\s+/i,'').trim();
+  }
+
+  const groups=(data&&data.groups)||[];
+  const grp=name?(groups.find(g=>g.id===guessGroup(name))||groups[0]||{id:'g_pers'}):null;
+  return { name: name||'', date, time, dateGiven, timeGiven, notes: extraNotes||'', priority: guessPriority(raw), group: grp?grp.id:null };
+}
+
 async function processChatCommand(text, data) {
   const today = getToday();
   const raw   = text.trim();
@@ -1100,118 +1225,11 @@ async function processChatCommand(text, data) {
   const isAddI = /^(?:add|new|create|set|schedule|remind(?:er)?|adauga|pune)\b/i.test(clean)
                || /^event\s*:/i.test(clean);
   if(isAddI){
-    // Strip trigger words. Done as a repeated loop rather than one fixed
-    // pattern because real phrasing stacks fillers in any order — "add a
-    // new task for ...", "create an appointment to ..." — and a single
-    // regex left fragments like "new task for" behind, which then got
-    // picked up as the task name.
-    let work = clean.replace(/^event\s*:\s*/i,'').trim();
-    const FILLER = /^(?:add|new|create|set|schedule|remind(?:er)?|adauga|pune|a|an|the|task|event|reminder|appointment|me|to|for|un|o)\b[\s:,\-]*/i;
-    let guard = 0;
-    while (FILLER.test(work) && guard++ < 12) {
-      work = work.replace(FILLER,'').trim();
-    }
-
-    // 1. Extract NAME — try patterns in order of priority
-    let name = null;
-
-    // "named: X" — takes everything after colon to end of string or next comma
-    const namedC = work.match(/\bnamed?\s*:\s*([^,\n]+?)\s*(?:,\s*(?:at|la|on|\d)|$)/i)
-                || work.match(/\bnamed?\s*:\s*(.+)$/i);
-    if(namedC){ name=namedC[1].trim(); work=work.replace(namedC[0],'').trim(); }
-
-    // Quoted name "..." or “...”
-    if(!name){
-      const qm=work.match(/[\u201c\u201d"]([^\u201c\u201d"]+)[\u201c\u201d"]|"([^"]+)"/);
-      if(qm){ name=(qm[1]||qm[2]).trim(); work=work.replace(qm[0],'').trim(); }
-    }
-
-    // 2. Extract DATE
-    let date=today;
-    const dps=[
-      // DD-MM-YYYY, DD.MM.YYYY, DD/MM/YYYY
-      {r:/\b(\d{1,2})[.\-\/](\d{1,2})[.\-\/](\d{4})\b/, f:m=>m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')},
-      // YYYY-MM-DD
-      {r:/\b(\d{4})-(\d{2})-(\d{2})\b/, f:m=>m[1]+'-'+m[2]+'-'+m[3]},
-      {r:/\b(tomorrow|maine|mâine)\b/i, f:()=>addDays(today,1)},
-      {r:/\b(today|azi|astazi|astăzi)\b/i,    f:()=>today},
-      {r:/\b(?:next\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|luni|marti|miercuri|joi|vineri|sambata|duminica)\b/i,
-        f:m=>{const DW={sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6,
-                       duminica:0,luni:1,marti:2,miercuri:3,joi:4,vineri:5,sambata:6};
-              const di=DW[m[1].toLowerCase()];const b=new Date(today+'T00:00:00');
-              let diff=di-b.getDay();if(diff<=0)diff+=7;return addDays(today,diff)}},
-      {r:/\b(?:on\s+)?(january|february|march|april|may|june|july|august|september|october|november|december|ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie)\s+(\d{1,2})\b/i,
-        f:m=>{const MI={january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,
-                       september:9,october:10,november:11,december:12,
-                       ianuarie:1,februarie:2,martie:3,aprilie:4,mai:5,iunie:6,
-                       iulie:7,august:8,septembrie:9,octombrie:10,noiembrie:11,decembrie:12};
-              return new Date().getFullYear()+'-'+String(MI[m[1].toLowerCase()]).padStart(2,'0')+'-'+String(parseInt(m[2])).padStart(2,'0')}},
-      {r:/\bin\s+(\d+)\s+days?\b/i, f:m=>addDays(today,parseInt(m[1]))},
-    ];
-    for(const p of dps){const m=work.match(p.r);if(m){date=p.f(m);work=work.replace(m[0],'').trim();break;}}
-
-    // 3. Extract TIME — try patterns from most specific to least
-    let time='09:00';
-    const tmPats=[
-      /\b(?:at|la)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\b/i,  // at 10:00, at 6AM
-      /\b(\d{1,2}:\d{2}\s*(?:am|pm)?)\b/i,                     // 22:00, 6:30PM
-      /\b(\d{1,2}\s*(?:am|pm))\b/i,                             // 6AM, 10pm
-      /\b(morning|afternoon|evening|noon|night|midnight)\b/i,      // morning, evening
-    ];
-    for(const r of tmPats){
-      const m=work.match(r);
-      if(m){time=parseTime(m[1]);work=work.replace(m[0],'').trim();break;}
-    }
-
-    // 4. Strip leftover date/time keywords
-    work=work
-      .replace(/\b(morning|afternoon|evening|noon|night|midnight)\b/gi,'')
-      .replace(/\b(tomorrow|today|azi|maine)\b/gi,'')
-      .replace(/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|luni|marti|miercuri|joi|vineri|sambata|duminica)\b/gi,'')
-      .replace(/\s+/g,' ').trim();
-
-    // 5. Name from "- X" or ": X" separator pattern
-    if(!name){
-      const dashM=work.match(/^[,\s]*[-–:]\s*(.+)$/);
-      if(dashM){name=dashM[1].trim();}
-    }
-
-    // 6. Fallback: split on commas. When several descriptive fragments
-    //    remain, the FIRST is the task name and the rest become notes —
-    //    "go to market, don't forget the bags" should keep both halves
-    //    rather than discarding one.
-    let extraNotes = '';
-    if(!name){
-      const parts=work.split(',').map(s=>s.trim()).filter(Boolean);
-      const looksLikeMeta = p =>
-        /^\d{1,2}[:.\-]\d/.test(p) ||        // 07:00
-        /^\d{4}/.test(p) ||                   // 2026...
-        /^\d{1,2}\s*(am|pm)$/i.test(p) ||     // 7 PM
-        /^(at|la|on)\b/i.test(p) ||           // leftover connectors
-        p.length <= 1;
-      const candidates = parts.filter(p => !looksLikeMeta(p));
-      if(candidates.length){
-        name = candidates[0];
-        if(candidates.length > 1) extraNotes = candidates.slice(1).join(', ');
-      } else {
-        name = work;
-      }
-    }
-
-    // Final cleanup — also drop connectors left dangling once the date or
-    // time was removed from the middle of the sentence ("pay bill on" →
-    // "pay bill").
-    if(name){
-      name = name.replace(/^[,\s\-–:]+/,'').replace(/[,\s\-–:]+$/,'').trim();
-      name = name.replace(/\s+\b(on|at|la|pe|in|the|de)\b$/i,'').trim();
-      name = name.replace(/^\b(on|at|la|pe|in|the|de)\b\s+/i,'').trim();
-    }
-
+    const q = parseTaskText(clean, raw, data);
+    const { name, date, time } = q, extraNotes = q.notes;
     if(!name) return '❓ What should I call this?\nExamples:\n<code>add task dentist tomorrow at 10:00</code>\n<code>add task: tomorrow, 6AM, named: dentist</code>\n<code>add event: 12-08-2026, 22:00, Supercupa Europei</code>';
 
-    const groups=data.groups||[];
-    const grp=groups.find(g=>g.id===guessGroup(name))||groups[0]||{id:'g_pers'};
-    data.tasks.push({id:uid(),name,date,time,freq:'none',priority:guessPriority(raw),group:grp.id,notes:extraNotes||'',done:false});
+    data.tasks.push({id:uid(),name,date,time,freq:'none',priority:q.priority,group:q.group,notes:extraNotes||'',done:false});
     writeData(data);
     return '\u2705 Task added:\n\ud83d\udccb <b>'+name+'</b>\n\ud83d\udcc5 '+(date===today?'Today':date)+' at '+time+(extraNotes?'\n\ud83d\udcdd '+extraNotes:'');
   }
@@ -1224,7 +1242,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-02-offline-open';
+const BUILD_VERSION = '2026-12-03-quick-add-quiet-hours';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
@@ -1346,6 +1364,21 @@ async function sendWebPush(title, body, data, opts) {
   const d = readData();
   const subs = d.pushSubs || [];
   if (!subs.length) return 0;
+  // His notification settings (Settings → Notifications). A kind he turned off isn't sent; in
+  // quiet hours it is held and sent as one round-up when they end. Either way it counts as
+  // handled (and stays in the bell), so the reminder job doesn't retry it every minute.
+  if (!(opts && opts.always)) {
+    const cfg = notifyCfg(d), kind = (opts && opts.kind) || pushKind(data || {});
+    if (cfg.off[kind]) { console.log('Push not sent (' + kind + ' turned off):', title); return subs.length; }
+    if (inQuiet(cfg)) {
+      const ttlEnd = Date.now() + 1000 * ((opts && opts.ttl) || 3600);
+      // A reminder for something that starts before the quiet hours end still comes through.
+      if (!(kind === 'reminder' && ttlEnd <= quietEndsMs(cfg))) {
+        holdPush(title, body, data, kind); console.log('Push held for quiet hours (' + kind + '):', title);
+        return subs.length;
+      }
+    }
+  }
   if (!_vapidReady) ensureVapid();
   const payload = JSON.stringify({ title, body, data: data||{} });
   // Time-to-live: how long the push service may hold the message for an
@@ -1436,7 +1469,7 @@ app.get('/api/reminders/debug', (req, res) => {
 app.post('/api/reminders/test-delivery', async (req, res) => {
   const out = { push: {} };
   try {
-    const n = await sendWebPush('⏰ Delivery test', 'If you can see this, reminders work.');
+    const n = await sendWebPush('⏰ Delivery test', 'If you can see this, reminders work.', {}, { always:true });
     out.push = { ok: n>0, devices: n, error: n===0 ? 'No subscribed devices' : null };
   } catch(e) { out.push = { ok:false, error: friendlyError(e) }; }
   out.summary = out.push.ok ? 'Push delivered.' : 'Push failed — see the error above.';
@@ -1468,6 +1501,17 @@ app.post('/api/chat', async (req, res) => {
     const data = readData();
     const reply = await processChatCommand(text, data);
     res.json({ reply, _rev: readData()._rev });
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
+});
+
+// Quick add (+ sheet): reads "dentist Friday 3pm" and returns the fields. Saves nothing;
+// the page fills its form and he checks it before tapping Save.
+app.post('/api/quick-parse', (req, res) => {
+  try {
+    const raw = String((req.body && req.body.text) || '').trim().slice(0, 300);
+    if (!raw) return res.status(400).json({ error: 'Type what to add first.' });
+    const clean = raw.replace(/^(?:please|te rog)\s+/i, '');
+    res.json(parseTaskText(clean, raw, readData()));
   } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
@@ -6009,7 +6053,7 @@ async function sendBotSummary(force){
   }
   const t = botSummaryText(d); if(!t) return 0;
   if(!force){ const cur = readData(); cur.bot = cur.bot || {}; cur.bot.summary = { ...(cur.bot.summary||{}), last:getToday() }; writeData(cur); }
-  return sendWebPush(t.title, t.body, { bot:1, tag:'bot-summary', noBadge:true }, { ttl: 6*3600 });
+  return sendWebPush(t.title, t.body, { bot:1, tag:'bot-summary', noBadge:true }, { ttl: 6*3600, ...(force ? { always:true } : {}) });
 }
 app.post('/api/bot/summary/test', async (req, res) => {
   try{ const n = await sendBotSummary(true); res.json({ ok:true, sent:n }); }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
@@ -6387,6 +6431,110 @@ app.get('/api/verse', async (req, res) => {
   catch(e){ out.errors.he = 'Hebrew unavailable right now'; }
   if(!out.en && !out.ro && !out.he) return res.status(502).json({ error:'Couldn’t reach the Bible sources — check the connection and try again.', ref:r.label });
   res.json(out);
+});
+
+// ═══════════════════════════════════════════════════
+// NOTIFICATION SETTINGS (Dec 2026): kinds he can turn off, quiet hours, morning summary.
+// Stored in settings.notify = { off:{kind:true}, quiet, quietFrom, quietTo, digest, digestAt }.
+// ═══════════════════════════════════════════════════
+const NOTIFY_KINDS = ['reminder','bot','botinfo','concert','plug','dev'];
+function notifyCfg(d){
+  const n = (d && d.settings && d.settings.notify) || {};
+  const hm = (v, def) => /^\d{2}:\d{2}$/.test(String(v||'')) ? v : def;
+  return { off: n.off || {}, quiet: !!n.quiet, qFrom: hm(n.quietFrom,'22:00'), qTo: hm(n.quietTo,'07:00'),
+           digest: !!n.digest, digestAt: hm(n.digestAt,'07:30') };
+}
+function pushKind(data){
+  if (data.kind) return data.kind;
+  if (data.dev) return 'dev';
+  if (data.concert) return 'concert';
+  if (String(data.tag||'').startsWith('plug-')) return 'plug';
+  if (data.bot) return data.alertId ? 'bot' : 'botinfo';
+  if (data.alertId || data.date) return 'reminder';
+  return 'other';
+}
+const hmToMin = hm => { const [h, m] = String(hm).split(':').map(Number); return h*60 + (m||0); };
+function inQuiet(cfg, now){
+  if (!cfg.quiet) return false;
+  now = now || new Date();
+  const n = now.getHours()*60 + now.getMinutes(), a = hmToMin(cfg.qFrom), b = hmToMin(cfg.qTo);
+  if (a === b) return false;
+  return a < b ? (n >= a && n < b) : (n >= a || n < b);
+}
+function quietEndsMs(cfg, now){
+  now = now || new Date();
+  const b = hmToMin(cfg.qTo), end = new Date(now);
+  end.setHours(Math.floor(b/60), b%60, 0, 0);
+  if (end <= now) end.setDate(end.getDate()+1);
+  return end.getTime();
+}
+// Held pushes live in memory only (no extra database traffic). If the server restarts in the
+// night they are lost, but every reminder and bot alert is still in the bell.
+let _heldPush = [];
+function holdPush(title, body, data, kind){
+  const tag = data && data.tag;
+  if (tag) _heldPush = _heldPush.filter(x => !(x.data && x.data.tag === tag));
+  _heldPush.push({ title, body, data: data || {}, kind, at: Date.now() });
+  if (_heldPush.length > 50) _heldPush = _heldPush.slice(-50);
+}
+async function releaseHeldPushes(){
+  if (!_heldPush.length || inQuiet(notifyCfg(readData()))) return 0;
+  const held = _heldPush; _heldPush = [];
+  if (held.length === 1) { const h = held[0]; return sendWebPush(h.title, h.body, h.data, { always:true, ttl: 6*3600 }); }
+  const lines = held.slice(-5).reverse().map(h => '• ' + String(h.title).replace(/\s+/g,' ').slice(0, 70));
+  return sendWebPush(held.length + ' notifications while it was quiet',
+    lines.join('\n') + (held.length > 5 ? '\n…and ' + (held.length-5) + ' more in the bell' : ''),
+    { tag:'quiet-roundup', noBadge:true }, { always:true, ttl: 6*3600 });
+}
+// The morning summary: today's events in one push. Tapping it opens today.
+function digestText(d, ds){
+  ds = ds || getToday();
+  const evs = groupedEventsOnDay(d, ds).filter(e => !e.done);
+  const day = new Date(ds+'T12:00:00').toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'short' });
+  const lines = evs.slice(0, 6).map(e => (e.time ? fmtTime(e.time)+' ' : '') + String(e.name||'').slice(0, 60));
+  let body = evs.length ? lines.join('\n') + (evs.length > 6 ? '\n…and ' + (evs.length-6) + ' more' : '')
+                        : 'Nothing in the calendar today.';
+  const waiting = (typeof alertsCount === 'function') ? alertsCount(d) : 0;
+  if (waiting) body += '\n' + waiting + ' reminder' + (waiting===1?'':'s') + ' waiting in the bell';
+  return { title: 'Good morning · ' + day + (evs.length ? ' · ' + evs.length + ' thing' + (evs.length===1?'':'s') : ''), body };
+}
+async function sendDigest(force){
+  const d = readData(), cfg = notifyCfg(d), today = getToday();
+  if (!force){
+    if (!cfg.digest) return 0;
+    const now = new Date(), hm = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+    if (hm !== cfg.digestAt || (d.notifyState && d.notifyState.digestLast === today)) return 0;
+    const cur = readData(); cur.notifyState = { ...(cur.notifyState||{}), digestLast: today }; writeData(cur);
+  }
+  const t = digestText(d, today);
+  return sendWebPush(t.title, t.body, { date: today, tag:'digest', noBadge:true, kind:'digest' }, { always:true, ttl: 4*3600 });
+}
+app.post('/api/notify/digest-test', async (req, res) => {
+  try { const n = await sendDigest(true); res.json({ ok:true, sent:n, ...digestText(readData()) }); }
+  catch(e) { res.status(500).json({ error: friendlyError(e) }); }
+});
+app.get('/api/notify', (req, res) => {
+  const cfg = notifyCfg(readData());
+  res.json({ ...cfg, quietNow: inQuiet(cfg), held: _heldPush.length });
+});
+// Saved on its own (not through /api/data), so an old copy of the page on another device
+// can't put back settings he has since changed.
+app.post('/api/notify', (req, res) => {
+  try {
+    const b = req.body || {}, d = readData(), cur = notifyCfg(d);
+    const hm = (v, def) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v||'')) ? v : def;
+    const off = {}; for (const k of NOTIFY_KINDS) if (b.off && b.off[k]) off[k] = true;
+    d.settings = d.settings || {};
+    d.settings.notify = { off, quiet: !!b.quiet, quietFrom: hm(b.quietFrom, cur.qFrom), quietTo: hm(b.quietTo, cur.qTo),
+                          digest: !!b.digest, digestAt: hm(b.digestAt, cur.digestAt) };
+    writeData(d);
+    const cfg = notifyCfg(d);
+    res.json({ ok:true, ...cfg, quietNow: inQuiet(cfg), held: _heldPush.length });
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
+});
+let _notifyCron = cron.schedule('* * * * *', async () => {
+  try { await releaseHeldPushes(); } catch(e) { console.log('Quiet round-up failed:', e.message); }
+  try { await sendDigest(false); } catch(e) { console.log('Morning summary failed:', e.message); }
 });
 
 let _reminderCron = cron.schedule('* * * * *', async () => {
