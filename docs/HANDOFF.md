@@ -1,6 +1,6 @@
 # Personal Organizer — project handoff
 
-Updated 2 Dec 2026 · build **2026-12-02-housekeeping**
+Updated 2 Dec 2026 · build **2026-12-02-push-cleanup**
 
 Everything needed to carry on in a fresh chat. To work on the code, attach `server.js`, `index.html`
 and `sw.js` with this file, or let Claude clone the public repo (read-only).
@@ -73,8 +73,8 @@ release in one commit, on a branch first, merged to `main` only when Corneliu sa
    Always state the order with each delivery.
 3. In the app: Settings → **Check for updates & refresh**. Both lines must match:
    ```
-   App build:    2026-12-02-housekeeping   (index.html, APP_BUILD)
-   Server build: 2026-12-02-housekeeping   (server.js, BUILD_VERSION)
+   App build:    2026-12-02-push-cleanup   (index.html, APP_BUILD)
+   Server build: 2026-12-02-push-cleanup   (server.js, BUILD_VERSION)
    SW cache:     organizer-shell-v21        (sw.js, CACHE)
    ```
    If they differ, one file didn't deploy (check Northflank builds). This is the first thing to check
@@ -212,6 +212,7 @@ Tools: `list_day`, `upcoming`, `add_task`, `complete_task`, `delete_task`, `add_
 | "Paused since" showed last change time | Added `control.since` |
 | Entries "1" looked like an unread badge | It counted running entries; now only errors, in red |
 | Widgets panel off-screen from the bottom bar | The launcher is anchored to the button that opened it; from the bar it sits at the top |
+| "Push failed: 400" forever (fixed 2 Dec) | An old iPhone registration made with an earlier VAPID key; Apple answers 400 `VapidPkHashMismatch`. Now removed like 404/410 (`pushSubIsDead`); other 400s are kept and logged with their reason |
 | Upstash suspended for 10 GB traffic (15 Nov) | Every bot report (11 bots × every 5 min) re-saved the whole record; now bot saves wait up to 15 min |
 
 ---
@@ -219,10 +220,9 @@ Tools: `list_day`, `upcoming`, `add_task`, `complete_task`, `delete_task`, `add_
 ## 10. Open items
 
 - Upstash was suspended 15 Nov–1 Dec 2026 (bandwidth); the save-less fix (2026-11-16-save-less) is live since 1 Dec. Check `/api/version` → `storageToday.mb` stays well under 300 a day.
-- Redesign done 1 Dec (Release 1: looks, Today/Calendar, bottom bar; Release 2: Widgets screen, Settings list, new cards). Ideas not built yet: natural-language quick add in the + sheet, notification categories / quiet hours / daily digest, the "Push failed: 400" clean-up (remove subscriptions that answer 400), a login for the app.
+- Redesign done 1 Dec (Release 1: looks, Today/Calendar, bottom bar; Release 2: Widgets screen, Settings list, new cards). Ideas not built yet: natural-language quick add in the + sheet, notification categories / quiet hours / daily digest, a login for the app.
 
 - **IB-29** (emergency stop): close on **17 Nov 2026** if a week passes without problems.
-- One device showed "Push failed: 400" — look at it later (re-subscribe on that device first).
 - Bot equity charts on the Bots tab are still SVG; could move to Lightweight Charts later.
 - OpenRouteService key for real walking/cycling routes; cycling stage data has no free source yet.
 

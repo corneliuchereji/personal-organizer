@@ -9,6 +9,7 @@ node tests/smoke.js                        # every look × phone/340/computer, e
 node tests/offline.js                      # service worker + offline chart
 node tests/fake-bot-reports.js repeat      # same event id again: tests/.run/pushes.log must not grow
 node tests/fake-bot-reports.js legacy      # old-style report still renders
+node tests/push-cleanup.js                 # dead push registrations removed, others kept
 ```
 
 - `KEEP=1 bash tests/run-local.sh` restarts the server but keeps the test data.

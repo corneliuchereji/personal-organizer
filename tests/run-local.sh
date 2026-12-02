@@ -14,7 +14,13 @@ ln -sfn "$ROOT/public" "$RUN/public"
 sed "s/webpush.sendNotification(/(global.__fakePush||webpush.sendNotification)(/" "$ROOT/server.js" > "$RUN/server.js"
 cat > "$RUN/fake.js" <<'JS'
 const fs=require('fs');
-global.__fakePush=async (sub,payload)=>{ fs.appendFileSync(__dirname+'/pushes.log', payload+'\n'); return {}; };
+// Test devices whose address contains these words are refused the way real push services do.
+const refuse=(code,body)=>{ const e=new Error('Received unexpected response code'); e.statusCode=code; e.body=body; throw e; };
+global.__fakePush=async (sub,payload)=>{
+  if(/vapid-mismatch/.test(sub.endpoint)) refuse(400,'{"reason":"VapidPkHashMismatch"}');
+  if(/other-400/.test(sub.endpoint)) refuse(400,'{"reason":"BadExpirationDate"}');
+  if(/gone-410/.test(sub.endpoint)) refuse(410,'');
+  fs.appendFileSync(__dirname+'/pushes.log', payload+'\n'); return {}; };
 require('./server.js');
 JS
 # Fresh test data unless KEEP=1.

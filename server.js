@@ -1088,7 +1088,7 @@ app.post('/api/telegram/register-webhook', async (req, res) => {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-02-housekeeping';
+const BUILD_VERSION = '2026-12-02-push-cleanup';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed, without
 // depending on Telegram. VAPID keys are generated once and kept in
@@ -1177,6 +1177,8 @@ app.post('/api/push/test', async (req, res) => {
           error: (e.body && String(e.body).slice(0,160)) || e.message,
           meaning: e.statusCode===410 || e.statusCode===404
             ? 'Subscription expired or was removed by the device — re-enable on that device.'
+            : pushSubIsDead(e)
+            ? 'Old registration made with an earlier key. It can never work again and is removed at the next reminder. If that device still needs notifications, tap Enable on it.'
             : (e.statusCode===403
                ? 'VAPID key mismatch — the subscription was created with a different key. Re-enable on that device.'
                : null)
@@ -1187,9 +1189,24 @@ app.post('/api/push/test', async (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
-// Sends to every subscribed device. Subscriptions that the push service
-// reports as gone (404/410) are pruned automatically — otherwise a
-// reinstalled browser would leave dead entries that fail forever.
+// The reason a push service gives when it refuses a message, e.g. Apple's
+// 400 {"reason":"VapidPkHashMismatch"}. Empty when there is none.
+function pushRejectReason(e){
+  try { const j = JSON.parse(String(e.body||'')); return String(j.reason || j.error || '').slice(0,80); }
+  catch(x){ return String(e.body||'').slice(0,80); }
+}
+// A subscription that can never work again. 404/410: the device removed it.
+// 400 VapidPkHashMismatch (Apple): it was made with an earlier VAPID key, so
+// every message to it is refused for good — this was the "Push failed: 400".
+// Any other 400 may be a one-off problem with our message, so it is kept.
+function pushSubIsDead(e){
+  if (e.statusCode === 404 || e.statusCode === 410) return true;
+  return e.statusCode === 400 && pushRejectReason(e) === 'VapidPkHashMismatch';
+}
+
+// Sends to every subscribed device. Subscriptions that can never work again
+// (see pushSubIsDead) are pruned automatically — otherwise a reinstalled
+// browser or an old key would leave dead entries that fail forever.
 async function sendWebPush(title, body, data, opts) {
   const d = readData();
   const subs = d.pushSubs || [];
@@ -1209,8 +1226,8 @@ async function sendWebPush(title, body, data, opts) {
       await webpush.sendNotification(sub, payload, { TTL: ttl, urgency: (opts && opts.urgency) || 'normal' });
       sent++;
     } catch(e) {
-      if (e.statusCode === 404 || e.statusCode === 410) dead.push(sub.endpoint);
-      else console.log('Push failed:', e.statusCode || e.message);
+      if (pushSubIsDead(e)) dead.push(sub.endpoint);
+      else console.log('Push failed:', e.statusCode || e.message, pushRejectReason(e), '(' + (sub.label||'device') + ')');
     }
   }
   if (dead.length) {
