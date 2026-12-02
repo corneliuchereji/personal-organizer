@@ -106,5 +106,7 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
 - Icon font made small 2 Dec 2026 (build 2026-12-02-small-icons): 905 KB → 44 KB, served by the app.
 - Friendly error messages 2 Dec 2026 (build 2026-12-02-friendly-errors): show errors through
   `friendlyError` (server) / `friendlyErr` (page), see HANDOFF.
+- Offline opening fixed 2 Dec 2026 (build 2026-12-02-offline-open): the service worker must never answer
+  a page load with nothing (HANDOFF §9).
 - Open items from the review: notification categories, quiet hours and a daily digest; natural-language
   quick add in the + sheet.

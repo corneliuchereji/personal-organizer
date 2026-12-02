@@ -2442,6 +2442,8 @@ html[data-look="d"] #nextUp .nu-chips span{background:#000;color:#fff}
   body.vw-cal #wx,body.vw-cal #lp{display:none}
   body.vw-cal #cal{margin-top:calc(env(safe-area-inset-top) + 58px)}
   #calUp{display:block}
+  /* Offline / syncing pill: just above the bottom bar, so it never covers the weather. */
+  #netPill{top:auto!important;bottom:calc(92px + env(safe-area-inset-bottom))}
 }
 @media(max-width:900px) and (prefers-reduced-motion:reduce){ #bnav button:active{transform:none} }
 
@@ -3398,6 +3400,13 @@ function renderCard(ev){
     '<div class="ec-actions">'+acts+'</div>'+
     '</div>';
 }
+
+// A logo or photo that can't load (offline, or the site is down) is hidden
+// instead of showing the browser's "?" box. Note pictures are left alone.
+document.addEventListener('error', e => {
+  const t = e.target;
+  if(t && t.tagName === 'IMG' && !(t.dataset && t.dataset.nimg)) t.style.visibility = 'hidden';
+}, true);
 
 // Small badge <img>, falls back to a colored dot if no logo URL.
 function badgeImg(url,alt,col,size){
@@ -10610,7 +10619,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-02-friendly-errors';
+const APP_BUILD='2026-12-02-offline-open';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
@@ -10819,6 +10828,11 @@ async function forceUpdate(){
     if(window.caches){
       const keys = await caches.keys();
       await Promise.all(keys.map(k=>caches.delete(k)));
+      // …and fill the offline copy again, so the app still opens offline.
+      try{
+        const ctl=navigator.serviceWorker&&navigator.serviceWorker.controller;
+        if(ctl) ctl.postMessage({type:'REFILL_SHELL'});
+      }catch(e){}
     }
     if(el) el.innerHTML='<i class="ti ti-loader-2"></i> Reloading\u2026';
     // 3. Cache-busting query string defeats any remaining HTTP cache.

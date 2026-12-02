@@ -6,7 +6,7 @@
 // data and then saved it back over newer data. A caching service worker
 // would reintroduce exactly that, so /api/* always goes to the network.
 
-const CACHE = 'organizer-shell-v22';
+const CACHE = 'organizer-shell-v23';
 const SHELL = [
   '/',
   '/manifest.json',
@@ -19,14 +19,22 @@ const SHELL = [
   '/vendor/lightweight-charts.standalone.production.js'
 ];
 
+// One by one: a single missing file must not leave the whole shell uncached.
+const fillShell = () => caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {}))));
+
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE)
-      // One by one: a single missing file must not leave the whole shell uncached.
-      .then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {}))))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil(fillShell().then(() => self.skipWaiting()));
 });
+
+// Shown only when offline AND no copy of the app is kept (e.g. the very first
+// visit). Safari's own error page ("Returned response is null") is never shown.
+const OFFLINE_PAGE = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title>'
+  + '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#111;color:#eee;font:16px/1.5 system-ui,-apple-system,sans-serif;text-align:center;padding:24px}'
+  + 'button{margin-top:16px;min-height:44px;padding:0 22px;border-radius:12px;border:0;background:#eee;color:#111;font:inherit}'
+  + '@media (prefers-color-scheme:light){body{background:#f6f3ee;color:#222}button{background:#222;color:#fff}}</style></head>'
+  + '<body><div><p><strong>You’re offline.</strong></p><p>The organizer will open when you have a connection again.</p>'
+  + '<button onclick="location.reload()">Try again</button></div></body></html>';
+const offlinePage = () => new Response(OFFLINE_PAGE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
@@ -108,6 +116,12 @@ self.addEventListener('message', event => {
   // on a phone can mean days.
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+    return;
+  }
+  // "Check for updates" empties the caches; this fills the offline copy again
+  // straight away, so the app still opens offline afterwards.
+  if (event.data && event.data.type === 'REFILL_SHELL') {
+    event.waitUntil(fillShell());
     return;
   }
   if (event.data && event.data.type === 'CLEAR_BADGE') {
@@ -214,17 +228,27 @@ self.addEventListener('fetch', event => {
 
   // Shell assets: network first (so a deploy is picked up immediately),
   // falling back to cache only when genuinely offline.
+  const page = req.mode === 'navigate';
   event.respondWith(
     fetch(req)
       .then(res => {
         if (res && res.status === 200 && res.type === 'basic') {
           const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+          // A page load is also kept as '/', whatever its ?query, so the app
+          // opens offline after "Check for updates" (which loads /?v=…).
+          const page2 = page && url.pathname === '/' ? res.clone() : null;
+          caches.open(CACHE).then(c => { c.put(req, copy); if (page2) c.put('/', page2); }).catch(() => {});
         }
         return res;
       })
       // Offline: the cached copy; only page loads fall back to the app shell
-      // (a script must never receive the HTML page instead).
-      .catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('/') : Response.error())))
+      // (a script must never receive the HTML page instead). Never answer
+      // with nothing: Safari then shows "Returned response is null".
+      .catch(async () => {
+        const hit = await caches.match(req);
+        if (hit) return hit;
+        if (!page) return Response.error();
+        return (await caches.match('/')) || (await caches.match(req, { ignoreSearch: true })) || offlinePage();
+      })
   );
 });

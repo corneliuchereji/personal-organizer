@@ -1,6 +1,6 @@
 # Personal Organizer — project handoff
 
-Updated 2 Dec 2026 · build **2026-12-02-friendly-errors**
+Updated 2 Dec 2026 · build **2026-12-02-offline-open**
 
 Everything needed to carry on in a fresh chat. To work on the code, attach `server.js`, `index.html`
 and `sw.js` with this file, or let Claude clone the public repo (read-only).
@@ -75,8 +75,8 @@ release in one commit, on a branch first, merged to `main` only when Corneliu sa
    Always state the order with each delivery.
 3. In the app: Settings → **Check for updates & refresh**. Both lines must match:
    ```
-   App build:    2026-12-02-friendly-errors   (index.html, APP_BUILD)
-   Server build: 2026-12-02-friendly-errors   (server.js, BUILD_VERSION)
+   App build:    2026-12-02-offline-open   (index.html, APP_BUILD)
+   Server build: 2026-12-02-offline-open   (server.js, BUILD_VERSION)
    SW cache:     organizer-shell-v21        (sw.js, CACHE)
    ```
    If they differ, one file didn't deploy (check Northflank builds). This is the first thing to check
@@ -241,6 +241,8 @@ Tools: `list_day`, `upcoming`, `add_task`, `complete_task`, `delete_task`, `add_
 | Anyone with the address could read and change everything | No login; sign-in added 2 Dec 2026. New `/api` routes are behind it automatically; anything a bot or script calls without a browser must be added to `AUTH_OPEN` and check its own key |
 | A new sign-in could vanish at once | A bot report read the data, waited for Upstash, then saved its older copy over it. `writeData` now always keeps the current `auth`; only sign-in code passes `{auth:true}` |
 | Today blank while a followed match was live | The match clock came as a number (67); `escHtml` only took text and crashed the whole Today list. `escHtml` now accepts any value (`tests/live-clock.js`) |
+| Airplane mode: Safari "Returned response is null" | "Check for updates" empties every cache and reloads `/?v=…`, so `/` was no longer kept and the service worker answered a page load with nothing. Now every page load is also kept as `/`, the button refills the shell (`REFILL_SHELL`), and with nothing kept a plain "You're offline" page is shown (`tests/offline.js`) |
+| Offline: "?" boxes for team logos; the offline pill covered the temperature | Logos come from other sites. A page-wide image `error` listener now hides any picture that can't load (not note pictures); on phones the pill sits just above the bottom bar |
 
 ---
 
