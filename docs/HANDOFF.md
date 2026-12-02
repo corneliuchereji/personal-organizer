@@ -1,6 +1,6 @@
 # Personal Organizer — project handoff
 
-Updated 2 Dec 2026 · build **2026-12-02-live-fix**
+Updated 2 Dec 2026 · build **2026-12-02-small-icons**
 
 Everything needed to carry on in a fresh chat. To work on the code, attach `server.js`, `index.html`
 and `sw.js` with this file, or let Claude clone the public repo (read-only).
@@ -52,6 +52,8 @@ so traffic = size of the record × number of saves. Rules since build 2026-11-16
 /public/index.html         the entire front end (one file: markup, CSS, JS)
 /public/sw.js              service worker (push, offline shell cache)
 /public/vendor/lightweight-charts.standalone.production.js   TradingView Lightweight Charts 5.0.8
+/public/vendor/tabler-icons-subset.css + .woff2            Tabler icons 3.19.0 (MIT), only the ones used (44 KB)
+/tools/icons-subset.py                                      remakes them after adding an icon (tests/icons.js checks)
 /public/manifest.json, icon-192.png, icon-512.png
 /docs/                     this handoff, review findings, design simulation
 /tests/                    local test copy, fake bot reports, browser checks (see tests/README.md)
@@ -73,8 +75,8 @@ release in one commit, on a branch first, merged to `main` only when Corneliu sa
    Always state the order with each delivery.
 3. In the app: Settings → **Check for updates & refresh**. Both lines must match:
    ```
-   App build:    2026-12-02-live-fix   (index.html, APP_BUILD)
-   Server build: 2026-12-02-live-fix   (server.js, BUILD_VERSION)
+   App build:    2026-12-02-small-icons   (index.html, APP_BUILD)
+   Server build: 2026-12-02-small-icons   (server.js, BUILD_VERSION)
    SW cache:     organizer-shell-v21        (sw.js, CACHE)
    ```
    If they differ, one file didn't deploy (check Northflank builds). This is the first thing to check
@@ -203,7 +205,7 @@ Tools: `list_day`, `upcoming`, `add_task`, `complete_task`, `delete_task`, `add_
 
 - Single-file front end; styles layered (base → "DEEP GLASS" → per-feature blocks).
 - Palette: night navy `#0F1732`, glass surfaces, periwinkle accent `#8CA8FF`, mist text `#E8ECF8`/`#9AA6C8`;
-  trading bot accent orange `#F7931A`. Sentence case. Tabler icons (no emoji in UI chrome — they render badly).
+  trading bot accent orange `#F7931A`. Sentence case. Tabler icons (no emoji in UI chrome — they render badly). Only the icons in use are shipped: after adding a new `ti-…` icon run `python3 tools/icons-subset.py` (instructions at its top); `node tests/icons.js` fails until you do.
 - Server-owned settings must survive `/api/data` saves (VAPID keys, push subs, caches, private keys).
 - Service worker: shell files cached one by one; offline fallback to the app page **only for page loads**
   (never serve HTML to a script request).

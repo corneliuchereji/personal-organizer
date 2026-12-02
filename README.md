@@ -30,7 +30,8 @@ in the app under Settings → Private and never leave the server.
 | `server.js` | Express server: every API, scheduled jobs, MCP connector, bot endpoints |
 | `public/index.html` | the whole front end in one file |
 | `public/sw.js` | service worker: notifications and offline cache |
-| `public/vendor/` | TradingView Lightweight Charts (Apache-2.0) |
+| `public/vendor/` | TradingView Lightweight Charts (Apache-2.0); Tabler icons, only the ones used (MIT) |
+| `tools/` | `icons-subset.py`: remakes the small icon font after adding an icon |
 | `data.json` | empty starter data (no secrets) |
 | `docs/` | project handoff, review findings, design simulation |
 | `tests/` | local test copy with fake data and browser checks |

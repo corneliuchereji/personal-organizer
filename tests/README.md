@@ -14,6 +14,7 @@ node tests/telegram-cleanup.js             # own test copy: old Telegram setting
 node tests/sign-in.js                      # own test copy: sign-in, Face ID (simulated), keyed callers still open
 node tests/sign-in-screens.js              # own test copy: sign-in screen in every look, browser Face ID, Settings
 node tests/live-clock.js                   # a live match clock sent as a number doesn't crash Today
+node tests/icons.js                        # every icon the page uses is in the small icon font
 ```
 
 - `KEEP=1 bash tests/run-local.sh` restarts the server but keeps the test data.

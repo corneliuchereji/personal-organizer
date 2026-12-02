@@ -6,12 +6,15 @@
 // data and then saved it back over newer data. A caching service worker
 // would reintroduce exactly that, so /api/* always goes to the network.
 
-const CACHE = 'organizer-shell-v21';
+const CACHE = 'organizer-shell-v22';
 const SHELL = [
   '/',
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png',
+  // The icons (only the ones the app uses), so they show offline too.
+  '/vendor/tabler-icons-subset.css',
+  '/vendor/tabler-icons-subset.woff2',
   // TradingView Lightweight Charts (Apache-2.0), vendored so the bot charts draw offline.
   '/vendor/lightweight-charts.standalone.production.js'
 ];
@@ -184,9 +187,9 @@ self.addEventListener('fetch', event => {
 
   if (req.method !== 'GET') return;
 
-  // The icon font and stylesheet come from a CDN. Cache them (cache-first,
-  // they're versioned and never change) so the app still looks right
-  // offline instead of losing every icon.
+  // Libraries loaded from a CDN when needed (map, text reader). Cache them
+  // (cache-first, they're versioned and never change) so they work offline.
+  // The icons are served by the app itself since Dec 2026 (shell files).
   if (url.hostname === 'cdn.jsdelivr.net') {
     event.respondWith(
       caches.open(CACHE).then(async c => {

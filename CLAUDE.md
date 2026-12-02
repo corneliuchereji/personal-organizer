@@ -28,6 +28,7 @@ is the review of Nov 2026 (status noted per item). `docs/design-simulation.html`
 | `public/index.html` | the whole front end in one file (markup, CSS, JS) |
 | `public/sw.js` | service worker: push, offline shell cache |
 | `public/vendor/lightweight-charts.standalone.production.js` | TradingView Lightweight Charts 5.0.8 (Apache-2.0) |
+| `public/vendor/tabler-icons-subset.*` | Tabler icons 3.19.0 (MIT), only the ~220 the app uses; made by `tools/icons-subset.py` |
 | `data.json` | empty seed data (no secrets) |
 | `docs/` | handoff, review findings, design simulation |
 | `tests/` | local test copy, fake bot reports, browser checks |
@@ -60,7 +61,7 @@ split brings a clear, measured win.
    Use the tokens (`--bg --txt --txt2 --txt3 --accent --accent-ink --border --hi --pop --field --solid
    --r --rl --font-d`), never new hard-coded colours. Overlays are `rgba(var(--hi),x)`. Check new UI in
    Paper (light) and Ink (square, black and white).
-8. Tabler icons, no emoji in UI chrome, sentence case, tap targets ≥ 44 px, text ≥ 12 px,
+8. Tabler icons (a **new** icon: run `python3 tools/icons-subset.py`; `node tests/icons.js` checks), no emoji in UI chrome, sentence case, tap targets ≥ 44 px, text ≥ 12 px,
    `prefers-reduced-motion` respected, hovers only under `@media (hover:hover) and (pointer:fine)`.
 9. Don't remove features. If something should go, propose it and let him decide.
 
@@ -70,6 +71,7 @@ bash tests/run-local.sh                 # private test copy on :8790 with fake d
 node tests/fake-bot-reports.js fund     # fake bots, items fund, events
 node tests/smoke.js                     # all looks × phone/340/computer, every widget, bot tabs
 node tests/offline.js                   # only when sw.js or shell files change
+node tests/icons.js                     # every icon used is in the small icon font
 node --check server.js && node --check public/sw.js
 ```
 Also syntax-check the page's scripts (extract the `<script>` blocks of index.html into a .js file and
@@ -100,6 +102,7 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   `.gitignore` and `.dockerignore`, README rewritten for Northflank + Upstash.
 - Sign-in added 2 Dec 2026 (build 2026-12-02-sign-in): see HANDOFF §4. Anything a bot or script calls
   without a browser must be in `AUTH_OPEN` and check its own key.
-- Open items from the review: icon font 1.1 MB (the page itself is compressed since 2 Dec); technical
+- Icon font made small 2 Dec 2026 (build 2026-12-02-small-icons): 905 KB → 44 KB, served by the app.
+- Open items from the review: technical
   text in error messages; notification categories, quiet hours and a daily digest; natural-language
   quick add in the + sheet.
