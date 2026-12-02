@@ -29,6 +29,9 @@ app.use('/api/bot/report', (req, res, next) => {
   if(n > BOT_REPORT_MAX) return res.status(413).json({ error:'Report too large ('+Math.round(n/1024)+' KB). The limit is 1 MB — send fewer points in the series.' });
   next();
 });
+// Sign-in check for /api (see SIGN-IN below). Before body parsing, so a
+// signed-out caller's upload isn't even read.
+app.use((req, res, next) => authGate(req, res, next));
 app.use(express.json({ limit:'12mb' }));
 // A body that isn't valid JSON gets a clear JSON answer (instead of an HTML error page).
 app.use((err, req, res, next) => {
@@ -85,7 +88,7 @@ function requirePrivate(req, res, next){
 // Kept only on the server and never replaced by a browser save, a backup
 // restore or a snapshot roll-back: notes (and their PIN/passkeys/pictures)
 // and the list of notifications still waiting to be cleared.
-const KEEP_SERVER_SIDE = ['notes','notesAuth','notesImgs','alerts','games','dev','bot'];
+const KEEP_SERVER_SIDE = ['notes','notesAuth','notesImgs','alerts','games','dev','bot','auth'];
 function publicView(d){
   const out = { ...d };
   const st = { ...(d.settings||{}) };
@@ -100,6 +103,7 @@ function publicView(d){
   delete out.games;                                 // served by /api/games/records
   delete out.dev;                                   // served by /api/dev
   delete out.bot;                                   // served by /api/bot
+  delete out.auth;                                  // signed-in devices: /api/auth/devices
   if(d.travelCache){
     out.travelCache = {};
     for(const [k,v] of Object.entries(d.travelCache)){
@@ -137,6 +141,7 @@ app.post('/api/private/setup', (req, res) => {
   d.settings.privatePass = { salt, hash: privHash(pw, salt), at: new Date().toISOString() };
   writeData(d);
   _privSessions.clear();
+  authStart(req, res, 'password');      // sign-in starts now: this device stays signed in
   res.json({ ok:true, token: privNewSession() });
 });
 app.post('/api/private/unlock', (req, res) => {
@@ -193,6 +198,182 @@ app.post('/api/private', requirePrivate, (req, res) => {
 // Everything below these prefixes needs the private unlock.
 ['/api/restore','/api/mcp','/api/home'].forEach(pfx => app.use(pfx, requirePrivate));
 app.use('/api/snapshots/:id/restore', requirePrivate);
+
+// ═══════════════════════════════════════════════════
+// SIGN-IN (Dec 2026)
+// The app's address alone no longer opens your data. Each device signs in
+// once, with Face ID / fingerprint / Windows Hello (a passkey) or the
+// Private settings password, then stays signed in for a year, renewed
+// whenever it's used. The browser keeps a random sign-in code in a cookie
+// that page scripts can't read; the server stores only its hash (d.auth,
+// server-side only, never in /api/data or backups).
+// Still open without signing in: the page files (they hold no data),
+// /api/version, and callers that bring their own key: the bots (X-Bot-Key),
+// the laptop helper (remote key) and the Claude connector (/mcp/<secret>).
+// No Private password set, or PRIVATE_PASSWORD_RESET=yes: no sign-in, as before.
+// ═══════════════════════════════════════════════════
+const AUTH_COOKIE = 'org_sess';
+const AUTH_TTL_MS = 365*24*3600*1000;            // a year, renewed with use
+const AUTH_SEEN_SAVE_MS = 24*3600*1000;          // "last used" is saved at most once a day per device
+const AUTH_MAX_SESSIONS = 20;
+// [method, path]: a path ending in / covers everything under it; otherwise exact.
+const AUTH_OPEN = [['*','/api/auth/'], ['*','/api/version'],
+  ['POST','/api/bot/report'], ['GET','/api/bot/control'], ['GET','/api/bot/entries'],   // bot key
+  ['GET','/api/remote/poll'], ['POST','/api/remote/done']];                            // remote key
+let _loginFails = 0, _loginLockUntil = 0;
+const authSha = s => crypto.createHash('sha256').update(String(s)).digest('hex');
+function authOn(){ return !!_cache && privHasPassword(_cache); }
+function authOf(d){ if(!d.auth) d.auth = {}; d.auth.sessions = d.auth.sessions || []; d.auth.creds = d.auth.creds || []; return d.auth; }
+function authCookieOf(req){
+  const m = String(req.headers.cookie||'').match(/(?:^|;\s*)org_sess=([0-9a-f]{64})(?:;|$)/);
+  return m ? m[1] : '';
+}
+function authSetCookie(req, res, tok, maxAgeS){
+  const https = req.secure || /https/i.test(String(req.get('X-Forwarded-Proto')||''));
+  res.append('Set-Cookie', AUTH_COOKIE+'='+tok+'; Path=/; Max-Age='+maxAgeS+'; HttpOnly; SameSite=Lax'+(https?'; Secure':''));
+}
+// The signed-in session of this request, read straight from memory (no copy).
+function authSessionOf(req){
+  const tok = authCookieOf(req); if(!tok) return null;
+  const h = authSha(tok);
+  const s = ((_cache && _cache.auth && _cache.auth.sessions) || []).find(x => x.hash === h);
+  return s && s.exp > Date.now() ? s : null;
+}
+// Renew a year from now, saved lazily and at most once a day (Upstash traffic).
+function authTouch(req, res, s){
+  const now = Date.now();
+  if(now - Date.parse(s.seen||0) < AUTH_SEEN_SAVE_MS) return;
+  const d = readData(); const x = authOf(d).sessions.find(y => y.id === s.id); if(!x) return;
+  x.seen = new Date(now).toISOString(); x.exp = now + AUTH_TTL_MS;
+  writeData(d, { lazy:true });
+  authSetCookie(req, res, authCookieOf(req), AUTH_TTL_MS/1000);
+}
+function authGate(req, res, next){
+  let p = req.path; try{ p = decodeURIComponent(p); }catch(e){}
+  p = p.toLowerCase().replace(/\/{2,}/g, '/');
+  if(!(p === '/api' || p.startsWith('/api/'))) return next();
+  if(!authOn()) return next();
+  if(AUTH_OPEN.some(([m, q]) => (m === '*' || m === req.method) && (q.endsWith('/') ? p.startsWith(q) : (p === q || p === q+'/')))) return next();
+  const s = authSessionOf(req);
+  if(s){ req.authSession = s; authTouch(req, res, s); return next(); }
+  res.set('X-Login', '1').status(401).json({ error:'Please sign in.', login:true });
+}
+function requireSignedIn(req, res, next){
+  if(!authOn() || authSessionOf(req)) return next();
+  res.set('X-Login', '1').status(401).json({ error:'Please sign in.', login:true });
+}
+// "iPhone · Safari", "Windows PC · Chrome"…: just so you can tell devices apart.
+function authDeviceLabel(req){
+  const ua = String(req.get('User-Agent')||'');
+  const dev = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows PC' : /Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Device';
+  const br = /Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : '';
+  return br ? dev+' · '+br : dev;
+}
+function authStart(req, res, how){
+  const d = readData(); const a = authOf(d);
+  const tok = crypto.randomBytes(32).toString('hex'), now = new Date();
+  a.sessions = a.sessions.filter(s => s.exp > Date.now())
+    .sort((x, y) => Date.parse(y.seen) - Date.parse(x.seen)).slice(0, AUTH_MAX_SESSIONS-1);
+  a.sessions.push({ id: crypto.randomBytes(6).toString('hex'), hash: authSha(tok), label: authDeviceLabel(req), how,
+    at: now.toISOString(), seen: now.toISOString(), exp: now.getTime() + AUTH_TTL_MS });
+  writeData(d);
+  authSetCookie(req, res, tok, AUTH_TTL_MS/1000);
+}
+// Passkeys that can sign in: the sign-in ones, and Face ID already set up for Notes.
+function authPasskeys(d){
+  return [...((d.auth && d.auth.creds) || []).map(c => ({ c, list:'auth' })),
+          ...((d.notesAuth && d.notesAuth.creds) || []).map(c => ({ c, list:'notes' }))];
+}
+
+app.get('/api/auth/status', (req, res) => {
+  const d = _cache || {};
+  res.json({ on: authOn(), signedIn: !!authSessionOf(req), passkeys: authOn() ? authPasskeys(d).length : 0,
+    lockedFor: _loginLockUntil > Date.now() ? Math.ceil((_loginLockUntil - Date.now())/1000) : 0 });
+});
+app.post('/api/auth/login', (req, res) => {
+  if(!authOn()) return res.json({ ok:true });
+  const now = Date.now();
+  if(now < _loginLockUntil) return res.status(429).json({ error:'Too many wrong tries. Try again in '+Math.ceil((_loginLockUntil-now)/60000)+' min, or use Face ID.', lockedFor: Math.ceil((_loginLockUntil-now)/1000) });
+  const pp = _cache.settings.privatePass;
+  const got = Buffer.from(privHash(String((req.body && req.body.password) || ''), pp.salt), 'hex'), want = Buffer.from(pp.hash, 'hex');
+  if(got.length === want.length && crypto.timingSafeEqual(got, want)){
+    _loginFails = 0; _loginLockUntil = 0;
+    authStart(req, res, 'password');
+    return res.json({ ok:true });
+  }
+  _loginFails++;
+  // 5 tries, then 1 min, 5 min, 15 min, 1 h…
+  if(_loginFails >= 5){ const steps = [60,300,900,3600]; _loginLockUntil = now + 1000*steps[Math.min(steps.length-1, _loginFails-5)]; }
+  res.status(401).json({ error: _loginFails >= 5 ? 'Wrong password. Locked for a while.' : 'Wrong password.', triesLeft: Math.max(0, 5-_loginFails) });
+});
+app.post('/api/auth/passkey/begin', (req, res) => {
+  const list = authOn() ? authPasskeys(readData()) : [];
+  if(!list.length) return res.status(400).json({ error:'Face ID isn’t set up yet. Sign in with the password.' });
+  res.json({ challenge: notesChallenge('login-get'), allow: list.map(x => x.c.id) });
+});
+app.post('/api/auth/passkey/finish', (req, res) => {
+  try{
+    if(!authOn()) return res.json({ ok:true });
+    const b = req.body || {};
+    const d = readData();
+    const hit = authPasskeys(d).find(x => x.c.id === String(b.id||''));
+    if(!hit) throw new Error('This device’s Face ID isn’t registered any more. Sign in with the password.');
+    passkeyVerify(hit.c, b, 'login-get');
+    writeData(d, { lazy:true });           // the new counter; nothing else changed
+    authStart(req, res, 'passkey');
+    res.json({ ok:true });
+  }catch(e){ res.status(401).json({ error: e.message }); }
+});
+app.post('/api/auth/passkey/register-begin', requireSignedIn, (req, res) => {
+  const d = readData(); const a = authOf(d);
+  if(!a.userId){ a.userId = b64u(crypto.randomBytes(16)); writeData(d); }
+  res.json({ challenge: notesChallenge('login-create'), userId: a.userId, exclude: authPasskeys(d).map(x => x.c.id) });
+});
+app.post('/api/auth/passkey/register-finish', requireSignedIn, (req, res) => {
+  try{
+    const cred = passkeyCreate(req.body || {}, 'login-create');
+    const d = readData(); const a = authOf(d);
+    a.creds = a.creds.filter(c => c.id !== cred.id).slice(-9);
+    cred.label = authDeviceLabel(req);
+    a.creds.push(cred);
+    writeData(d);
+    res.json({ ok:true, id: cred.id });
+  }catch(e){ res.status(400).json({ error:'Couldn’t set up Face ID / fingerprint: '+e.message }); }
+});
+function authDevicesView(req, d){
+  const cur = authSessionOf(req);
+  return {
+    on: authOn(),
+    sessions: ((d.auth && d.auth.sessions) || []).filter(s => s.exp > Date.now())
+      .sort((x, y) => Date.parse(y.seen) - Date.parse(x.seen))
+      .map(s => ({ id:s.id, label:s.label, how:s.how, at:s.at, seen:s.seen, current: !!cur && cur.id === s.id })),
+    passkeys: authPasskeys(d).map(({ c, list }) => ({ id:c.id, label:c.label, at:c.at, last:c.last||null, notes: list === 'notes' }))
+  };
+}
+app.get('/api/auth/devices', requireSignedIn, (req, res) => res.json(authDevicesView(req, readData())));
+app.post('/api/auth/logout', (req, res) => {
+  const s = authSessionOf(req);
+  if(s){ const d = readData(); const a = authOf(d); a.sessions = a.sessions.filter(x => x.id !== s.id); writeData(d); }
+  authSetCookie(req, res, '', 0);
+  res.json({ ok:true });
+});
+// Sign out one device, or every other device ({ others:true }).
+app.post('/api/auth/devices/remove', requireSignedIn, (req, res) => {
+  const b = req.body || {}, cur = authSessionOf(req);
+  const d = readData(); const a = authOf(d);
+  a.sessions = b.others ? a.sessions.filter(x => cur && x.id === cur.id) : a.sessions.filter(x => x.id !== String(b.id||''));
+  writeData(d);
+  res.json(authDevicesView(req, d));
+});
+// Remove a Face ID / fingerprint (a sign-in one, or a Notes one).
+app.post('/api/auth/passkey/remove', requireSignedIn, (req, res) => {
+  const id = String((req.body||{}).id||'');
+  const d = readData(); const a = authOf(d);
+  a.creds = a.creds.filter(c => c.id !== id);
+  if(d.notesAuth && d.notesAuth.creds) d.notesAuth.creds = d.notesAuth.creds.filter(c => c.id !== id);
+  writeData(d);
+  res.json(authDevicesView(req, d));
+});
 
 // ═══════════════════════════════════════════════════
 // DATA
@@ -1017,7 +1198,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-02-compression';
+const BUILD_VERSION = '2026-12-02-sign-in';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
@@ -4326,8 +4507,10 @@ const b64u = buf => Buffer.from(buf).toString('base64').replace(/\+/g,'-').repla
 const unb64u = str => Buffer.from(String(str||'').replace(/-/g,'+').replace(/_/g,'/'), 'base64');
 function notesChallenge(kind){
   const c = b64u(crypto.randomBytes(32));
-  _notesChallenges.set(c, { kind, exp: Date.now() + 3*60*1000 });
   for(const [k,v] of _notesChallenges) if(v.exp < Date.now()) _notesChallenges.delete(k);
+  // The sign-in screen asks for these before anyone is signed in: keep at most 200.
+  while(_notesChallenges.size >= 200) _notesChallenges.delete(_notesChallenges.keys().next().value);
+  _notesChallenges.set(c, { kind, exp: Date.now() + 3*60*1000 });
   return c;
 }
 function takeChallenge(c, kind){
@@ -4375,6 +4558,38 @@ app.post('/api/notes/unlock', (req, res) => {
 app.post('/api/notes/lock', (req, res) => { const t = req.get('X-Notes-Token'); if(t) _notesSessions.delete(t); res.json({ ok:true }); });
 // ── Passkeys (Face ID / fingerprint) ──
 function rpFromOrigin(origin){ try{ return new URL(origin).hostname; }catch(e){ return null; } }
+// Shared by Notes and sign-in. A new passkey: the browser hands over its public key.
+function passkeyCreate(b, kind){
+  const cd = JSON.parse(unb64u(b.clientDataJSON).toString('utf8'));
+  if(cd.type !== 'webauthn.create') throw new Error('Wrong type.');
+  if(!takeChallenge(cd.challenge, kind)) throw new Error('This request expired — try again.');
+  const rp = rpFromOrigin(cd.origin); if(!rp) throw new Error('Bad origin.');
+  const spki = unb64u(b.publicKey);
+  crypto.createPublicKey({ key: spki, format:'der', type:'spki' });     // throws if it isn't a key
+  if(![-7,-257,-8].includes(Number(b.alg))) throw new Error('Unsupported key type.');
+  return { id:String(b.id), pub: b64u(spki), alg:Number(b.alg), rp, origin: cd.origin, label:'Device', count:0, at:new Date().toISOString() };
+}
+// An unlock: a signature over a fresh challenge. Throws if anything is off;
+// on success updates cred.count / cred.last (the caller saves).
+function passkeyVerify(cred, b, kind){
+  const cdRaw = unb64u(b.clientDataJSON), ad = unb64u(b.authenticatorData), sig = unb64u(b.signature);
+  const cd = JSON.parse(cdRaw.toString('utf8'));
+  if(cd.type !== 'webauthn.get') throw new Error('Wrong type.');
+  if(!takeChallenge(cd.challenge, kind)) throw new Error('This request expired — try again.');
+  if(rpFromOrigin(cd.origin) !== cred.rp) throw new Error('Wrong site.');
+  if(ad.length < 37) throw new Error('Bad data.');
+  const rpHash = crypto.createHash('sha256').update(cred.rp).digest();
+  if(!ad.subarray(0,32).equals(rpHash)) throw new Error('Wrong site.');
+  const flags = ad[32];
+  if(!(flags & 0x01) || !(flags & 0x04)) throw new Error('Face ID / fingerprint wasn’t confirmed.');
+  const signed = Buffer.concat([ad, crypto.createHash('sha256').update(cdRaw).digest()]);
+  const key = crypto.createPublicKey({ key: unb64u(cred.pub), format:'der', type:'spki' });
+  const ok = cred.alg === -8 ? crypto.verify(null, signed, key, sig) : crypto.verify('sha256', signed, key, sig);
+  if(!ok) throw new Error('Signature didn’t match.');
+  const count = ad.readUInt32BE(33);
+  if(count && cred.count && count <= cred.count) throw new Error('This key looks copied — set it up again.');
+  cred.count = count; cred.last = new Date().toISOString();
+}
 app.post('/api/notes/bio/register-begin', requireNotes, (req, res) => {
   const d = readData(); const a = notesAuthOf(d);
   if(!a.userId){ a.userId = b64u(crypto.randomBytes(16)); writeData(d); }
@@ -4383,16 +4598,11 @@ app.post('/api/notes/bio/register-begin', requireNotes, (req, res) => {
 app.post('/api/notes/bio/register-finish', requireNotes, (req, res) => {
   try{
     const b = req.body || {};
-    const cd = JSON.parse(unb64u(b.clientDataJSON).toString('utf8'));
-    if(cd.type !== 'webauthn.create') throw new Error('Wrong type.');
-    if(!takeChallenge(cd.challenge, 'create')) throw new Error('This request expired — try again.');
-    const rp = rpFromOrigin(cd.origin); if(!rp) throw new Error('Bad origin.');
-    const spki = unb64u(b.publicKey);
-    crypto.createPublicKey({ key: spki, format:'der', type:'spki' });     // throws if it isn't a key
-    if(![-7,-257,-8].includes(Number(b.alg))) throw new Error('Unsupported key type.');
+    const cred = passkeyCreate(b, 'create');
     const d = readData(); const a = notesAuthOf(d);
-    a.creds = a.creds.filter(c => c.id !== b.id).slice(-7);
-    a.creds.push({ id:String(b.id), pub: b64u(spki), alg:Number(b.alg), rp, origin: cd.origin, label: String(b.label||'Device').slice(0,40), count:0, at:new Date().toISOString() });
+    a.creds = a.creds.filter(c => c.id !== cred.id).slice(-7);
+    cred.label = String(b.label||'Device').slice(0,40);
+    a.creds.push(cred);
     writeData(d);
     res.json({ ok:true });
   }catch(e){ res.status(400).json({ error:'Couldn’t set up Face ID / fingerprint: '+e.message }); }
@@ -4407,23 +4617,8 @@ app.post('/api/notes/bio/finish', (req, res) => {
     const b = req.body || {};
     const d = readData(); const a = notesAuthOf(d);
     const cred = a.creds.find(c => c.id === b.id); if(!cred) throw new Error('This device isn’t registered any more.');
-    const cdRaw = unb64u(b.clientDataJSON), ad = unb64u(b.authenticatorData), sig = unb64u(b.signature);
-    const cd = JSON.parse(cdRaw.toString('utf8'));
-    if(cd.type !== 'webauthn.get') throw new Error('Wrong type.');
-    if(!takeChallenge(cd.challenge, 'get')) throw new Error('This request expired — try again.');
-    if(rpFromOrigin(cd.origin) !== cred.rp) throw new Error('Wrong site.');
-    if(ad.length < 37) throw new Error('Bad data.');
-    const rpHash = crypto.createHash('sha256').update(cred.rp).digest();
-    if(!ad.subarray(0,32).equals(rpHash)) throw new Error('Wrong site.');
-    const flags = ad[32];
-    if(!(flags & 0x01) || !(flags & 0x04)) throw new Error('Face ID / fingerprint wasn’t confirmed.');
-    const signed = Buffer.concat([ad, crypto.createHash('sha256').update(cdRaw).digest()]);
-    const key = crypto.createPublicKey({ key: unb64u(cred.pub), format:'der', type:'spki' });
-    const ok = cred.alg === -8 ? crypto.verify(null, signed, key, sig) : crypto.verify('sha256', signed, key, sig);
-    if(!ok) throw new Error('Signature didn’t match.');
-    const count = ad.readUInt32BE(33);
-    if(count && cred.count && count <= cred.count) throw new Error('This key looks copied — set it up again.');
-    cred.count = count; cred.last = new Date().toISOString(); writeData(d);
+    passkeyVerify(cred, b, 'get');
+    writeData(d);
     _pinFails = 0;
     res.json({ ok:true, token: notesNewSession() });
   }catch(e){ res.status(401).json({ error: e.message }); }

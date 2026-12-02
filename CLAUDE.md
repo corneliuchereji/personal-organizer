@@ -98,6 +98,8 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
 ## Open items (ask before starting)
 - Housekeeping done 2 Dec 2026 (build 2026-12-02-housekeeping): docs and tests in the repo, real
   `.gitignore` and `.dockerignore`, README rewritten for Northflank + Upstash.
-- Open items from the review: no login for the app; icon font 1.1 MB (the page itself is compressed since 2 Dec); technical
+- Sign-in added 2 Dec 2026 (build 2026-12-02-sign-in): see HANDOFF §4. Anything a bot or script calls
+  without a browser must be in `AUTH_OPEN` and check its own key.
+- Open items from the review: icon font 1.1 MB (the page itself is compressed since 2 Dec); technical
   text in error messages; notification categories, quiet hours and a daily digest; natural-language
   quick add in the + sheet.

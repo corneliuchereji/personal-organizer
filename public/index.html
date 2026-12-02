@@ -25,6 +25,131 @@
   window.ORG_LOOKS=L;
 })();
 </script>
+<script>
+/* Sign-in (Dec 2026). Every /api answer that says "please sign in" (401 with
+   X-Login: 1) brings up the sign-in screen. Signing in sets a year-long
+   cookie (the page can't read it), then the page reloads. Face ID /
+   fingerprint is a passkey; the Notes one works too. */
+(function(){
+  var of=window.fetch; if(!of) return;
+  var shown=false, ch=null, regCh=null;
+  window.fetch=function(){
+    return of.apply(this, arguments).then(function(r){
+      try{ if(r.status===401 && r.headers.get('X-Login')==='1') window.orgNeedLogin(); }catch(e){}
+      return r;
+    });
+  };
+  function b64u(buf){ var s='', b=new Uint8Array(buf); for(var i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+  function unb64u(str){ str=String(str); var s=atob(str.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((str.length+3)%4)), b=new Uint8Array(s.length); for(var i=0;i<s.length;i++) b[i]=s.charCodeAt(i); return b.buffer; }
+  function post(u,b){ return of(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(function(r){ return r.json().catch(function(){ return {}; }); }); }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function $(id){ return document.getElementById(id); }
+  function say(t, bad){ var m=$('loginMsg'); if(m){ m.textContent=t||''; m.className='login-msg'+(bad?' bad':''); } }
+  var BIO_NAME=/iPhone|iPad|Macintosh/.test(navigator.userAgent)?'Face ID':/Windows/.test(navigator.userAgent)?'Windows Hello':'fingerprint';
+  window.orgBioName=BIO_NAME;
+  window.orgNeedLogin=function(){
+    if(shown) return; shown=true;
+    // A signed-out device shouldn't keep a readable copy of your calendar.
+    try{ localStorage.removeItem('org:cache'); }catch(e){}
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', draw); else draw();
+  };
+  function draw(){
+    var ov=document.createElement('div');
+    ov.id='loginOv'; ov.className='login-ov'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true'); ov.setAttribute('aria-labelledby','loginH');
+    ov.innerHTML='<div class="login-box">'+
+      '<span class="login-ic"><i class="ti ti-calendar-user"></i></span>'+
+      '<h1 id="loginH">Sign in</h1>'+
+      '<p class="login-lead">Sign in once on this device. It then stays signed in for a year, renewed each time you use it.</p>'+
+      '<div id="loginBioWrap" hidden><button type="button" class="btn acc login-big" id="loginBio"><i class="ti ti-fingerprint"></i> Sign in with '+esc(BIO_NAME)+'</button>'+
+        '<div class="login-or"><span>or with your password</span></div></div>'+
+      '<form id="loginForm" autocomplete="on">'+
+        '<input type="text" name="username" value="organizer" autocomplete="username" hidden>'+
+        '<label for="loginPw" class="login-lbl">Password (the one for Settings → Private)</label>'+
+        '<input type="password" id="loginPw" name="password" autocomplete="current-password" required>'+
+        '<button type="submit" class="btn login-big" id="loginGo"><i class="ti ti-login-2"></i> Sign in</button>'+
+      '</form>'+
+      '<div id="loginMsg" class="login-msg" role="status" aria-live="polite"></div>'+
+    '</div>';
+    document.body.appendChild(ov);
+    document.documentElement.classList.add('login-open');
+    $('loginForm').addEventListener('submit', function(e){ e.preventDefault(); pwLogin(); });
+    $('loginBio').addEventListener('click', bioLogin);
+    of('/api/auth/status',{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(st){
+      if(!st.on){ location.reload(); return; }                 // sign-in was turned off meanwhile
+      if(st.signedIn){ location.reload(); return; }
+      if(st.lockedFor) say('Too many wrong tries. Try again in '+Math.ceil(st.lockedFor/60)+' min'+(st.passkeys?', or use '+BIO_NAME+'.':'.'), true);
+      if(st.passkeys && window.PublicKeyCredential){ $('loginBioWrap').hidden=false; prep(); try{ $('loginBio').focus(); }catch(e){} }
+      else if(matchMedia('(pointer:fine)').matches) $('loginPw').focus();
+    }).catch(function(){ say('Can’t reach the server. Check the connection and try again.', true); });
+  }
+  // The challenge is fetched in advance: Safari only shows Face ID straight from a tap.
+  function prep(){ ch=null; post('/api/auth/passkey/begin').then(function(d){ ch=d; }); }
+  function bioLogin(){
+    var c=ch; ch=null;
+    if(!c || !c.challenge){ say(c&&c.error ? c.error : 'One moment, then try again.', !!(c&&c.error)); prep(); return; }
+    say('');
+    navigator.credentials.get({ publicKey:{ challenge:unb64u(c.challenge), rpId:location.hostname, timeout:60000, userVerification:'required',
+      allowCredentials:(c.allow||[]).map(function(id){ return { type:'public-key', id:unb64u(id) }; }) } })
+    .then(function(cred){
+      var r=cred.response;
+      return post('/api/auth/passkey/finish',{ id:cred.id, clientDataJSON:b64u(r.clientDataJSON), authenticatorData:b64u(r.authenticatorData), signature:b64u(r.signature) });
+    }).then(function(d){
+      if(!d.ok) throw new Error(d.error||'Not accepted.');
+      done(true);
+    }).catch(function(e){
+      say(e && e.name==='NotAllowedError' ? 'Cancelled. Try again, or use your password.' : (e && e.message) || 'That didn’t work.', true);
+      prep();
+    });
+  }
+  function pwLogin(){
+    var pw=$('loginPw').value; if(!pw) return;
+    $('loginGo').disabled=true; say('Signing in…');
+    post('/api/auth/login',{ password:pw }).then(function(d){
+      $('loginGo').disabled=false;
+      if(!d.ok){
+        say((d.error||'Wrong password.')+(d.triesLeft>0 && d.triesLeft<5 ? ' '+d.triesLeft+' tries left.' : ''), true);
+        $('loginPw').value=''; $('loginPw').focus(); return;
+      }
+      done(false);
+    }).catch(function(){ $('loginGo').disabled=false; say('Can’t reach the server. Check the connection and try again.', true); });
+  }
+  function hasLocalBio(){ try{ return !!(localStorage.getItem('org:signinBio')||localStorage.getItem('org:notesBioId')); }catch(e){ return false; } }
+  // Signed in. With the password on a device that can do Face ID: offer it once.
+  function done(viaBio){
+    var ask=false; try{ ask=localStorage.getItem('org:signinBioAsked')!=='1'; }catch(e){}
+    if(viaBio || hasLocalBio() || !ask || !window.PublicKeyCredential || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable){ location.reload(); return; }
+    PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok){
+      if(!ok){ location.reload(); return; }
+      post('/api/auth/passkey/register-begin').then(function(d){ regCh=d; });
+      $('loginOv').querySelector('.login-box').innerHTML=
+        '<span class="login-ic"><i class="ti ti-circle-check"></i></span><h1 id="loginH">Signed in</h1>'+
+        '<p class="login-lead">Next time, sign in with '+esc(BIO_NAME)+' instead of typing the password?</p>'+
+        '<button type="button" class="btn acc login-big" id="loginReg"><i class="ti ti-fingerprint"></i> Use '+esc(BIO_NAME)+'</button>'+
+        '<button type="button" class="btn login-big" id="loginSkip">Not now</button>'+
+        '<div id="loginMsg" class="login-msg" role="status" aria-live="polite"></div>';
+      $('loginReg').addEventListener('click', function(){ window.orgBioRegister(regCh).then(function(){ location.reload(); }).catch(function(e){ say(e.message, true); }); });
+      $('loginSkip').addEventListener('click', function(){ try{ localStorage.setItem('org:signinBioAsked','1'); }catch(e){} location.reload(); });
+    }).catch(function(){ location.reload(); });
+  }
+  // Set up Face ID / fingerprint for signing in on this device. beg = the
+  // register-begin answer, fetched in advance (Safari needs it straight from a tap).
+  window.orgBioRegister=function(beg){
+    if(!beg || !beg.challenge) return Promise.reject(new Error(beg&&beg.error ? beg.error : 'One moment, then try again.'));
+    return navigator.credentials.create({ publicKey:{
+      challenge:unb64u(beg.challenge), rp:{ name:'Personal Organizer', id:location.hostname },
+      user:{ id:unb64u(beg.userId), name:'organizer', displayName:'Organizer sign-in' },
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257},{type:'public-key',alg:-8}],
+      authenticatorSelection:{ authenticatorAttachment:'platform', userVerification:'required', residentKey:'preferred' },
+      excludeCredentials:(beg.exclude||[]).map(function(id){ return {type:'public-key', id:unb64u(id)}; }), timeout:60000, attestation:'none' } })
+    .then(function(cred){
+      var r=cred.response;
+      if(typeof r.getPublicKey!=='function' || !r.getPublicKey()) throw new Error('This browser can’t set it up. Please update it.');
+      return post('/api/auth/passkey/register-finish',{ id:cred.id, clientDataJSON:b64u(r.clientDataJSON), publicKey:b64u(r.getPublicKey()), alg:r.getPublicKeyAlgorithm() })
+        .then(function(d){ if(!d.ok) throw new Error(d.error||'Not saved.'); try{ localStorage.setItem('org:signinBio', cred.id); localStorage.setItem('org:signinBioAsked','1'); }catch(e){} });
+    }, function(e){ throw new Error(e && e.name==='NotAllowedError' ? 'Cancelled.' : (e && e.name==='InvalidStateError' ? 'This device already has it set up.' : (e && e.message) || 'That didn’t work.')); });
+  };
+})();
+</script>
 <meta name="description" content="Tasks, events, weather and followed sport fixtures in one place.">
 <!-- iOS-specific: standalone display and home-screen icon -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -793,6 +918,33 @@ button,.btn,.ea,.chat-send,.chip,.month-day,.rem-chip span,.witem,.bib-read,.vop
 .priv-box > input,.priv-box > div > input{width:100%;padding:10px 12px;border-radius:12px;background:rgba(var(--hi),.06);
   border:1px solid var(--border);color:var(--txt);font-family:inherit;font-size:14px;outline:none}
 .priv-box > input:focus,.priv-box > div > input:focus{border-color:var(--accent)}
+.login-open,.login-open body{overflow:hidden}
+.login-ov{position:fixed;inset:0;z-index:10000;background:var(--bg);display:flex;align-items:center;justify-content:center;
+  padding:max(24px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));overflow-y:auto}
+.login-box{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center}
+.login-ic{align-self:center;width:64px;height:64px;border-radius:var(--rl);background:rgba(var(--hi),.06);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--accent)}
+.login-box h1{font-family:var(--font-d);font-size:24px;font-weight:650;color:var(--txt);margin:4px 0 0}
+.login-lead{font-size:14px;line-height:1.5;color:var(--txt2);margin:0 0 6px}
+.login-big{min-height:48px;width:100%;justify-content:center;font-size:15px}
+.login-or{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--txt3);margin:4px 0}
+.login-or::before,.login-or::after{content:'';flex:1;height:1px;background:var(--border)}
+#loginForm{display:flex;flex-direction:column;gap:8px;text-align:left}
+.login-lbl{font-size:13px;color:var(--txt2)}
+#loginPw{min-height:48px;padding:10px 14px;border-radius:var(--r);background:var(--field,rgba(var(--hi),.06));border:1px solid var(--border);color:var(--txt);
+  font-family:inherit;font-size:16px;outline:none}
+#loginPw:focus{border-color:var(--accent)}
+.login-msg{min-height:18px;font-size:13px;line-height:1.4;color:var(--txt2)}
+.login-msg.bad{color:var(--red)}
+/* Settings → Sign-in & devices */
+.auth-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:13px}
+.auth-row:first-of-type{border-top:none}
+.auth-row > i{font-size:20px;color:var(--txt2)}
+.auth-row span{flex:1;min-width:0}
+.auth-row small{display:block;font-size:12px;color:var(--txt3);margin-top:2px}
+.auth-tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:99px;background:rgba(var(--hi),.08);color:var(--txt2);margin-left:4px}
+.auth-btn{min-height:44px}
+.auth-sub{font-size:12px;font-weight:600;color:var(--txt2);margin:12px 0 2px}
 /* ══ Route map ══ */
 .map-ov{z-index:500}
 .map-box{width:640px;max-width:100%;padding:14px;display:flex;flex-direction:column;gap:10px}
@@ -4024,13 +4176,74 @@ function openSettings(){
       '<b>Desktop:</b> look for the install icon in the address bar.'+
     '</div>'+
     '<div id="installHint" style="font-size:10px;color:var(--txt2);margin-top:5px"></div>'+
+    '<div class="slabel" style="margin-top:18px"><i class="ti ti-user-shield"></i> Sign-in & devices</div>'+
+    '<div id="authBox" class="priv-box"><div style="font-size:12px;color:var(--txt3)"><i class="ti ti-loader-2"></i> Checking…</div></div>'+
     '<div class="slabel priv-head" style="margin-top:18px"><i class="ti ti-lock"></i> Private</div>'+
     '<div id="privBox" class="priv-box"><div style="font-size:11px;color:var(--txt3)"><i class="ti ti-loader-2"></i> Checking…</div></div>',
     '<span class="msp"></span><button class="btn acc" onclick="closeModal()">Done</button>');
   refreshPushStatus(); // fill in whether push is active on this device
   refreshBiblePlan();
   refreshVersionInfo();
+  renderAuthBox();
   renderPrivBox();
+}
+
+// ─── SIGN-IN & DEVICES ────────────────────────────────────
+// Which devices are signed in (sign one out, or all the others), and where
+// Face ID / fingerprint can sign in. The sign-in screen itself is at the top.
+let _authRegCh=null;
+function authWhen(iso){ try{ return new Date(iso).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }catch(e){ return ''; } }
+async function renderAuthBox(msg){
+  const box=document.getElementById('authBox'); if(!box) return;
+  let st;
+  try{ const r=await fetch('/api/auth/devices'); st=await r.json(); if(!r.ok) throw new Error(st.error||''); }
+  catch(e){ box.innerHTML='<div style="font-size:12px;color:var(--red)">Couldn’t reach the server.</div>'; return; }
+  const note=msg?'<div class="priv-msg">'+msg+'</div>':'';
+  if(!st.on){
+    box.innerHTML='<div class="priv-lead">Sign-in is off: anyone with the app’s address can open it. Set a password under Private below. Then each device signs in once, with that password or '+escHtml(window.orgBioName||'Face ID')+'.</div>'+note;
+    return;
+  }
+  let local=''; try{ local=localStorage.getItem('org:signinBio')||localStorage.getItem('org:notesBioId')||''; }catch(e){}
+  const hereBio = local && st.passkeys.some(p=>p.id===local);
+  let canBio=false; try{ canBio=!!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }catch(e){}
+  const bioName=escHtml(window.orgBioName||'Face ID');
+  box.innerHTML=
+    '<div class="priv-lead">Each device signs in once and stays signed in for a year, renewed whenever you use it.</div>'+
+    (canBio && !hereBio ? '<button class="btn acc auth-btn" style="width:100%;justify-content:center;margin-bottom:6px" onclick="authBioHere()"><i class="ti ti-fingerprint"></i> Sign in with '+bioName+' on this device</button>' : '')+
+    '<div class="auth-sub">Signed-in devices</div>'+
+    st.sessions.map(s=>'<div class="auth-row"><i class="ti '+(/iPhone|Android/.test(s.label)?'ti-device-mobile':/iPad/.test(s.label)?'ti-device-tablet':'ti-device-desktop')+'"></i>'+
+      '<span><b>'+escHtml(s.label||'Device')+'</b>'+(s.current?'<span class="auth-tag">This device</span>':'')+
+      '<small>Signed in '+authWhen(s.at)+' · last used '+authWhen(s.seen)+'</small></span>'+
+      '<button class="btn sm auth-btn" onclick="'+(s.current?'authSignOutHere()':'authSignOut(\''+s.id+'\')')+'">Sign out</button></div>').join('')+
+    (st.sessions.length>1?'<button class="btn sm auth-btn" style="width:100%;justify-content:center;margin-top:6px" onclick="authSignOutOthers()"><i class="ti ti-logout"></i> Sign out all other devices</button>':'')+
+    '<div class="auth-sub">'+bioName+' / fingerprint that can sign in</div>'+
+    (st.passkeys.length ? st.passkeys.map(p=>'<div class="auth-row"><i class="ti ti-fingerprint"></i>'+
+      '<span><b>'+escHtml(p.label||'Device')+'</b>'+(p.id===local?'<span class="auth-tag">This device</span>':'')+(p.notes?'<span class="auth-tag">Also unlocks Notes</span>':'')+
+      '<small>Added '+authWhen(p.at)+(p.last?' · last used '+authWhen(p.last):'')+'</small></span>'+
+      '<button class="btn sm auth-btn" onclick="authBioRemove(\''+escHtml(p.id)+'\')">Remove</button></div>').join('')
+      : '<div style="font-size:12px;color:var(--txt3);padding:4px 0">None yet.</div>')+
+    '<div style="font-size:12px;color:var(--txt3);line-height:1.5;margin-top:8px">Lost a phone? Sign it out here and remove its '+bioName+'. Forgot the password? It’s the Private one below: the reset steps are the same.</div>'+note;
+  if(canBio && !hereBio){ _authRegCh=null; fetch('/api/auth/passkey/register-begin',{method:'POST'}).then(r=>r.json()).then(d=>{ _authRegCh=d; }).catch(()=>{}); }
+}
+async function authBioHere(){
+  const ch=_authRegCh; _authRegCh=null;
+  try{ await window.orgBioRegister(ch); renderAuthBox('<span style="color:var(--green)"><i class="ti ti-circle-check"></i> Done. Next time this device signs in with '+escHtml(window.orgBioName||'Face ID')+'.</span>'); }
+  catch(e){ renderAuthBox('<span style="color:var(--red)">'+escHtml(e.message||'That didn’t work.')+'</span>'); }
+}
+async function authPost(url, body){ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}); return r.json(); }
+async function authSignOut(id){ await authPost('/api/auth/devices/remove',{id}); renderAuthBox('Signed out.'); }
+async function authSignOutOthers(){ if(!confirm('Sign out every device except this one? Each will need to sign in again.')) return; await authPost('/api/auth/devices/remove',{others:true}); renderAuthBox('All other devices are signed out.'); }
+async function authSignOutHere(){
+  if(!confirm('Sign out on this device? You’ll need the password or '+(window.orgBioName||'Face ID')+' to sign in again.')) return;
+  await authPost('/api/auth/logout');
+  try{ localStorage.removeItem('org:cache'); }catch(e){}
+  location.reload();
+}
+async function authBioRemove(id){
+  if(!confirm('Remove this '+(window.orgBioName||'Face ID')+'? That device can still sign in with the password.')) return;
+  await authPost('/api/auth/passkey/remove',{id});
+  try{ if(localStorage.getItem('org:signinBio')===id) localStorage.removeItem('org:signinBio'); }catch(e){}
+  renderAuthBox('Removed.');
 }
 
 // ─── PRIVATE SETTINGS ─────────────────────────────────────
@@ -10354,7 +10567,7 @@ function wsFilter(){
 const SET_TOPICS=[
   ['Everyday',[['ti-palette','Look on this device','Night, Paper, Lamp or Ink'],['ti-bell','Notifications on this device','Turn on, test, check delivery'],['ti-car','Travel & leave-by','Leave-by reminders, traffic, time to spare']]],
   ['Your calendar',[['ti-tags','Groups','Colours for your tasks'],['ti-ball-football','Sport follows','Teams and competitions you follow'],['ti-book','Bible reading plan','Verses a day, start date, time']]],
-  ['This app',[['ti-lock','Private','Keys, home address, Claude connector, backups, password'],['ti-refresh','App version & updates','Check for updates and refresh'],['ti-device-mobile','Install as an app','Home screen and desktop install']]]];
+  ['This app',[['ti-user-shield','Sign-in & devices','Who is signed in, Face ID, sign out'],['ti-lock','Private','Keys, home address, Claude connector, backups, password'],['ti-refresh','App version & updates','Check for updates and refresh'],['ti-device-mobile','Install as an app','Home screen and desktop install']]]];
 function renderSScreen(){
   const el=document.getElementById('sscreen'); if(!el) return;
   el.innerHTML='<h1 class="scr-h">Settings</h1>'+SET_TOPICS.map(([g,rows])=>'<div class="set-grp">'+g+'</div>'+rows.map(([ic,n,d])=>
@@ -10380,7 +10593,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-02-compression';
+const APP_BUILD='2026-12-02-sign-in';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and

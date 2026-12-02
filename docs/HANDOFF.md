@@ -1,6 +1,6 @@
 # Personal Organizer — project handoff
 
-Updated 2 Dec 2026 · build **2026-12-02-compression**
+Updated 2 Dec 2026 · build **2026-12-02-sign-in**
 
 Everything needed to carry on in a fresh chat. To work on the code, attach `server.js`, `index.html`
 and `sw.js` with this file, or let Claude clone the public repo (read-only).
@@ -9,8 +9,8 @@ and `sw.js` with this file, or let Claude clone the public repo (read-only).
 
 ## 1. What it is
 
-A self-hosted personal organizer PWA for one person (Corneliu, Lugoj, Romania · Europe/Bucharest), with no
-login. It started as a calendar, task list and weather app and has grown into a home for daily life plus the
+A self-hosted personal organizer PWA for one person (Corneliu, Lugoj, Romania · Europe/Bucharest), with a
+sign-in since 2 Dec 2026 (see §4). It started as a calendar, task list and weather app and has grown into a home for daily life plus the
 control panel for the Investment Bot project.
 
 **Live:** `https://p01--personal-organizer--4wkbjk52byjk.code.run`
@@ -73,8 +73,8 @@ release in one commit, on a branch first, merged to `main` only when Corneliu sa
    Always state the order with each delivery.
 3. In the app: Settings → **Check for updates & refresh**. Both lines must match:
    ```
-   App build:    2026-12-02-compression   (index.html, APP_BUILD)
-   Server build: 2026-12-02-compression   (server.js, BUILD_VERSION)
+   App build:    2026-12-02-sign-in   (index.html, APP_BUILD)
+   Server build: 2026-12-02-sign-in   (server.js, BUILD_VERSION)
    SW cache:     organizer-shell-v21        (sw.js, CACHE)
    ```
    If they differ, one file didn't deploy (check Northflank builds). This is the first thing to check
@@ -131,6 +131,19 @@ Public holidays.
 **Private settings** (Settings → Private, password; scrypt hash; 30-min token)
 API keys, home address, MCP link, bot key, Shelly key, etc. live in `PRIVATE_SETTING_KEYS` and are
 **never** sent in `/api/data`, backups or error messages. Keys are pasted there, never in chat.
+
+**Sign-in** (2 Dec 2026, "SIGN-IN" block in server.js; screen at the top of index.html)
+- With a Private password set, every `/api/*` call needs a signed-in device; otherwise 401 with header
+  `X-Login: 1`, which brings up the sign-in screen (a `fetch` wrapper in the first `<script>`).
+- Sign in with Face ID / fingerprint / Windows Hello (passkey; the Notes Face ID works too) or the Private
+  password. A year-long HttpOnly cookie `org_sess`; only its SHA-256 hash is stored in `d.auth.sessions`
+  (`KEEP_SERVER_SIDE`, never in `/api/data` or backups). Renewed with use, saved at most once a day per
+  device (lazy save). 5 wrong passwords → locked 1, 5, 15, 60 min; Face ID still works while locked.
+- Open without signing in: page files, `/api/version`, `/api/auth/*`, and keyed callers: bot report,
+  `GET /api/bot/control`, `GET /api/bot/entries` (X-Bot-Key), `/api/remote/poll|done` (remote key),
+  `/mcp/<secret>`. The bot contract is unchanged.
+- Settings → Sign-in & devices: devices list, sign out one / all others, add or remove Face ID.
+- No Private password, or `PRIVATE_PASSWORD_RESET=yes`: no sign-in (the app is open, as before).
 
 ---
 
@@ -216,13 +229,14 @@ Tools: `list_day`, `upcoming`, `add_task`, `complete_task`, `delete_task`, `add_
 | Widgets panel off-screen from the bottom bar | The launcher is anchored to the button that opened it; from the bar it sits at the top |
 | "Push failed: 400" forever (fixed 2 Dec) | An old iPhone registration made with an earlier VAPID key; Apple answers 400 `VapidPkHashMismatch`. Now removed like 404/410 (`pushSubIsDead`); other 400s are kept and logged with their reason |
 | Upstash suspended for 10 GB traffic (15 Nov) | Every bot report (11 bots × every 5 min) re-saved the whole record; now bot saves wait up to 15 min |
+| Anyone with the address could read and change everything | No login; sign-in added 2 Dec 2026. New `/api` routes are behind it automatically; anything a bot or script calls without a browser must be added to `AUTH_OPEN` and check its own key |
 
 ---
 
 ## 10. Open items
 
 - Upstash was suspended 15 Nov–1 Dec 2026 (bandwidth); the save-less fix (2026-11-16-save-less) is live since 1 Dec. Check `/api/version` → `storageToday.mb` stays well under 300 a day.
-- Redesign done 1 Dec (Release 1: looks, Today/Calendar, bottom bar; Release 2: Widgets screen, Settings list, new cards). Ideas not built yet: natural-language quick add in the + sheet, notification categories / quiet hours / daily digest, a login for the app.
+- Redesign done 1 Dec (Release 1: looks, Today/Calendar, bottom bar; Release 2: Widgets screen, Settings list, new cards). Ideas not built yet: natural-language quick add in the + sheet, notification categories / quiet hours / daily digest. (The login was added 2 Dec 2026.)
 
 - **IB-29** (emergency stop): close on **17 Nov 2026** if a week passes without problems.
 - Bot equity charts on the Bots tab are still SVG; could move to Lightweight Charts later.

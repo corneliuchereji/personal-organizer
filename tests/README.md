@@ -11,6 +11,8 @@ node tests/fake-bot-reports.js repeat      # same event id again: tests/.run/pus
 node tests/fake-bot-reports.js legacy      # old-style report still renders
 node tests/push-cleanup.js                 # dead push registrations removed, others kept
 node tests/telegram-cleanup.js             # own test copy: old Telegram settings removed, chat + reminders work
+node tests/sign-in.js                      # own test copy: sign-in, Face ID (simulated), keyed callers still open
+node tests/sign-in-screens.js              # own test copy: sign-in screen in every look, browser Face ID, Settings
 ```
 
 - `KEEP=1 bash tests/run-local.sh` restarts the server but keeps the test data.
