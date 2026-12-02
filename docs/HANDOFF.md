@@ -1,6 +1,6 @@
 # Personal Organizer — project handoff
 
-Updated 2 Dec 2026 · build **2026-12-02-housekeeping**
+Updated 1 Dec 2026 · build **2026-12-01-widgets-settings**
 
 Everything needed to carry on in a fresh chat. To work on the code, attach `server.js`, `index.html`
 and `sw.js` with this file, or let Claude clone the public repo (read-only).
@@ -53,18 +53,11 @@ so traffic = size of the record × number of saves. Rules since build 2026-11-16
 /public/sw.js              service worker (push, offline shell cache)
 /public/vendor/lightweight-charts.standalone.production.js   TradingView Lightweight Charts 5.0.8
 /public/manifest.json, icon-192.png, icon-512.png
-/docs/                     this handoff, review findings, design simulation
-/tests/                    local test copy, fake bot reports, browser checks (see tests/README.md)
-/CLAUDE.md                 instructions for Claude Code
 ```
 
 ---
 
 ## 3. Deploying — how Corneliu does it
-
-Since 2 Dec 2026 the project lives in Claude Code, which commits to GitHub itself: all files of a
-release in one commit, on a branch first, merged to `main` only when Corneliu says so (see
-`CLAUDE.md` → Deploying). The manual way below is the fallback.
 
 1. Claude sends **every changed file in full as `.txt`** (`server.js.txt`, `index.html.txt`, `sw.js.txt`…),
    never one-line edit instructions.
@@ -73,8 +66,8 @@ release in one commit, on a branch first, merged to `main` only when Corneliu sa
    Always state the order with each delivery.
 3. In the app: Settings → **Check for updates & refresh**. Both lines must match:
    ```
-   App build:    2026-12-02-housekeeping   (index.html, APP_BUILD)
-   Server build: 2026-12-02-housekeeping   (server.js, BUILD_VERSION)
+   App build:    2026-12-01-widgets-settings   (index.html, APP_BUILD)
+   Server build: 2026-12-01-widgets-settings   (server.js, BUILD_VERSION)
    SW cache:     organizer-shell-v21        (sw.js, CACHE)
    ```
    If they differ, one file didn't deploy (check Northflank builds). This is the first thing to check

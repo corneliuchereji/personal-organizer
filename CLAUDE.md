@@ -95,9 +95,11 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
 - Antivirus: never try to get around Windows Defender. The PC helper for Screen remote was withdrawn
   for that reason; use signed tools (Phone Link, Chrome Remote Desktop).
 
-## Open items (ask before starting)
-- Housekeeping done 2 Dec 2026 (build 2026-12-02-housekeeping): docs and tests in the repo, real
-  `.gitignore` and `.dockerignore`, README rewritten for Northflank + Upstash.
+## Housekeeping waiting to be done (ask before starting)
+- `gitignore` and `dockerignore` in the repo root have no leading dot, so they do nothing. The real
+  `.gitignore` is now in place; delete `gitignore`, and rename `dockerignore` to `.dockerignore`
+  (check the Dockerfile still copies everything it needs).
+- `README.md` still describes Telegram and Railway; rewrite it for Northflank + Upstash.
 - Open items from the review: no login for the app; "Push failed: 400" (remove subscriptions that
   answer 400 as well as 404/410); icon font 1.1 MB and no compression; Telegram leftovers; technical
   text in error messages; notification categories, quiet hours and a daily digest; natural-language
