@@ -1,6 +1,6 @@
 # Personal Organizer — project handoff
 
-Updated 2 Dec 2026 · build **2026-12-02-telegram-cleanup**
+Updated 2 Dec 2026 · build **2026-12-02-compression**
 
 Everything needed to carry on in a fresh chat. To work on the code, attach `server.js`, `index.html`
 and `sw.js` with this file, or let Claude clone the public repo (read-only).
@@ -47,7 +47,7 @@ so traffic = size of the record × number of saves. Rules since build 2026-11-16
 **Repo layout**
 ```
 /server.js                 Express app: all API, cron jobs, MCP connector, bot endpoints
-/package.json              express, node-cron, node-fetch@2, web-push
+/package.json              express, compression, node-cron, node-fetch@2, web-push, ws
 /Dockerfile
 /public/index.html         the entire front end (one file: markup, CSS, JS)
 /public/sw.js              service worker (push, offline shell cache)
@@ -73,8 +73,8 @@ release in one commit, on a branch first, merged to `main` only when Corneliu sa
    Always state the order with each delivery.
 3. In the app: Settings → **Check for updates & refresh**. Both lines must match:
    ```
-   App build:    2026-12-02-telegram-cleanup   (index.html, APP_BUILD)
-   Server build: 2026-12-02-telegram-cleanup   (server.js, BUILD_VERSION)
+   App build:    2026-12-02-compression   (index.html, APP_BUILD)
+   Server build: 2026-12-02-compression   (server.js, BUILD_VERSION)
    SW cache:     organizer-shell-v21        (sw.js, CACHE)
    ```
    If they differ, one file didn't deploy (check Northflank builds). This is the first thing to check

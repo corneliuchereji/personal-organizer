@@ -1,4 +1,5 @@
 const express = require('express');
+const compression = require('compression');
 const fs      = require('fs');
 const path    = require('path');
 const cron    = require('node-cron');
@@ -6,6 +7,11 @@ const webpush = require('web-push');
 const fetch   = require('node-fetch');
 
 const app       = express();
+// Compress every response the browser can unpack (page, scripts, JSON): the
+// page is ~790 KB as text but ~210 KB compressed. Must come first so it
+// wraps everything below. The Screen remote's live link (WebSocket) isn't
+// an ordinary response, so it is unaffected.
+app.use(compression());
 const PORT      = process.env.PORT || 3000;
 // DATA_DIR is where data.json lives when Upstash isn't configured (local
 // copies and tests). The live app on Northflank keeps its data in Upstash.
@@ -1011,7 +1017,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-02-telegram-cleanup';
+const BUILD_VERSION = '2026-12-02-compression';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would

@@ -14,7 +14,7 @@ Measured on a local copy with fake data. Several items are fixed since (see "Sta
 ## Findings (ranked)
 1. Bot reports rewrote the full record to Upstash → bandwidth overrun. FIXED 1 Dec (build 2026-11-16-save-less).
 2. No login: anyone with the address can read the calendar, giving and bot data, change tasks, pause bots, switch plugs. Keys, home address, notes and restore are protected. 6 debug routes open. MCP secret uses Math.random. OPEN.
-3. Icon font 1.1 MB from a CDN; no compression on the page. OPEN.
+3. Icon font 1.1 MB from a CDN; no compression on the page. PARTLY FIXED 2 Dec 2026: responses are compressed (page 789 → 220 KB, /api/bot 278 → 19 KB); the icon font is still open.
 4. Tap targets and text too small on the phone. PARTLY (new screens use 44 px targets).
 5. Two visual languages, 3 dialog patterns, emoji in UI. PARTLY FIXED (looks + one card style, Dec 2026).
 6. No bottom navigation on the phone. FIXED (Dec 2026).
