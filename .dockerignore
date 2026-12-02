@@ -1,0 +1,12 @@
+# Files the server image doesn't need. data.json stays in: it is the empty
+# starter file the server falls back to when it has no storage yet.
+node_modules
+npm-debug.log
+.git
+.gitignore
+.dockerignore
+.env
+*.md
+docs
+tests
+pushes.log

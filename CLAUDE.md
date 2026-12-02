@@ -1,0 +1,104 @@
+# Personal Organizer — instructions for Claude Code
+
+A personal organizer PWA for one person: Corneliu, in Lugoj, Romania (Europe/Bucharest). Calendar and
+tasks, weather, sport, many widgets, web-push reminders, a Claude connector (MCP), and the control panel
+for his paper-money trading bots.
+
+**Read `docs/HANDOFF.md` before your first change.** It has the full feature map, the trading-bot
+contract, the bugs that must not come back (§9) and the open items (§10). `docs/STAGE0-findings.md`
+is the review of Nov 2026 (status noted per item). `docs/design-simulation.html` is the agreed design.
+
+## Talking to Corneliu
+- He is not a developer. Plain, friendly English; short sentences; explain any technical word once.
+  He sometimes writes in Romanian: answer in English unless he asks otherwise.
+- Before a change that is costly to redo or can go two ways, ask one short question. Small fixes: just do them.
+- When you finish: say what changed, how you tested it, what he should try on his phone, and the build
+  label to look for. No step-by-step recap of your work.
+
+## Where it runs
+- Live: `https://p01--personal-organizer--4wkbjk52byjk.code.run`
+- Northflank free tier (service `personal-organizer`): **every push to `main` builds and deploys.**
+- Upstash Redis free tier (10 GB traffic a month; it was suspended 15 Nov–1 Dec 2026 for going over).
+- Cost must stay **$0**. Warn him before anything that could pass a free-tier limit.
+
+## Files
+| File | What |
+|---|---|
+| `server.js` | Express server: every API, cron jobs, MCP connector, bot endpoints |
+| `public/index.html` | the whole front end in one file (markup, CSS, JS) |
+| `public/sw.js` | service worker: push, offline shell cache |
+| `public/vendor/lightweight-charts.standalone.production.js` | TradingView Lightweight Charts 5.0.8 (Apache-2.0) |
+| `data.json` | empty seed data (no secrets) |
+| `docs/` | handoff, review findings, design simulation |
+| `tests/` | local test copy, fake bot reports, browser checks |
+
+There is **no build step**: files deploy exactly as committed. Keep the single-file front end unless a
+split brings a clear, measured win.
+
+## Rules for every change
+1. **Build labels:** set `const APP_BUILD='YYYY-MM-DD-short-name'` (index.html) and
+   `const BUILD_VERSION = '…'` (server.js) to the same new value in every release, even if only one
+   file changed. Settings → App version shows both; a mismatch means a file didn't deploy.
+2. If `sw.js` or the list of shell files changes, bump `const CACHE = 'organizer-shell-vNN'`.
+   Shell files are cached one by one; the offline fallback serves the page **only for page loads,
+   never for a script request**.
+3. **Secrets never leave the server.** Keys live in `PRIVATE_SETTING_KEYS` and are stripped from
+   `/api/data`, backups, logs and error messages. Never ask him to paste a key in chat: keys go in
+   Settings → Private. Never read, print or change Northflank or Upstash environment variables.
+4. **Server-owned data** must survive a browser save: `KEEP_SERVER_SIDE` (bot, games, dev, notes,
+   alerts…), VAPID keys, push subscriptions, caches; the `_rev` merge. Existing Redis data must load
+   without loss; write a migration for any shape change and test it on realistic data.
+5. **Upstash traffic:** the server keeps everything in memory and writes the whole record on save.
+   Bot reports without new events are saved at most every 15 minutes (`writeData(d,{lazy:true})`,
+   `LAZY_SAVE_MS`); your own edits save at once. Don't add frequent full saves. `/api/version` →
+   `storageToday` shows today's commands and MB (healthy: well under 300 MB a day).
+6. **The bot contract must not change** (`POST /api/bot/report`, `GET /api/bot/control`, the entries
+   API). The Investment Bot project ("btc-bot") depends on it. Its changes arrive as meta-prompts that
+   he pastes here; implement them, test with `tests/fake-bot-reports.js`, then mark the Dev tracker
+   task done with a test note (MCP tool `dev_task_update`, only if he asks or the meta-prompt says so).
+7. **Looks:** four looks (`data-look` a Night, b Paper, c Lamp, d Ink) only change CSS variables.
+   Use the tokens (`--bg --txt --txt2 --txt3 --accent --accent-ink --border --hi --pop --field --solid
+   --r --rl --font-d`), never new hard-coded colours. Overlays are `rgba(var(--hi),x)`. Check new UI in
+   Paper (light) and Ink (square, black and white).
+8. Tabler icons, no emoji in UI chrome, sentence case, tap targets ≥ 44 px, text ≥ 12 px,
+   `prefers-reduced-motion` respected, hovers only under `@media (hover:hover) and (pointer:fine)`.
+9. Don't remove features. If something should go, propose it and let him decide.
+
+## Testing (before every push)
+```bash
+bash tests/run-local.sh                 # private test copy on :8790 with fake data and a fake push sender
+node tests/fake-bot-reports.js fund     # fake bots, items fund, events
+node tests/smoke.js                     # all looks × phone/340/computer, every widget, bot tabs
+node tests/offline.js                   # only when sw.js or shell files change
+node --check server.js && node --check public/sw.js
+```
+Also syntax-check the page's scripts (extract the `<script>` blocks of index.html into a .js file and
+`node --check` it). Look at the screenshots in `tests/shots/` yourself before saying something looks
+right. Say plainly what you could not test (real push on his iPhone, real swipes, live data).
+
+## Deploying
+- Work on a branch. When the change is tested, show him what changed (screenshots) and ask before
+  merging. **Only push to `main` when he says so** — a push to `main` deploys to his live app.
+- Put all files of a release in **one commit** (two commits seconds apart once made Northflank skip
+  a build). Commit message: plain English, what changed and why.
+- After the push, tell him: wait 2–3 minutes, then Settings → *App version & updates* → **Check for
+  updates & refresh**; both build lines must show the new label.
+- If the app shows "no healthy upstream": check Northflank builds/logs first (an Upstash password
+  change needs the env vars updated in Northflank).
+
+## Other things he uses
+- The **Organizer connector** (MCP tools `list_day`, `upcoming`, `add_task`, `bot_status`,
+  `dev_task_get/update/add`, …) is available in Claude sessions; use it to check live state read-only.
+  Never call `bot_pause` unless he asks.
+- Scheduled tasks (weekly and monthly Organizer reports, daily bot check) run from his account and
+  use the connector; they don't depend on this repo.
+- Antivirus: never try to get around Windows Defender. The PC helper for Screen remote was withdrawn
+  for that reason; use signed tools (Phone Link, Chrome Remote Desktop).
+
+## Open items (ask before starting)
+- Housekeeping done 2 Dec 2026 (build 2026-12-02-housekeeping): docs and tests in the repo, real
+  `.gitignore` and `.dockerignore`, README rewritten for Northflank + Upstash.
+- Open items from the review: no login for the app; "Push failed: 400" (remove subscriptions that
+  answer 400 as well as 404/410); icon font 1.1 MB and no compression; Telegram leftovers; technical
+  text in error messages; notification categories, quiet hours and a daily digest; natural-language
+  quick add in the + sheet.

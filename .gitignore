@@ -1,0 +1,8 @@
+node_modules
+.env
+tests/.run/
+tests/shots/
+tests/node_modules
+pushes.log
+# Created by npm install during tests; not committed, so the server keeps installing as before.
+package-lock.json
