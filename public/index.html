@@ -2873,7 +2873,8 @@ function linkifyNotes(s){
     '<a href="$1" target="_blank" rel="noopener" style="color:var(--accent)">$1</a>');
 }
 
-function escHtml(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+// Accepts numbers too: a live match's clock can arrive as 67, not '67' (crashed Today, 2 Dec 2026).
+function escHtml(s){return(s==null||s===false?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function getGroup(id){return S.groups.find(g=>g.id===id)||{name:'?',color:'#888'}}
 function parseD(s){return new Date(s+'T00:00:00')}
 function fmtD(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -10593,7 +10594,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-02-sign-in-fix';
+const APP_BUILD='2026-12-02-live-fix';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
