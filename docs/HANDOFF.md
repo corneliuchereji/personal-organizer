@@ -1,6 +1,6 @@
 # Personal Organizer — project handoff
 
-Updated 3 Dec 2026 · build **2026-12-03-weather-tasks-only**
+Updated 3 Dec 2026 · build **2026-12-03-fewer-copies**
 
 Everything needed to carry on in a fresh chat. To work on the code, attach `server.js`, `index.html`
 and `sw.js` with this file, or let Claude clone the public repo (read-only).
@@ -75,8 +75,8 @@ release in one commit, on a branch first, merged to `main` only when Corneliu sa
    Always state the order with each delivery.
 3. In the app: Settings → **Check for updates & refresh**. Both lines must match:
    ```
-   App build:    2026-12-03-weather-tasks-only (index.html, APP_BUILD)
-   Server build: 2026-12-03-weather-tasks-only (server.js, BUILD_VERSION)
+   App build:    2026-12-03-fewer-copies (index.html, APP_BUILD)
+   Server build: 2026-12-03-fewer-copies (server.js, BUILD_VERSION)
    SW cache:     organizer-shell-v21        (sw.js, CACHE)
    ```
    If they differ, one file didn't deploy (check Northflank builds). This is the first thing to check
@@ -298,3 +298,12 @@ usually a mid-match snapshot that did not match the real result. Cards, the comp
 details and the briefing messages show no score. The providers' `score` field is still stored (harmless);
 don't show it again without a live refresh. Key events (goals, red cards) in the match details stay: they
 are fetched fresh when the details open.
+
+### Fewer data copies (build 2026-12-03-fewer-copies)
+`readData()` returns a full deep copy (callers change it and pass it to `writeData`). Frequent read-only
+paths now use `peekData()`, the live object without a copy: the bot key check, `GET /api/bot/control`
+(every bot, every 5 minutes), `/api/bot/control/state`, `/api/data` (`publicView` copies what it
+changes), `/api/alerts` and `/api/bot`. `botPublic` builds the bot list once instead of three times.
+Rules for `peekData()`: never change what it returns, never pass it to `writeData`, don't hold it across
+an `await`. Anything that changes data keeps using `readData()`. Checked: the answers of these endpoints
+are byte-for-byte the same as before, and calling them leaves the stored data unchanged.

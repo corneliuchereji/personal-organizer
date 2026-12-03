@@ -532,6 +532,12 @@ function readData() {
   // mutation leak into unrelated reads.
   return JSON.parse(JSON.stringify(_cache));
 }
+// The live data itself, without a copy: for frequent READ-ONLY paths only (bot check-ins every
+// 5 minutes per bot, page loads). Never change what it returns, never pass it to writeData, and
+// don't keep it across an await (a save can replace it). Anything that changes data uses readData.
+function peekData() {
+  return _cache || readData();
+}
 
 // Bot reports arrive every 5 minutes from 11 bots. Saving the whole record
 // to Upstash after each one used 10 GB in two weeks (Nov 2026), so their
@@ -1257,7 +1263,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-03-weather-tasks-only';
+const BUILD_VERSION = '2026-12-03-fewer-copies';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
@@ -1530,7 +1536,7 @@ app.post('/api/quick-parse', (req, res) => {
   } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
-app.get('/api/data', (req, res) => res.json(publicView(readData())));
+app.get('/api/data', (req, res) => res.json(publicView(peekData())));   // publicView copies what it changes
 
 app.post('/api/data', (req, res) => {
   const current = readData();
@@ -5184,7 +5190,7 @@ const BOT_STALE_MS = 15*60*1000;              // no heartbeat for 15 min = not r
 // ("N new since you last opened it"). Set to true to bring the pushes back.
 const BOT_PUSH = true;    // 2026-11-02: notifications for everything again (the widget counter stays too)
 function botKeyOk(req){
-  const want = (readData().settings||{}).botKey || '';
+  const want = (peekData().settings||{}).botKey || '';
   const got = String(req.get('X-Bot-Key') || '');
   if(!want || got.length !== want.length) return false;
   return crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want));
@@ -5383,7 +5389,7 @@ function botPerf(x){
   return { day: ch(24*3600e3 - 5*60e3), week: ch(7*24*3600e3 - 5*60e3), month: ch(30*24*3600e3 - 5*60e3),
     overall: st.pnl != null ? { abs: st.pnl, pct: st.pnlPct } : null };
 }
-function botMain(d){ const l = botList(d); return l.find(x => x.id==='main') || l.find(x => x.role==='main') || l[0] || null; }
+function botMain(d, list){ const l = list || botList(d); return l.find(x => x.id==='main') || l.find(x => x.role==='main') || l[0] || null; }
 // ── Emergency stop (IB-29) ──
 // d.bot.control = { pause, sellAll, reason, updatedAt, by }. The bot reads it
 // every ~5 minutes (GET /api/bot/control with its key) and keeps the last state
@@ -5403,24 +5409,24 @@ function botControlSet(d, inp, by){
   return botControl(d);
 }
 // Has the bot acted on the latest change? A report after updatedAt whose status.paused matches.
-function botControlAck(d){
+function botControlAck(d, list){
   const c = botControl(d); if(!c.updatedAt) return { ack:true, at:null };
   const t = Date.parse(c.updatedAt);
-  const hit = botList(d).filter(x => x.lastSeen > t && x.status && !!x.status.paused === c.pause).sort((a,b) => a.lastSeen-b.lastSeen)[0];
+  const hit = (list || botList(d)).filter(x => x.lastSeen > t && x.status && !!x.status.paused === c.pause).sort((a,b) => a.lastSeen-b.lastSeen)[0];
   return hit ? { ack:true, at:new Date(hit.lastSeen).toISOString() } : { ack:false, at:null };
 }
 function botPublic(d){
   const b = d.bot || {};
   const on = !!(d.settings && d.settings.botKey);
   const sum = b.summary || {};
-  const bots = botList(d), m = botMain(d) || {};
+  const bots = botList(d), m = botMain(d, bots) || {};   // one list: each botList copies all bot data
   return { connected:on, bots,
     // The main bot's fields at the top level too, as before (launcher tile, older pages).
     status:m.status||null, trades:m.trades||[], equity:m.equity||[], lastSeen:m.lastSeen||0, running:!!m.running,
     events: (b.log||[]).slice(-30).reverse(), openedAt: b.openedAt||0,
     unseen: (b.log||[]).filter(e => e.at > (b.openedAt||0)).length,
     summary:{ on: sum.on !== false, time: sum.time || '08:00' },
-    control: botControl(d), controlAck: botControlAck(d) };
+    control: botControl(d), controlAck: botControlAck(d, bots) };
 }
 function botMoney(v){ return v==null ? '–' : v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'; }
 function botPct(v){ return v==null ? '' : (v>0?'+':'')+(v*100).toFixed(2)+'%'; }
@@ -5697,17 +5703,17 @@ app.post('/api/bot/report', async (req, res) => {
 });
 // What the widget shows. Same visibility as the calendar itself; the key is never included.
 app.get('/api/bot', async (req, res) => {
-  const pub = botPublic(readData());
+  const pub = botPublic(peekData());
   for(const x of pub.bots){ const e = await botxGet(x.id); x.simulations = e.simulations || []; x.items = e.items || []; if(e.itemsFund) x.itemsFund = e.itemsFund; }
   res.json(pub);
 });
 // Emergency stop. The bot (its key) reads it; the app reads and sets it.
 app.get('/api/bot/control', (req, res) => {
   if(!botKeyOk(req)) return res.status(401).json({ error:'Wrong or missing bot key.' });
-  const c = botControl(readData());
+  const c = botControl(peekData());
   res.json({ control:{ pause:c.pause, sellAll:c.sellAll, reason:c.reason, updatedAt:c.updatedAt } });
 });
-app.get('/api/bot/control/state', (req, res) => { const d = readData(); res.json({ control: botControl(d), ack: botControlAck(d) }); });
+app.get('/api/bot/control/state', (req, res) => { const d = peekData(); res.json({ control: botControl(d), ack: botControlAck(d) }); });
 app.post('/api/bot/control', (req, res) => {
   const b = req.body || {};
   if(typeof b.pause !== 'boolean') return res.status(400).json({ error:'pause must be true or false.' });
@@ -6101,7 +6107,7 @@ function recordAlert(d, item, title, body){
   d.alerts = d.alerts.filter(x => (x.at||0) > cut && !(x.cleared && x.cleared < Date.now() - 3*24*3600*1000));
   return a;
 }
-app.get('/api/alerts', (req, res) => { res.json(alertsList(readData())); });
+app.get('/api/alerts', (req, res) => { res.json(alertsList(peekData())); });
 // Clear: one reminder, every reminder of one event, or everything.
 app.post('/api/alerts/clear', (req, res) => {
   const b = req.body || {}; const d = readData(); const now = Date.now(); let n = 0;
