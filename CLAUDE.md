@@ -122,3 +122,6 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   Scores removed from match cards, lists, details and briefings at his request (HANDOFF).
 - Fewer data copies 3 Dec 2026 (build 2026-12-03-fewer-copies): frequent read-only paths use `peekData()`
   (no copy; never change it or save it). Everything that changes data keeps `readData()` (HANDOFF).
+- Repeat days 3 Dec 2026 (build 2026-12-03-repeat-days): a daily task can run only on chosen weekdays
+  (`task.days`, getDay numbers, 0 = Sunday; missing = every day) and any repeat can stop on a day
+  (`task.until`). `matchesDate` in page and server must agree (`tests/repeat-days.js`).

@@ -684,7 +684,8 @@ function matchesDate(ev, ds) {
   const base=new Date(ev.date+'T00:00:00');
   const tgt =new Date(ds+'T00:00:00');
   if(tgt<base) return false;
-  if(freq==='daily')   return true;
+  if(ev.until && ds>ev.until) return false;   // repeat period ends (Dec 2026)
+  if(freq==='daily')   return !Array.isArray(ev.days) || !ev.days.length || ev.days.includes(tgt.getDay());
   if(freq==='weekly')  return base.getDay()===tgt.getDay();
   if(freq==='monthly') return base.getDate()===tgt.getDate();
   if(freq==='yearly')  return base.getMonth()===tgt.getMonth()&&base.getDate()===tgt.getDate();
@@ -810,7 +811,7 @@ function formatEventLine(data, ev){
     // group, repeat and reminder badges.
     const bits = [];
     if (g) bits.push(g.name);
-    if (ev.freq && ev.freq !== 'none') bits.push('🔁 '+ev.freq);
+    if (ev.freq && ev.freq !== 'none') bits.push('🔁 '+ev.freq+(ev.freq==='daily'&&Array.isArray(ev.days)&&ev.days.length&&ev.days.length<7?' ('+ev.days.map(n=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][n]).join(' ')+')':'')+(ev.until?' until '+ev.until:''));
     if (ev.priority && ev.priority !== 'normal') bits.push('⚠️ '+ev.priority);
     const rl = remindersOf(ev);
     if (rl.length) bits.push('🔔 '+rl.sort((a,b)=>b-a).map(reminderLabel).join(', ')+' before');
@@ -1263,7 +1264,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-03-fewer-copies';
+const BUILD_VERSION = '2026-12-03-repeat-days';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would

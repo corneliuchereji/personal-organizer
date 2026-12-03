@@ -515,6 +515,10 @@ body::before{
 .rem-chip input{position:absolute;opacity:0;pointer-events:none}
 .rem-chip span{display:inline-block;padding:6px 12px;border-radius:var(--rp);font-size:12px;border:1px solid var(--border);background:rgba(var(--hi),.04);color:var(--txt2);transition:background .15s,border-color .15s,color .15s}
 .rem-chip input:checked + span{background:rgba(140,168,255,.18);border-color:rgba(140,168,255,.6);color:var(--txt)}
+.day-chips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.day-chips .rem-chip{min-width:0}
+.day-chips .rem-chip span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 2px}
+.day-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .rem-chip input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
 /* Scrollbars fade into the glass */
 ::-webkit-scrollbar-thumb{background:rgba(var(--hi),.14)}
@@ -2921,7 +2925,8 @@ function matchesDate(ev,ds){
   if(freq==='none')return ev.date===ds;
   const base=parseD(ev.date),tgt=parseD(ds);
   if(tgt<base)return false;
-  if(freq==='daily')return true;
+  if(ev.until&&ds>ev.until)return false;          // repeat period ends (Dec 2026)
+  if(freq==='daily')return !Array.isArray(ev.days)||!ev.days.length||ev.days.includes(tgt.getDay());
   if(freq==='weekly')return base.getDay()===tgt.getDay();
   if(freq==='monthly')return base.getDate()===tgt.getDate();
   if(freq==='yearly')return base.getMonth()===tgt.getMonth()&&base.getDate()===tgt.getDate();
@@ -3393,7 +3398,7 @@ function renderCard(ev){
   let meta='<span class="grp-name" style="--gc:'+col+';color:'+col+';font-size:9px">'+gName+'</span>';
   meta+='<span style="color:var(--txt3)">'+(ev.time?fmtTime(ev.time):'All day')+'</span>';
   meta+=evWxChip(ev);
-  if(ev.freq&&ev.freq!=='none')meta+='<span style="color:var(--txt3)"><i class="ti ti-repeat" style="font-size:9px"></i>'+ev.freq+'</span>';
+  if(ev.freq&&ev.freq!=='none')meta+='<span style="color:var(--txt3)"><i class="ti ti-repeat" style="font-size:9px"></i>'+escHtml(repeatLabel(ev))+'</span>';
   meta+='<span class="plabel '+pri+'">'+(pri==='very'?'URGENT':pri)+'</span>';
   if(!ev.done && isPastEvent(ev) && !noOverdue(ev)) meta+='<span class="od-pill"><i class="ti ti-alert-circle"></i>Overdue \u00b7 '+overdueFor(ev)+'</span>';
   meta+=remindersBadge(ev);
@@ -3675,6 +3680,50 @@ function spOpts(sel){
 }
 
 function gOpts(sel){return S.groups.map(g=>'<option value="'+g.id+'"'+(g.id===sel?' selected':'')+'>'+escHtml(g.name)+'</option>').join('')}
+// Repeat options (Dec 2026): a daily task can run only on chosen weekdays, and any repeat
+// can stop on a chosen day. Stored as task.days (getDay numbers, 0 = Sunday) and task.until.
+const DAY_CHIPS=[[1,'Mon'],[2,'Tue'],[3,'Wed'],[4,'Thu'],[5,'Fri'],[6,'Sat'],[0,'Sun']];
+function repeatOptsHtml(ev){
+  const days=(ev&&Array.isArray(ev.days)&&ev.days.length)?ev.days:[0,1,2,3,4,5,6];
+  const freq=(ev&&ev.freq)||'none';
+  return '<div id="frepeat" style="display:'+(freq==='none'?'none':'block')+'">'+
+    '<div class="field" id="fdaysWrap" style="display:'+(freq==='daily'?'block':'none')+'"><label>On these days</label>'+
+      '<div class="rem-chips day-chips" id="fdays">'+DAY_CHIPS.map(([n,l])=>'<label class="rem-chip"><input type="checkbox" value="'+n+'"'+(days.includes(n)?' checked':'')+'><span>'+l+'</span></label>').join('')+'</div>'+
+      '<div class="day-quick"><button type="button" class="btn sm" onclick="setRepeatDays([1,2,3,4,5])">Weekdays</button>'+
+        '<button type="button" class="btn sm" onclick="setRepeatDays([6,0])">Weekend</button>'+
+        '<button type="button" class="btn sm" onclick="setRepeatDays([0,1,2,3,4,5,6])">Every day</button></div></div>'+
+    '<div class="field"><label>Until <span style="font-weight:400;color:var(--txt3)">\u2014 optional, last day it repeats</span></label>'+
+      '<div class="qa-row"><input type="date" id="funtil" value="'+escHtml((ev&&ev.until)||'')+'">'+
+      '<button type="button" class="btn sm" onclick="document.getElementById(\'funtil\').value=\'\'">No end</button></div></div>'+
+  '</div>';
+}
+function toggleRepeatOpts(){
+  const f=(document.getElementById('fr')||{}).value||'none';
+  const w=document.getElementById('frepeat'); if(w) w.style.display=f==='none'?'none':'block';
+  const d=document.getElementById('fdaysWrap'); if(d) d.style.display=f==='daily'?'block':'none';
+}
+function setRepeatDays(list){ document.querySelectorAll('#fdays input').forEach(i=>{ i.checked=list.includes(+i.value); }); }
+function readRepeatOpts(freq, date){
+  let days=null, until='';
+  if(freq==='daily'){
+    days=[...document.querySelectorAll('#fdays input:checked')].map(i=>+i.value);
+    if(days.length===7) days=null;                 // every day: store nothing, like before
+  }
+  if(freq!=='none') until=((document.getElementById('funtil')||{}).value)||'';
+  if(until && date && until<date) return {error:'The \u201cuntil\u201d day is before the start date.'};
+  if(days && !days.length) return {error:'Pick at least one day for it to repeat on.'};
+  return {days, until};
+}
+function repeatLabel(ev){
+  if(!ev.freq||ev.freq==='none') return '';
+  let s=ev.freq;
+  if(ev.freq==='daily'&&Array.isArray(ev.days)&&ev.days.length&&ev.days.length<7){
+    const k=[...ev.days].sort().join(',');
+    s=k==='1,2,3,4,5'?'weekdays':k==='0,6'?'weekends':DAY_CHIPS.filter(([n])=>ev.days.includes(n)).map(([,l])=>l).join(' ');
+  }
+  if(ev.until) s+=' until '+fmtShort(parseD(ev.until));
+  return s;
+}
 function fOpts(sel){return FREQS.map(f=>'<option value="'+f+'"'+(f===(sel||'none')?' selected':'')+'>'+(f==='none'?'No repeat':f[0].toUpperCase()+f.slice(1))+'</option>').join('')}
 let _tc=PAL[0];
 function selColor(c){_tc=c;document.querySelectorAll('.cdot').forEach(d=>d.classList.toggle('sel',d.dataset.c===c))}
@@ -3693,6 +3742,7 @@ function toggleEvType(){
   const t=document.getElementById('fevtype').value;
   document.getElementById('task-extra').style.display=t==='task'?'block':'none';
   document.getElementById('sport-extra').style.display=t==='sport'?'block':'none';
+  toggleRepeatOpts();
 }
 
 function evForm(ev){
@@ -3752,7 +3802,8 @@ function evForm(ev){
     '<div class="field"><label>Notes</label><textarea id="fno" placeholder="Details, location, reminders…">'+(ev?escHtml(ev.notes||''):'')+'</textarea></div>'+
     '<div id="task-extra" style="display:'+(type==='task'?'block':'none')+'">'+
       '<div class="field"><label>Group</label><select id="fg">'+gOpts(ev&&!isSport?ev.group:S.groups[0].id)+'</select></div>'+
-      '<div class="field"><label>Repeat</label><select id="fr">'+fOpts(ev&&!isSport?ev.freq:'none')+'</select></div>'+
+      '<div class="field"><label>Repeat</label><select id="fr" onchange="toggleRepeatOpts()">'+fOpts(ev&&!isSport?ev.freq:'none')+'</select></div>'+
+      repeatOptsHtml(ev&&!isSport?ev:null)+
       '<div class="field"><label>Priority</label><select id="fp">'+pOpts(ev&&!isSport?ev.priority:'normal')+'</select></div>'+
     '</div>'+
     '<div id="sport-extra" style="display:'+(type==='sport'?'block':'none')+'">'+
@@ -3847,9 +3898,16 @@ function doSaveEvent(){
     if(!S.sportEvents)S.sportEvents=[];
     S.sportEvents.push({...keep,id:newId,name,date,time,notes,location,travelFrom,travelMode,travelMins,sport,color:_tc,reminders,reminder});
   } else {
-    S.tasks.push({...keep,id:newId,name,date,time,notes,location,travelFrom,travelMode,travelMins,
+    const freq=document.getElementById('fr').value;
+    const rep=readRepeatOpts(freq,date);
+    if(rep.error){ if(prev) S.tasks.push(prev); alert(rep.error); return; }
+    const next={...keep};
+    delete next.days; delete next.until;
+    if(rep.days) next.days=rep.days;
+    if(rep.until) next.until=rep.until;
+    S.tasks.push({...next,id:newId,name,date,time,notes,location,travelFrom,travelMode,travelMins,
       group:document.getElementById('fg').value,
-      freq:document.getElementById('fr').value,
+      freq,
       priority:document.getElementById('fp').value,
       reminders,reminder,done:keep.done||false});
   }
@@ -10668,7 +10726,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-03-fewer-copies';
+const APP_BUILD='2026-12-03-repeat-days';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
