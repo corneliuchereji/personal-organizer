@@ -125,3 +125,6 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
 - Repeat days 3 Dec 2026 (build 2026-12-03-repeat-days): a daily task can run only on chosen weekdays
   (`task.days`, getDay numbers, 0 = Sunday; missing = every day) and any repeat can stop on a day
   (`task.until`). `matchesDate` in page and server must agree (`tests/repeat-days.js`).
+- Tidy task notes 7 Dec 2026 (build 2026-12-07-tidy-notes): on cards a note stays at 2 lines (unclamps on
+  hover only with a mouse); a long note gets a Details button (`showTaskNotes`, `notesViewHtml`) that groups
+  "Day dd.mm – item (hh:mm)" lines by day, time first (`tests/task-notes.js`).

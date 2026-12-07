@@ -454,7 +454,18 @@ body::before{
 .ec-meta{font-size:12px;gap:8px;margin-top:4px}
 .ec-notes{font-size:12px}
 .ec-notes a{word-break:break-all}
-.ecard:hover .ec-notes,.ec-notes:focus-within{-webkit-line-clamp:unset}
+.ec-notes{white-space:pre-line}
+@media (hover:hover) and (pointer:fine){ .ecard:hover .ec-notes,.ec-notes:focus-within{-webkit-line-clamp:unset} }
+/* Task note details (Dec 2026): long notes open in a tidy view, grouped by day. */
+.nv{display:flex;flex-direction:column;gap:14px}
+.nv-sec{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--txt3);padding-top:4px;border-top:1px solid var(--border)}
+.nv-sec:first-child{border-top:0;padding-top:0}
+.nv-day{display:flex;flex-direction:column;gap:2px}
+.nv-dh{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:4px}
+.nv-row{display:flex;gap:12px;align-items:baseline;padding:7px 10px;border-radius:var(--r);background:rgba(var(--hi),.04);font-size:14px;line-height:1.4;color:var(--txt)}
+.nv-tm{flex:none;min-width:44px;font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;color:var(--txt2)}
+.nv-p{font-size:14px;line-height:1.55;color:var(--txt2);white-space:pre-line}
+.nv-p a{word-break:break-all}
 .ec-actions{gap:6px;margin-top:11px}
 .ea{border-radius:var(--rp);padding:5px 11px;font-size:12px;border:1px solid var(--border);background:rgba(var(--hi),.03);color:var(--txt2)}
 @media (hover:hover) and (pointer:fine){ .ea:hover{background:var(--bg3);color:var(--txt)} }
@@ -2903,6 +2914,36 @@ function friendlyErr(e){
 // ─── HELPERS ─────────────────────────────────────────────
 // Notes may contain a link (the reading plan puts the T4T passage URL
 // there); turn it into something tappable rather than raw text.
+// Long notes (like the weekly report: "Luni 07.12 – Plata chirie (06:00) Luni 07.12 – …") read as
+// one block. This splits them per item, groups them by day and puts the time first.
+const NV_DAY='(?:Luni|Mar[țţt]i|Miercuri|Joi|Vineri|S[âa]mb[ăa]t[ăa]|Duminic[ăa]|Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\\.?\\s+\\d{1,2}\\.\\d{1,2}(?:\\.\\d{2,4})?';
+function notesViewHtml(txt){
+  let t=String(txt||'').replace(/\r/g,'');
+  t=t.replace(new RegExp('\\s+(?=(?:'+NV_DAY+')\\s*[–—-])','g'),'\n')
+     .replace(/\s+(?=\b[A-ZĂÂÎȘȚ]{3,}[A-ZĂÂÎȘȚ ]*:\s)/g,'\n');
+  const itemRe=new RegExp('^('+NV_DAY+')\\s*[–—-]\\s*(.+?)(?:\\s*\\((\\d{1,2}[:.]\\d{2})\\))?$');
+  let out='', day=null, para=[];
+  const closeDay=()=>{ if(day!==null){ out+='</div>'; day=null; } };
+  const flushPara=()=>{ if(para.length){ closeDay(); out+='<div class="nv-p">'+linkifyNotes(para.join('\n'))+'</div>'; para=[]; } };
+  for(let line of t.split('\n')){
+    line=line.trim(); if(!line) continue;
+    const sec=line.match(/^([A-ZĂÂÎȘȚ]{3,}[A-ZĂÂÎȘȚ ]*):\s*(.*)$/);
+    if(sec){ flushPara(); closeDay(); out+='<div class="nv-sec">'+escHtml(sec[1].toLowerCase().replace(/^./,c=>c.toUpperCase()))+'</div>'; line=sec[2].trim(); if(!line) continue; }
+    const m=line.match(itemRe);
+    if(m){
+      flushPara();
+      if(day!==m[1]){ closeDay(); day=m[1]; out+='<div class="nv-day"><div class="nv-dh">'+escHtml(m[1])+'</div>'; }
+      out+='<div class="nv-row"><span class="nv-tm">'+escHtml(m[3]?m[3].replace('.',':'):'')+'</span><span>'+linkifyNotes(m[2])+'</span></div>';
+    } else { closeDay(); para.push(line); }
+  }
+  flushPara(); closeDay();
+  return '<div class="nv">'+out+'</div>';
+}
+function showTaskNotes(id){
+  const t=(S.tasks||[]).find(x=>x.id===id); if(!t) return;
+  showModal(t.name, notesViewHtml(t.notes),
+    '<button class="btn" onclick="editTask(\''+id+'\')"><i class="ti ti-edit"></i> Edit</button><span class="msp"></span><button class="btn acc" onclick="closeModal()">Close</button>');
+}
 function linkifyNotes(s){
   return escHtml(s).replace(/(https?:\/\/[^\s<]+)/g,
     '<a href="$1" target="_blank" rel="noopener" style="color:var(--accent)">$1</a>');
@@ -3409,6 +3450,7 @@ function renderCard(ev){
   if(ev.shoppingTrip) acts+='<button class="ea" onclick="openShopping('+(ev.shopListId?'\''+escHtml(ev.shopListId)+'\'':'')+')"><i class="ti ti-shopping-cart"></i>List</button>';
   if(ev.ticketUrl) acts+='<a class="ea" href="'+escHtml(ev.ticketUrl)+'" target="_blank" rel="noopener" style="text-decoration:none"><i class="ti ti-ticket"></i>Tickets</a>';
   if(ev.location) acts+='<button class="ea" onclick="openRouteMapFor(\''+ev.id+'\')"><i class="ti ti-map-2"></i>Map</button>';
+  if(ev.notes && (ev.notes.length>90 || ev.notes.includes('\n'))) acts+='<button class="ea" onclick="showTaskNotes(\''+ev.id+'\')"><i class="ti ti-list-details"></i>Details</button>';
   acts+='<button class="ea" onclick="editTask(\''+ev.id+'\')"><i class="ti ti-edit"></i>Edit</button>';
   acts+='<button class="ea red" onclick="delTask(\''+ev.id+'\')"><i class="ti ti-trash"></i>Delete</button>';
   return '<div class="ecard task'+(ev.concertId?' concert':'')+(ev.shoppingTrip?' shoptrip':'')+(ev.done?' done':'')+(isPastEvent(ev)?((ev.done||noOverdue(ev))?' past':' overdue'):'')+'" data-ev="'+escHtml(ev.id)+'"'+(ev.shoppingTrip?' onclick="if(!event.target.closest(\'button,a\'))openShopping('+(ev.shopListId?'\''+escHtml(ev.shopListId)+'\'':'')+')" style="cursor:pointer"':'')+'>'+
@@ -10726,7 +10768,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-03-repeat-days';
+const APP_BUILD='2026-12-07-tidy-notes';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
