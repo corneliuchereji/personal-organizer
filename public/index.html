@@ -9268,7 +9268,8 @@ document.addEventListener('visibilitychange', ()=>{ if(document.hidden && _tb &&
 // pop; bubbles left hanging fall too. Every few shots without a pop, a new row comes down.
 // A bubble reaching the dashed line ends the game. No sound.
 const BB_COLS=10, BB_DEAD=13;                    // a bubble landing in row 13 (the dashed line) ends it
-const BB_COL=['#e07a7a','#e5b85c','#7fb07a','#6f9fd8','#b08ad6','#5fc1c0'];
+// Strong, well-separated colours (Dec 2026: the soft green, blue and teal were hard to tell apart).
+const BB_COL=['#e5484d','#f4c430','#30a84a','#2f7de1','#9b5de5','#f2842a'];   // red, yellow, green, blue, purple, orange
 const BB_LEVELS={ easy:{ label:'Easy', colors:4, rows:5, shots:7 }, medium:{ label:'Medium', colors:5, rows:6, shots:6 }, hard:{ label:'Hard', colors:6, rows:7, shots:5 } };
 const BB_RM=()=>window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 let _bb=null;
@@ -11024,7 +11025,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-12-bubbles';
+const APP_BUILD='2026-12-12-bubble-colours';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
