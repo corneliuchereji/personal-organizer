@@ -47,6 +47,15 @@ for t in ('GSUB', 'GPOS', 'GDEF'):
     if t in font: del font[t]
 opts = subset.Options(); opts.flavor = 'woff2'; opts.layout_features = []; opts.drop_tables += ['GSUB', 'GPOS', 'GDEF']; opts.name_IDs = ['*']; opts.notdef_outline = True
 sub = subset.Subsetter(opts); sub.populate(unicodes=[int(codes[n], 16) for n in keep]); sub.subset(font)
+# Tabler's font says every icon's left side bearing is 0, but the drawing starts further right
+# (e.g. chevron-left starts at 339 of 1000). Browsers trust the bearing and slide every icon to the
+# left edge of its box, so icons looked off-centre (Dec 2026). Make each bearing match its drawing.
+glyf, hmtx = font['glyf'], font['hmtx']
+for gn in font.getGlyphOrder():
+    g = glyf[gn]
+    if g.numberOfContours == 0: continue
+    g.recalcBounds(glyf)
+    hmtx[gn] = (hmtx[gn][0], g.xMin)
 os.makedirs(OUT, exist_ok=True)
 subset.save_font(font, os.path.join(OUT, 'tabler-icons-subset.woff2'), opts)
 

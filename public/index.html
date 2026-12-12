@@ -1389,7 +1389,7 @@ select option:checked{background:#2E3A78;color:#fff}
 .bt-newtag{flex:none !important;font-size:10.5px;font-weight:700;color:#1a1a2e;background:#F7931A;border-radius:99px;padding:2px 7px;align-self:center}
 
 /* Games */
-.gm-home{display:grid;grid-template-columns:1fr;gap:12px;padding-top:6px;max-width:640px;width:100%;margin:0 auto}
+.gm-home{display:grid;grid-template-columns:1fr;gap:12px;padding-top:6px;max-width:640px;width:100%;margin:0 auto;overflow-y:auto;min-height:0;align-content:start;padding-bottom:12px}
 @media (min-width:640px){ .gm-home{grid-template-columns:1fr 1fr} }
 .gm-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:18px;border-radius:20px;border:1px solid var(--border);background:linear-gradient(150deg,rgba(167,139,250,.16),rgba(var(--hi),.03));color:var(--txt);font:inherit;cursor:pointer;transition:transform 140ms var(--ease-out)}
 .gm-tile.sd{background:linear-gradient(150deg,rgba(56,189,248,.15),rgba(var(--hi),.03))}
@@ -1517,6 +1517,14 @@ select option:checked{background:#2E3A78;color:#fff}
 .gm-note{font-size:13px;color:#fde68a;background:rgba(253,230,138,.08);border:1px solid rgba(253,230,138,.3);border-radius:12px;padding:9px 11px;line-height:1.45}
 .tb-b.pause{width:46px;height:46px;font-size:20px;background:rgba(var(--hi),.05)}
 .gm-newbest{color:#fde68a}
+.gm-steps.three{grid-template-columns:repeat(3,1fr)}
+.gm-steps.three button{font-size:16px}
+.gm-tile.bb{background:linear-gradient(150deg,rgba(229,184,92,.16),rgba(var(--hi),.03))}
+.gm-tile.bb .gm-ic{background:rgba(229,184,92,.2);color:#f5deb0}
+.bb-stats{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:520px;width:100%;margin:0 auto 8px}
+.bb-stats .tb-box b{font-size:16px}
+.bb-play{flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-start}
+.gm-wrap .bb-play canvas{touch-action:none}
 @media (max-width:360px){ .tb-cross{grid-template-columns:repeat(3,62px);grid-template-rows:repeat(2,56px)} .tb-b,.tb-cross .tb-b{width:62px;height:62px;font-size:27px} .tb-b.big{width:68px;height:68px} .tb-side{width:80px} }
 /* Sudoku */
 .sk-meta{margin-left:auto;font-size:13px;color:var(--txt2);font-variant-numeric:tabular-nums}
@@ -2253,6 +2261,7 @@ html[data-look="b"] .nt-prev{color:#1d377b!important}
 html[data-look="b"] select option{color:#203678!important}
 html[data-look="b"] .th-row.given > i:first-child{color:#290593!important}
 html[data-look="b"] .sk-c{color:#2d526b!important}
+html[data-look="b"] .gm-tile.bb .gm-ic{color:#7a5310!important}
 html[data-look="b"] .gm-tile.hg .gm-ic,
 html[data-look="b"] .hg-cat{color:#2f6939!important}
 html[data-look="b"] .sk-c.ok span,
@@ -8965,7 +8974,7 @@ async function bwSave(){
 }
 function bwAlert(t){ const m=document.getElementById('bwMsg'); if(m) m.innerHTML='<span style="color:#fca5a5">'+escHtml(t)+'</span>'; }
 // ─── GAMES ───────────────────────────────────────────────
-// Blocks (Tetris-style), Sudoku and Hangman, full screen. No sound. Closing a game
+// Blocks (Tetris-style), Sudoku, Hangman and Bubbles, full screen. No sound. Closing a game
 // throws it away (nothing is saved but your records, which the server keeps
 // so they're the same on every device).
 let _gm={ rec:null, view:'home' };
@@ -8997,11 +9006,11 @@ function openGames(){
 let _gmLastTouch=0;
 document.addEventListener('touchend', e=>{ if(!document.getElementById('gmWrap')) return; const now=Date.now(); if(now-_gmLastTouch<350 && !e.target.closest('input,select,textarea')) e.preventDefault(); _gmLastTouch=now; }, { passive:false });
 document.addEventListener('dblclick', e=>{ if(document.getElementById('gmWrap')) e.preventDefault(); });
-function gmClose(){ tbStop(); sdSave(); sdStop(); hgStop(); const o=document.getElementById('gmWrap'); if(o) o.remove(); unlockPageScroll(); _gm.view='home'; }
+function gmClose(){ tbStop(); bbStop(); sdSave(); sdStop(); hgStop(); const o=document.getElementById('gmWrap'); if(o) o.remove(); unlockPageScroll(); _gm.view='home'; }
 function gmTop(title, right, back){
   return '<div class="nt-top"><button class="pad-x" onclick="'+(back?'gmBack()':'gmClose()')+'" aria-label="'+(back?'Back to games':'Close')+'"><i class="ti '+(back?'ti-arrow-left':'ti-x')+'"></i></button><b>'+title+'</b>'+(right||'')+'</div>';
 }
-function gmBack(){ tbStop(); sdSave(); sdStop(); hgStop(); gmHome(); }
+function gmBack(){ tbStop(); bbStop(); sdSave(); sdStop(); hgStop(); gmHome(); }
 function gmHome(){
   const o=document.getElementById('gmWrap'); if(!o) return;
   _gm.view='home';
@@ -9015,6 +9024,8 @@ function gmHome(){
         '<span class="gm-rec">Best times · '+sdRec+'</span></button>'+
       '<button class="gm-tile hg" onclick="hgSetup()"><span class="gm-ic"><i class="ti ti-abc"></i></span><b>Hangman</b><small>Guess the word · English or Romanian</small>'+
         '<span class="gm-rec">Wins <b>'+((r.hangman||{}).wins||0)+'</b>'+(hgSaved()?' · <b>a game to continue</b>':'')+'</span></button>'+
+      '<button class="gm-tile bb" onclick="bbSetup()"><span class="gm-ic"><i class="ti ti-circles"></i></span><b>Bubbles</b><small>Aim, shoot and pop three of a colour</small>'+
+        '<span class="gm-rec">Best · '+Object.entries(BB_LEVELS).map(([k,v])=>v.label+' <b>'+(((r.bubbles||{})[k]||{}).best||0).toLocaleString('en-GB')+'</b>').join(' · ')+'</span></button>'+
     '</div>';
 }
 
@@ -9109,7 +9120,7 @@ function tbLayout(){
 }
 // Turning the phone / resizing the window: the board is sized again (the game carries on).
 let _gmRz=null;
-window.addEventListener('resize', ()=>{ clearTimeout(_gmRz); _gmRz=setTimeout(()=>{ if(!document.getElementById('gmWrap')) return; if(_gm.view==='tb' && _tb) tbLayout(); if(_gm.view==='sd' && _sd) sdLayout(); }, 200); });
+window.addEventListener('resize', ()=>{ clearTimeout(_gmRz); _gmRz=setTimeout(()=>{ if(!document.getElementById('gmWrap')) return; if(_gm.view==='tb' && _tb) tbLayout(); if(_gm.view==='bb' && _bb) bbLayout(); if(_gm.view==='sd' && _sd) sdLayout(); }, 200); });
 function tbFits(cells, x, y){
   for(const [cx,cy] of cells){ const gx=x+cx, gy=y+cy; if(gx<0||gx>=TB_W||gy>=TB_H) return false; if(gy>=0 && _tb.grid[gy][gx]) return false; }
   return true;
@@ -9251,6 +9262,251 @@ document.addEventListener('keydown', e=>{
 });
 // Leaving the app pauses the game.
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden && _tb && !_tb.over) tbPause(true); });
+
+// ════════ BUBBLES ════════
+// Aim with your finger and let go to shoot. Three or more bubbles of one colour that touch
+// pop; bubbles left hanging fall too. Every few shots without a pop, a new row comes down.
+// A bubble reaching the dashed line ends the game. No sound.
+const BB_COLS=10, BB_DEAD=13;                    // a bubble landing in row 13 (the dashed line) ends it
+const BB_COL=['#e07a7a','#e5b85c','#7fb07a','#6f9fd8','#b08ad6','#5fc1c0'];
+const BB_LEVELS={ easy:{ label:'Easy', colors:4, rows:5, shots:7 }, medium:{ label:'Medium', colors:5, rows:6, shots:6 }, hard:{ label:'Hard', colors:6, rows:7, shots:5 } };
+const BB_RM=()=>window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+let _bb=null;
+function bbSetup(){
+  const o=document.getElementById('gmWrap'); if(!o) return;
+  bbStop(); _gm.view='bbsetup';
+  const p=gmPrefs(), lv=BB_LEVELS[p.bbLevel]?p.bbLevel:'easy', r=(_gm.rec||{}).bubbles||{};
+  o.innerHTML=gmTop('Bubbles','',true)+
+    '<div class="gm-setup">'+
+      '<div class="gm-q">Level <small>(more colours and fewer free shots as it gets harder)</small></div>'+
+      '<div class="gm-steps three">'+Object.entries(BB_LEVELS).map(([k,v])=>'<button class="'+(k===lv?'on':'')+'" onclick="bbPick(\''+k+'\')">'+v.label+'</button>').join('')+'</div>'+
+      '<button class="btn acc gm-go" onclick="bbStart()"><i class="ti ti-player-play"></i> Start</button>'+
+      '<div class="gm-recs">'+Object.entries(BB_LEVELS).map(([k,v])=>'<span>'+v.label+' <b>'+((r[k]||{}).best||0).toLocaleString('en-GB')+'</b></span>').join('')+'</div>'+
+      '<div class="gm-help">Touch the board and slide to aim; the dotted line shows where the bubble goes, bouncing off the sides. Let go to shoot. Tap the small bubble to swap it with the one you hold.<br>'+
+        'Three or more of one colour touching pop (10 points each); bubbles left hanging fall (20 each). After a few shots without a pop, a new row comes down. Clear the board for 1,000 extra points. On a keyboard: ← → aim, space shoots, S swaps, P pauses.</div>'+
+    '</div>';
+}
+function bbPick(k){ const p=gmPrefs(); p.bbLevel=k; gmSavePrefs(p); bbSetup(); }
+function bbShifted(r){ return ((r+_bb.shift)&1)===1; }
+function bbWidth(r){ return bbShifted(r)?BB_COLS-1:BB_COLS; }
+function bbXY(r,c){ const R=_bb.R; return [R+c*2*R+(bbShifted(r)?R:0), R+r*_bb.rowH]; }
+function bbRow(r,fill){ const lv=BB_LEVELS[_bb.level]; return Array.from({length:bbWidth(r)},()=>fill?Math.floor(Math.random()*lv.colors):null); }
+function bbNeighbours(r,c){
+  const out=[[r,c-1],[r,c+1]], d=bbShifted(r)?0:-1;
+  for(const rr of [r-1,r+1]) out.push([rr,c+d],[rr,c+d+1]);
+  return out.filter(([rr,cc])=>rr>=0 && rr<_bb.g.length && cc>=0 && cc<bbWidth(rr));
+}
+function bbFill(rows){
+  _bb.shift=0; _bb.g=[];
+  for(let r=0;r<=BB_DEAD;r++) _bb.g.push(bbRow(r, r<rows));
+}
+function bbStart(){
+  const p=gmPrefs(), level=BB_LEVELS[p.bbLevel]?p.bbLevel:'easy';
+  _bb={ level, score:0, round:1, misses:0, over:false, paused:false, anims:[], shot:null, aim:Math.PI/2, aiming:false, raf:0, last:0 };
+  bbFill(BB_LEVELS[level].rows);
+  _bb.cur=bbPickColour(); _bb.next=bbPickColour();
+  _gm.view='bb';
+  bbLayout();
+  _bb.last=performance.now(); _bb.raf=requestAnimationFrame(bbLoop);
+}
+// New bubbles only come in colours still on the board, so every shot can be useful.
+function bbPickColour(){
+  const on=new Set(); for(const row of _bb.g) for(const v of row) if(v!=null) on.add(v);
+  const a=on.size?[...on]:Array.from({length:BB_LEVELS[_bb.level].colors},(_,i)=>i);
+  return a[Math.floor(Math.random()*a.length)];
+}
+function bbLayout(){
+  const o=document.getElementById('gmWrap'); if(!o||!_bb) return;
+  const best=(((_gm.rec||{}).bubbles||{})[_bb.level]||{}).best||0;
+  o.innerHTML=gmTop('Bubbles','<button class="pad-ic" id="bbPauseBtn" onclick="bbPause()" aria-label="Pause"><i class="ti ti-player-pause"></i></button>',true)+
+    '<div class="bb-stats">'+
+      '<div class="tb-box"><small>Score</small><b id="bbScore">'+_bb.score.toLocaleString('en-GB')+'</b></div>'+
+      '<div class="tb-box"><small>Best · '+BB_LEVELS[_bb.level].label+'</small><b id="bbBest">'+best.toLocaleString('en-GB')+'</b></div>'+
+      '<div class="tb-box"><small>New row in</small><b id="bbRowIn"></b></div>'+
+    '</div>'+
+    '<div class="bb-play"><div class="tb-board"><canvas id="bbCv" aria-label="Bubble board: slide to aim, let go to shoot"></canvas><div class="tb-over" id="bbOver" hidden></div></div></div>';
+  const play=o.querySelector('.bb-play');
+  // Board: 10 bubbles wide; 13 rows plus the shooter below.
+  const units=BB_DEAD*Math.sqrt(3)+5.2;          // height in bubble radii
+  const R=Math.max(10, Math.floor(Math.min((play.clientWidth-4)/(2*BB_COLS), (play.clientHeight-4)/units)*10)/10);
+  _bb.R=R; _bb.rowH=R*Math.sqrt(3); _bb.W=2*R*BB_COLS; _bb.H=Math.round(units*R);
+  _bb.sx=_bb.W/2; _bb.sy=_bb.H-2.1*R;            // where the bubble is fired from
+  _bb.nx=_bb.sx-3.6*R; _bb.ny=_bb.sy+0.6*R;      // the next bubble, waiting
+  const cv=document.getElementById('bbCv'), dpr=Math.min(2, window.devicePixelRatio||1);
+  cv.width=_bb.W*dpr; cv.height=_bb.H*dpr; cv.style.width=_bb.W+'px'; cv.style.height=_bb.H+'px'; _bb.dpr=dpr;
+  const pt=e=>{ const b=cv.getBoundingClientRect(); return [(e.clientX-b.left)*_bb.W/b.width, (e.clientY-b.top)*_bb.H/b.height]; };
+  const setAim=(x,y)=>{ const a=Math.atan2(_bb.sy-y, x-_bb.sx); _bb.aim=Math.min(Math.PI-0.12, Math.max(0.12, a<-Math.PI/2?Math.PI-0.12:a<0?0.12:a)); };
+  cv.addEventListener('pointerdown', e=>{ e.preventDefault(); if(!_bb||_bb.over||_bb.paused) return;
+    const [x,y]=pt(e);
+    if(Math.hypot(x-_bb.nx,y-_bb.ny)<1.6*_bb.R){ bbSwap(); return; }
+    _bb.aiming=true; try{ cv.setPointerCapture(e.pointerId); }catch(_){} setAim(x,y); });
+  cv.addEventListener('pointermove', e=>{ if(_bb&&_bb.aiming){ const [x,y]=pt(e); setAim(x,y); } });
+  cv.addEventListener('pointerup', e=>{ if(!_bb||!_bb.aiming) return; _bb.aiming=false; const [x,y]=pt(e); if(y<_bb.sy-0.5*_bb.R){ setAim(x,y); bbShoot(); } });
+  cv.addEventListener('pointercancel', ()=>{ if(_bb) _bb.aiming=false; });
+  cv.addEventListener('contextmenu', e=>e.preventDefault());
+  bbStats(); bbDraw();
+}
+function bbStats(){
+  const s=document.getElementById('bbScore'); if(s) s.textContent=_bb.score.toLocaleString('en-GB');
+  const n=document.getElementById('bbRowIn'), left=BB_LEVELS[_bb.level].shots-_bb.misses;
+  if(n) n.textContent=left+(left===1?' shot':' shots');
+}
+function bbSwap(){ if(!_bb||_bb.shot||_bb.over||_bb.paused) return; [_bb.cur,_bb.next]=[_bb.next,_bb.cur]; bbDraw(); }
+function bbShoot(){
+  if(!_bb||_bb.shot||_bb.over||_bb.paused) return;
+  const sp=_bb.R*0.095;                          // radii per ms: about a third of a second to the top
+  _bb.shot={ x:_bb.sx, y:_bb.sy, vx:Math.cos(_bb.aim)*sp, vy:-Math.sin(_bb.aim)*sp, c:_bb.cur };
+  _bb.cur=_bb.next; _bb.next=bbPickColour();
+}
+// Does a bubble at (x,y) touch the ceiling or another bubble?
+function bbHit(x,y,near){
+  const R=_bb.R; if(y<=R) return true;
+  const lim=(near||1.7)*R, r0=Math.round((y-R)/_bb.rowH);
+  for(let r=Math.max(0,r0-1); r<=Math.min(_bb.g.length-1,r0+1); r++)
+    for(let c=0;c<_bb.g[r].length;c++){ if(_bb.g[r][c]==null) continue; const [bx,by]=bbXY(r,c); if(Math.hypot(bx-x,by-y)<lim) return true; }
+  return false;
+}
+function bbLoop(now){
+  if(!_bb) return;
+  const dt=Math.min(40, now-_bb.last); _bb.last=now;
+  if(!_bb.paused && !_bb.over && _bb.shot){
+    const s=_bb.shot, R=_bb.R, steps=Math.ceil(Math.hypot(s.vx,s.vy)*dt/(R/3));
+    for(let i=0;i<steps && _bb.shot;i++){
+      s.x+=s.vx*dt/steps; s.y+=s.vy*dt/steps;
+      if(s.x<R){ s.x=2*R-s.x; s.vx=-s.vx; } if(s.x>_bb.W-R){ s.x=2*(_bb.W-R)-s.x; s.vx=-s.vx; }
+      if(bbHit(s.x,s.y)) bbLand(s);
+    }
+  }
+  _bb.anims=_bb.anims.filter(a=>{ a.t+=dt; if(a.kind==='fall'){ a.vy+=0.0022*_bb.R*dt; a.y+=a.vy*dt; } return a.t<a.dur && a.y<_bb.H+2*_bb.R; });
+  bbDraw();
+  _bb.raf=requestAnimationFrame(bbLoop);
+}
+// The flying bubble stops: it takes the nearest free place touching the ceiling or a bubble.
+function bbLand(s){
+  _bb.shot=null;
+  let best=null, bd=1e9;
+  const r0=Math.round((s.y-_bb.R)/_bb.rowH);
+  for(let r=Math.max(0,r0-1); r<=Math.min(_bb.g.length-1,r0+1); r++)
+    for(let c=0;c<_bb.g[r].length;c++){
+      if(_bb.g[r][c]!=null) continue;
+      if(r>0 && !bbNeighbours(r,c).some(([rr,cc])=>_bb.g[rr][cc]!=null)) continue;
+      const [x,y]=bbXY(r,c), d=Math.hypot(x-s.x,y-s.y); if(d<bd){ bd=d; best=[r,c]; }
+    }
+  if(!best){ for(let r=0;r<_bb.g.length;r++) for(let c=0;c<_bb.g[r].length;c++) if(_bb.g[r][c]==null){ const [x,y]=bbXY(r,c), d=Math.hypot(x-s.x,y-s.y); if(d<bd){ bd=d; best=[r,c]; } } }
+  if(!best){ bbGameOver(); return; }
+  const [r,c]=best; _bb.g[r][c]=s.c;
+  // Same colour touching: 3 or more pop.
+  const group=[[r,c]], seen=new Set([r+','+c]);
+  for(let i=0;i<group.length;i++) for(const [rr,cc] of bbNeighbours(...group[i])){ const k=rr+','+cc; if(!seen.has(k) && _bb.g[rr][cc]===s.c){ seen.add(k); group.push([rr,cc]); } }
+  if(group.length>=3){
+    for(const [rr,cc] of group){ const [x,y]=bbXY(rr,cc); _bb.anims.push({ kind:'pop', x, y, c:_bb.g[rr][cc], t:0, dur:BB_RM()?1:220 }); _bb.g[rr][cc]=null; }
+    _bb.score+=group.length*10;
+    // Anything no longer hanging from the ceiling falls.
+    const held=new Set(), q=[];
+    _bb.g[0].forEach((v,cc)=>{ if(v!=null){ held.add('0,'+cc); q.push([0,cc]); } });
+    for(let i=0;i<q.length;i++) for(const [rr,cc] of bbNeighbours(...q[i])){ const k=rr+','+cc; if(!held.has(k) && _bb.g[rr][cc]!=null){ held.add(k); q.push([rr,cc]); } }
+    let fell=0;
+    for(let rr=0;rr<_bb.g.length;rr++) for(let cc=0;cc<_bb.g[rr].length;cc++) if(_bb.g[rr][cc]!=null && !held.has(rr+','+cc)){
+      const [x,y]=bbXY(rr,cc); _bb.anims.push({ kind:'fall', x, y, vy:0, c:_bb.g[rr][cc], t:0, dur:BB_RM()?1:1400 }); _bb.g[rr][cc]=null; fell++; }
+    _bb.score+=fell*20;
+    if(_bb.g.every(row=>row.every(v=>v==null))){ bbCleared(); return; }
+  } else {
+    if(r>=BB_DEAD){ bbGameOver(); return; }
+    if(++_bb.misses>=BB_LEVELS[_bb.level].shots){ _bb.misses=0; bbNewRow(); }
+  }
+  if(_bb.g.some((row,rr)=>rr>=BB_DEAD && row.some(v=>v!=null))){ bbGameOver(); return; }
+  if(![_bb.cur,_bb.next].every(v=>_bb.g.some(row=>row.includes(v)))){ if(!_bb.g.some(row=>row.includes(_bb.cur))) _bb.cur=bbPickColour(); if(!_bb.g.some(row=>row.includes(_bb.next))) _bb.next=bbPickColour(); }
+  bbStats();
+}
+// Everything moves down one row and a new full row appears at the top.
+function bbNewRow(){
+  _bb.shift^=1;
+  _bb.g.unshift(bbRow(0,true));
+  const last=_bb.g.pop();
+  if(last.some(v=>v!=null) || _bb.g.some((row,rr)=>rr>=BB_DEAD && row.some(v=>v!=null))) bbGameOver();
+}
+function bbCleared(){
+  _bb.score+=1000; _bb.round++; bbStats();
+  _bb.paused=true;
+  const ov=document.getElementById('bbOver');
+  if(ov){ ov.hidden=false; ov.innerHTML='<b>Board cleared!</b><span>+1,000 points · '+_bb.score.toLocaleString('en-GB')+' so far</span><button class="btn acc" onclick="bbNextBoard()"><i class="ti ti-player-play"></i> Next board</button>'; }
+}
+function bbNextBoard(){
+  if(!_bb) return;
+  bbFill(Math.min(BB_DEAD-4, BB_LEVELS[_bb.level].rows+_bb.round-1)); _bb.misses=0;
+  _bb.cur=bbPickColour(); _bb.next=bbPickColour();
+  _bb.paused=false; const ov=document.getElementById('bbOver'); if(ov) ov.hidden=true; bbStats();
+}
+function bbPause(force){
+  if(!_bb||_bb.over) return;
+  if(force===undefined && document.querySelector('#bbOver:not([hidden]) .ti-player-play') && /cleared/i.test((document.getElementById('bbOver')||{}).textContent||'')) return;
+  _bb.paused = force!==undefined ? force : !_bb.paused; _bb.aiming=false;
+  const ov=document.getElementById('bbOver'), b=document.getElementById('bbPauseBtn');
+  if(b) b.innerHTML='<i class="ti '+(_bb.paused?'ti-player-play':'ti-player-pause')+'"></i>';
+  if(ov){ ov.hidden=!_bb.paused; ov.innerHTML='<b>Paused</b><button class="btn acc" onclick="bbPause(false)"><i class="ti ti-player-play"></i> Continue</button>'; }
+}
+async function bbGameOver(){
+  if(!_bb||_bb.over) return;
+  _bb.over=true; _bb.shot=null; bbDraw();
+  const old=(((_gm.rec||{}).bubbles||{})[_bb.level]||{}).best||0, newBest=_bb.score>old;
+  const ov=document.getElementById('bbOver');
+  if(ov){ ov.hidden=false; ov.innerHTML='<b>Game over</b><span>'+_bb.score.toLocaleString('en-GB')+' points</span>'+(newBest?'<span class="gm-new"><i class="ti ti-trophy"></i> New best score!</span>':'')+
+    '<button class="btn acc" onclick="bbStart()"><i class="ti ti-refresh"></i> Play again</button><button class="btn" onclick="bbSetup()">Change level</button>'; }
+  if(_bb.score>0){ const lv=_bb.level, sc=_bb.score; await gmPostRec('bubbles', { level:lv, score:sc }); await gmLoadRec(); }
+}
+// Leaving a game (back, close, another game) still counts its score for the records.
+function bbStop(){
+  if(_bb){ cancelAnimationFrame(_bb.raf); if(!_bb.over && _bb.score>0) gmPostRec('bubbles', { level:_bb.level, score:_bb.score }); }
+  _bb=null;
+}
+function bbBubble(c,x,y,R,col,alpha){
+  c.globalAlpha=alpha==null?1:alpha;
+  // Colour, a soft shade toward the bottom, then a white shine at the top left (fades to clear
+  // white, so it never turns grey).
+  c.fillStyle=col; c.beginPath(); c.arc(x,y,R*.94,0,Math.PI*2); c.fill();
+  const sh=c.createRadialGradient(x,y-R*.2,R*.5,x,y,R*.95);
+  sh.addColorStop(0,'rgba(0,0,0,0)'); sh.addColorStop(1,'rgba(0,0,0,.22)'); c.fillStyle=sh; c.fill();
+  const hl=c.createRadialGradient(x-R*.32,y-R*.38,0,x-R*.32,y-R*.38,R*.55);
+  hl.addColorStop(0,'rgba(255,255,255,.75)'); hl.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=hl; c.fill();
+  c.globalAlpha=1;
+}
+function bbDraw(){
+  const cv=document.getElementById('bbCv'); if(!cv||!_bb) return;
+  const c=cv.getContext('2d'), R=_bb.R, d=_bb.dpr;
+  c.setTransform(d,0,0,d,0,0);
+  c.fillStyle='#161c2c'; c.fillRect(0,0,_bb.W,_bb.H);
+  // The line bubbles must not reach.
+  const dl=R+BB_DEAD*_bb.rowH-R*.9;
+  c.strokeStyle='rgba(224,122,122,.45)'; c.setLineDash([6,6]); c.lineWidth=1.5; c.beginPath(); c.moveTo(0,dl); c.lineTo(_bb.W,dl); c.stroke(); c.setLineDash([]);
+  for(let r=0;r<_bb.g.length;r++) for(let cc=0;cc<_bb.g[r].length;cc++){ const v=_bb.g[r][cc]; if(v!=null){ const [x,y]=bbXY(r,cc); bbBubble(c,x,y,R,BB_COL[v]); } }
+  for(const a of _bb.anims){ const k=a.t/a.dur; if(a.kind==='pop') bbBubble(c,a.x,a.y,R*(1+k*.5),BB_COL[a.c],1-k); else bbBubble(c,a.x,a.y,R,BB_COL[a.c],1-k*.6); }
+  if(!_bb.over){
+    // Aim guide: dots along the path, bouncing off the sides, until it would stop.
+    if(!_bb.shot){
+      let x=_bb.sx, y=_bb.sy, vx=Math.cos(_bb.aim), vy=-Math.sin(_bb.aim), n=0;
+      c.fillStyle='rgba(255,255,255,.55)';
+      for(let i=0;i<700;i++){ x+=vx*R/3; y+=vy*R/3;
+        if(x<R){ x=2*R-x; vx=-vx; } if(x>_bb.W-R){ x=2*(_bb.W-R)-x; vx=-vx; }
+        if(bbHit(x,y)) break;
+        if(++n%4===0 && y<_bb.sy-1.4*R){ c.beginPath(); c.arc(x,y,Math.max(1.5,R*.11),0,Math.PI*2); c.fill(); } }
+    }
+    // Shooter: a soft ring, the bubble in hand and the next one waiting (tap it to swap).
+    c.strokeStyle='rgba(255,255,255,.14)'; c.lineWidth=2; c.beginPath(); c.arc(_bb.sx,_bb.sy,R*1.35,0,Math.PI*2); c.stroke();
+    if(!_bb.shot) bbBubble(c,_bb.sx,_bb.sy,R,BB_COL[_bb.cur]);
+    bbBubble(c,_bb.nx,_bb.ny,R*.72,BB_COL[_bb.next]);
+    c.fillStyle='rgba(255,255,255,.45)'; c.font='600 '+Math.max(11,Math.round(R*.6))+'px system-ui,sans-serif'; c.textAlign='center'; c.fillText('next',_bb.nx,_bb.ny+R*1.45);
+    if(_bb.shot) bbBubble(c,_bb.shot.x,_bb.shot.y,R,BB_COL[_bb.shot.c]);
+  }
+}
+document.addEventListener('keydown', e=>{
+  if(_gm.view!=='bb' || !_bb || !document.getElementById('gmWrap')) return;
+  if(e.key==='ArrowLeft'){ e.preventDefault(); _bb.aim=Math.min(Math.PI-0.12,_bb.aim+0.05); }
+  else if(e.key==='ArrowRight'){ e.preventDefault(); _bb.aim=Math.max(0.12,_bb.aim-0.05); }
+  else if(e.key===' '||e.key==='ArrowUp'){ e.preventDefault(); bbShoot(); }
+  else if(e.key==='s'||e.key==='S'){ bbSwap(); }
+  else if(e.key==='p'||e.key==='P'||e.key==='Escape'){ e.preventDefault(); bbPause(); }
+});
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden && _bb && !_bb.over && !_bb.paused) bbPause(true); });
 
 // Hangman word lists, built in so the game works offline. Words separated by "|".
 // Spaces and hyphens in a phrase are shown from the start and never guessed.
@@ -10768,7 +11024,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-07-tidy-notes';
+const APP_BUILD='2026-12-12-bubbles';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and

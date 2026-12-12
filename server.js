@@ -1264,7 +1264,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-07-tidy-notes';
+const BUILD_VERSION = '2026-12-12-bubbles';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
@@ -5994,6 +5994,13 @@ app.post('/api/games/records', (req, res) => {
     if(b.won === true){ h.wins = (h.wins||0) + 1; r.wins = (r.wins||0) + 1; }
     if(sc > (r.best||0)){ r.best = sc; r.at = now; newRecord = true; }
     if(st > (r.bestStreak||0)){ r.bestStreak = st; newRecord = true; }
+  } else if(b.game === 'bubbles' && ['easy','medium','hard'].includes(b.level)){
+    // Bubbles (Dec 2026): best score per level, and games played.
+    const bb = g.bubbles = g.bubbles || { played:0 };
+    const r = bb[b.level] = bb[b.level] || {};
+    const sc = Math.max(0, Math.min(1e8, parseInt(b.score)||0));
+    bb.played = (bb.played||0) + 1;
+    if(sc > (r.best||0)){ r.best = sc; r.at = now; newRecord = true; }
   } else return res.status(400).json({ error:'Unknown game.' });
   writeData(d);
   res.json({ ok:true, newRecord, records: g });

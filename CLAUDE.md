@@ -128,3 +128,7 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
 - Tidy task notes 7 Dec 2026 (build 2026-12-07-tidy-notes): on cards a note stays at 2 lines (unclamps on
   hover only with a mouse); a long note gets a Details button (`showTaskNotes`, `notesViewHtml`) that groups
   "Day dd.mm – item (hh:mm)" lines by day, time first (`tests/task-notes.js`).
+- Bubbles and centred icons 12 Dec 2026 (build 2026-12-12-bubbles): a bubble shooter in Games (`bb*`
+  functions; records per level in `games.bubbles` via `/api/games/records`; `tests/bubbles.js`). The
+  icon font's left bearings are now set from each glyph (`tools/icons-subset.py`): every icon had been
+  drawn left of centre (`tests/icon-centre.js`). The games list scrolls on short screens.
