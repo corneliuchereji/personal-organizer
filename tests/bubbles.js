@@ -69,6 +69,9 @@ let fails = 0; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL '
       const sw = await p.evaluate(() => { _bb.cur = 0; _bb.next = 1; const cv = document.getElementById('bbCv').getBoundingClientRect(); return { x: cv.left + _bb.nx * cv.width / _bb.W, y: cv.top + _bb.ny * cv.height / _bb.H }; });
       await p.mouse.click(sw.x, sw.y); await p.waitForTimeout(100);
       check(await p.evaluate(() => _bb.cur === 1 && _bb.next === 0 && !_bb.shot), 'tapping the next bubble swaps them');
+      const sel = await p.evaluate(() => { const st = getComputedStyle(document.getElementById('bbCv')); const t = getComputedStyle(document.querySelector('.bb-stats b'));
+        return [st.webkitUserSelect || st.userSelect, t.webkitUserSelect || t.userSelect, st.webkitTouchCallout || ''].join(); });
+      check(/^none,none/.test(sel), 'holding a finger down cannot select text in the game (' + sel + ')');
       await p.evaluate(() => bbPause()); check(await p.isVisible('#bbOver:has-text("Paused")'), 'pause shows Continue');
       await p.evaluate(() => gmBack()); check(await p.evaluate(() => _bb === null), 'back to games stops the game');
     }
