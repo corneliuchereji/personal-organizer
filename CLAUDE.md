@@ -132,3 +132,6 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   functions; records per level in `games.bubbles` via `/api/games/records`; `tests/bubbles.js`). The
   icon font's left bearings are now set from each glyph (`tools/icons-subset.py`): every icon had been
   drawn left of centre (`tests/icon-centre.js`). The games list scrolls on short screens.
+- Mouse rows 13 Dec 2026 (build 2026-12-13-mouse-rows): on a computer every sideways row (forecast hours
+  and days, tabs, chips…) can be dragged with the mouse and slid with the wheel (`hScrollerOf`, mouse
+  pointers only; the click ending a drag is ignored). Touch is unchanged (`tests/mouse-rows.js`).

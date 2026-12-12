@@ -1245,6 +1245,8 @@ select option:checked{background:#2E3A78;color:#fff}
 .wx-hours-h i{color:var(--accent)}
 .wx-hours{display:flex;gap:6px;overflow-x:auto;padding:8px 14px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .wx-hours::-webkit-scrollbar{display:none}
+@media (hover:hover) and (pointer:fine){ .wx-hours,.wx-days{cursor:grab} }
+.h-dragging,.h-dragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
 .wx-hour{flex:none;width:50px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:14px;background:rgba(var(--hi),.04)}
 .wx-hour.now{background:rgba(140,168,255,.16);box-shadow:inset 0 0 0 1px rgba(140,168,255,.45)}
 .wx-hour span{font-size:11px;color:var(--txt2);font-variant-numeric:tabular-nums}
@@ -3969,6 +3971,47 @@ function doSaveEvent(){
   scheduleReminder({id:newId,name,date,time,reminders});
   closeModal();renderAll();
 }
+
+// ─── SIDEWAYS ROWS WITH A MOUSE (Dec 2026) ─────────────────
+// On a phone you swipe the hour-by-hour and 7-day rows (and other sideways rows). With a mouse
+// that did nothing: you can now drag them, and the mouse wheel slides them too. Touch is untouched.
+function hScrollerOf(el){
+  for(let n=el; n && n!==document.body; n=n.parentElement){
+    if(n.nodeType!==1) continue;
+    if(n.matches('input,textarea,select,canvas,[contenteditable="true"]')) return null;
+    const ox=getComputedStyle(n).overflowX;
+    if((ox==='auto'||ox==='scroll') && n.scrollWidth>n.clientWidth+2) return n;
+  }
+  return null;
+}
+let _hDrag=null, _hDragJustEnded=0;
+document.addEventListener('pointerdown', e=>{
+  _hDragJustEnded=0;                               // a new press: only the click ending a drag is ignored
+  if(e.pointerType!=='mouse' || e.button!==0) return;
+  const sc=hScrollerOf(e.target); if(!sc) return;
+  _hDrag={ sc, x:e.clientX, left:sc.scrollLeft, moved:false, id:e.pointerId };
+}, true);
+document.addEventListener('pointermove', e=>{
+  if(!_hDrag || e.pointerId!==_hDrag.id) return;
+  const dx=e.clientX-_hDrag.x;
+  if(!_hDrag.moved && Math.abs(dx)<6) return;
+  if(!_hDrag.moved){ _hDrag.moved=true; _hDrag.sc.classList.add('h-dragging'); }
+  _hDrag.sc.scrollLeft=_hDrag.left-dx; e.preventDefault();
+}, true);
+const hDragEnd=e=>{ if(!_hDrag || (e && e.pointerId!==_hDrag.id)) return; if(_hDrag.moved){ _hDrag.sc.classList.remove('h-dragging'); _hDragJustEnded=Date.now(); } _hDrag=null; };
+document.addEventListener('pointerup', hDragEnd, true);
+document.addEventListener('pointercancel', hDragEnd, true);
+// A drag is not a click: the day or hour under the mouse is not opened when you let go.
+document.addEventListener('click', e=>{ if(Date.now()-_hDragJustEnded<300){ e.stopPropagation(); e.preventDefault(); _hDragJustEnded=0; } }, true);
+// Mouse wheel (up/down) slides a sideways row; at its ends the page scrolls as usual.
+document.addEventListener('wheel', e=>{
+  if(e.ctrlKey || Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;
+  const sc=hScrollerOf(e.target); if(!sc) return;
+  const oy=getComputedStyle(sc).overflowY; if((oy==='auto'||oy==='scroll') && sc.scrollHeight>sc.clientHeight+2) return;
+  const d=e.deltaMode===1?e.deltaY*32:e.deltaY, max=sc.scrollWidth-sc.clientWidth;
+  if((d<0 && sc.scrollLeft<=0) || (d>0 && sc.scrollLeft>=max-1)) return;
+  e.preventDefault(); sc.scrollLeft+=d;
+}, { passive:false });
 
 // ─── NOTIFICATIONS / REMINDERS ────────────────────────────
 function requestNotifPermission(cb){
@@ -11031,7 +11074,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-12-bubbles-hold';
+const APP_BUILD='2026-12-13-mouse-rows';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
