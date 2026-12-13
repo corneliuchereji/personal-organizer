@@ -72,6 +72,19 @@ let fails = 0; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL '
       const sel = await p.evaluate(() => { const st = getComputedStyle(document.getElementById('bbCv')); const t = getComputedStyle(document.querySelector('.bb-stats b'));
         return [st.webkitUserSelect || st.userSelect, t.webkitUserSelect || t.userSelect, st.webkitTouchCallout || ''].join(); });
       check(/^none,none/.test(sel), 'holding a finger down cannot select text in the game (' + sel + ')');
+      if (true) { // A mouse just moving (no button) moves the aim; a click shoots.
+        const c2 = await b.newContext({ viewport: { width: 1280, height: 860 } }); const q = await c2.newPage();
+        await q.goto(URL); await q.waitForTimeout(2000); await q.evaluate(() => { openGames(); bbSetup(); bbStart(); }); await q.waitForTimeout(400);
+        const bx = await q.locator('#bbCv').boundingBox();
+        await q.mouse.move(bx.x + bx.width * 0.15, bx.y + bx.height * 0.4); await q.waitForTimeout(50);
+        const a1 = await q.evaluate(() => _bb.aim);
+        await q.mouse.move(bx.x + bx.width * 0.85, bx.y + bx.height * 0.4); await q.waitForTimeout(50);
+        const a2 = await q.evaluate(() => _bb.aim);
+        check(a1 > Math.PI / 2 + 0.2 && a2 < Math.PI / 2 - 0.2, `computer: the aim follows the mouse (${a1.toFixed(2)} → ${a2.toFixed(2)})`);
+        await q.mouse.click(bx.x + bx.width * 0.85, bx.y + bx.height * 0.4); await q.waitForTimeout(30);
+        check(await q.evaluate(() => !!_bb.shot || _bb.misses > 0 || _bb.score > 0), 'computer: a click shoots');
+        await c2.close();
+      }
       await p.evaluate(() => bbPause()); check(await p.isVisible('#bbOver:has-text("Paused")'), 'pause shows Continue');
       await p.evaluate(() => gmBack()); check(await p.evaluate(() => _bb === null), 'back to games stops the game');
     }

@@ -9329,7 +9329,7 @@ function bbSetup(){
       '<div class="gm-steps three">'+Object.entries(BB_LEVELS).map(([k,v])=>'<button class="'+(k===lv?'on':'')+'" onclick="bbPick(\''+k+'\')">'+v.label+'</button>').join('')+'</div>'+
       '<button class="btn acc gm-go" onclick="bbStart()"><i class="ti ti-player-play"></i> Start</button>'+
       '<div class="gm-recs">'+Object.entries(BB_LEVELS).map(([k,v])=>'<span>'+v.label+' <b>'+((r[k]||{}).best||0).toLocaleString('en-GB')+'</b></span>').join('')+'</div>'+
-      '<div class="gm-help">Touch the board and slide to aim; the dotted line shows where the bubble goes, bouncing off the sides. Let go to shoot. Tap the small bubble to swap it with the one you hold.<br>'+
+      '<div class="gm-help">Touch the board and slide to aim (on a computer the aim follows the mouse; click to shoot); the dotted line shows where the bubble goes, bouncing off the sides. Let go to shoot. Tap the small bubble to swap it with the one you hold.<br>'+
         'Three or more of one colour touching pop (10 points each); bubbles left hanging fall (20 each). After a few shots without a pop, a new row comes down. Clear the board for 1,000 extra points. On a keyboard: ← → aim, space shoots, S swaps, P pauses.</div>'+
     '</div>';
 }
@@ -9387,7 +9387,9 @@ function bbLayout(){
     const [x,y]=pt(e);
     if(Math.hypot(x-_bb.nx,y-_bb.ny)<1.6*_bb.R){ bbSwap(); return; }
     _bb.aiming=true; try{ cv.setPointerCapture(e.pointerId); }catch(_){} setAim(x,y); });
-  cv.addEventListener('pointermove', e=>{ if(_bb&&_bb.aiming){ const [x,y]=pt(e); setAim(x,y); } });
+  // Finger: aim while pressing. Mouse (computer): the aim follows the mouse; click to shoot.
+  cv.addEventListener('pointermove', e=>{ if(!_bb||_bb.over||_bb.paused) return; const [x,y]=pt(e);
+    if(_bb.aiming || (e.pointerType==='mouse' && y<_bb.sy-0.5*_bb.R)) setAim(x,y); });
   cv.addEventListener('pointerup', e=>{ if(!_bb||!_bb.aiming) return; _bb.aiming=false; const [x,y]=pt(e); if(y<_bb.sy-0.5*_bb.R){ setAim(x,y); bbShoot(); } });
   cv.addEventListener('pointercancel', ()=>{ if(_bb) _bb.aiming=false; });
   cv.addEventListener('contextmenu', e=>e.preventDefault());
@@ -11074,7 +11076,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-13-mouse-rows';
+const APP_BUILD='2026-12-13-bubbles-mouse';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
