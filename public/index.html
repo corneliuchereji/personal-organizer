@@ -1523,6 +1523,8 @@ select option:checked{background:#2E3A78;color:#fff}
 .tb-b.pause{width:46px;height:46px;font-size:20px;background:rgba(var(--hi),.05)}
 .gm-newbest{color:#fde68a}
 .gm-steps.three{grid-template-columns:repeat(3,1fr)}
+.gm-steps.two{grid-template-columns:repeat(2,1fr)}
+.gm-steps.two button{font-size:16px}
 .gm-steps.three button{font-size:16px}
 .gm-tile.bb{background:linear-gradient(150deg,rgba(229,184,92,.16),rgba(var(--hi),.03))}
 .gm-tile.bb .gm-ic{background:rgba(229,184,92,.2);color:#f5deb0}
@@ -9327,6 +9329,8 @@ function bbSetup(){
     '<div class="gm-setup">'+
       '<div class="gm-q">Level <small>(more colours and fewer free shots as it gets harder)</small></div>'+
       '<div class="gm-steps three">'+Object.entries(BB_LEVELS).map(([k,v])=>'<button class="'+(k===lv?'on':'')+'" onclick="bbPick(\''+k+'\')">'+v.label+'</button>').join('')+'</div>'+
+      '<div class="gm-q">Bubble style</div>'+
+      '<div class="gm-steps two">'+[['glossy','Glossy'],['flat','Flat']].map(([k,l])=>'<button class="'+(k===(p.bbStyle==='flat'?'flat':'glossy')?'on':'')+'" onclick="bbPickStyle(\''+k+'\')">'+l+'</button>').join('')+'</div>'+
       '<button class="btn acc gm-go" onclick="bbStart()"><i class="ti ti-player-play"></i> Start</button>'+
       '<div class="gm-recs">'+Object.entries(BB_LEVELS).map(([k,v])=>'<span>'+v.label+' <b>'+((r[k]||{}).best||0).toLocaleString('en-GB')+'</b></span>').join('')+'</div>'+
       '<div class="gm-help">Touch the board and slide to aim (on a computer the aim follows the mouse; click to shoot); the dotted line shows where the bubble goes, bouncing off the sides. Let go to shoot. Tap the small bubble to swap it with the one you hold.<br>'+
@@ -9334,6 +9338,8 @@ function bbSetup(){
     '</div>';
 }
 function bbPick(k){ const p=gmPrefs(); p.bbLevel=k; gmSavePrefs(p); bbSetup(); }
+// Bubble style (Dec 2026): glossy (shine and shade) or flat (plain colour), remembered on this device.
+function bbPickStyle(k){ const p=gmPrefs(); p.bbStyle=k; gmSavePrefs(p); bbSetup(); }
 function bbShifted(r){ return ((r+_bb.shift)&1)===1; }
 function bbWidth(r){ return bbShifted(r)?BB_COLS-1:BB_COLS; }
 function bbXY(r,c){ const R=_bb.R; return [R+c*2*R+(bbShifted(r)?R:0), R+r*_bb.rowH]; }
@@ -9349,7 +9355,7 @@ function bbFill(rows){
 }
 function bbStart(){
   const p=gmPrefs(), level=BB_LEVELS[p.bbLevel]?p.bbLevel:'easy';
-  _bb={ level, score:0, round:1, misses:0, over:false, paused:false, anims:[], shot:null, aim:Math.PI/2, aiming:false, raf:0, last:0 };
+  _bb={ level, flat:p.bbStyle==='flat', score:0, round:1, misses:0, over:false, paused:false, anims:[], shot:null, aim:Math.PI/2, aiming:false, raf:0, last:0 };
   bbFill(BB_LEVELS[level].rows);
   _bb.cur=bbPickColour(); _bb.next=bbPickColour();
   _gm.view='bb';
@@ -9516,6 +9522,7 @@ function bbBubble(c,x,y,R,col,alpha){
   // Colour, a soft shade toward the bottom, then a white shine at the top left (fades to clear
   // white, so it never turns grey).
   c.fillStyle=col; c.beginPath(); c.arc(x,y,R*.94,0,Math.PI*2); c.fill();
+  if(_bb && _bb.flat){ c.globalAlpha=1; return; }
   const sh=c.createRadialGradient(x,y-R*.2,R*.5,x,y,R*.95);
   sh.addColorStop(0,'rgba(0,0,0,0)'); sh.addColorStop(1,'rgba(0,0,0,.22)'); c.fillStyle=sh; c.fill();
   const hl=c.createRadialGradient(x-R*.32,y-R*.38,0,x-R*.32,y-R*.38,R*.55);
@@ -11076,7 +11083,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-13-bubbles-mouse';
+const APP_BUILD='2026-12-14-flat-bubbles';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and

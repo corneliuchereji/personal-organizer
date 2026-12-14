@@ -85,6 +85,15 @@ let fails = 0; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL '
         check(await q.evaluate(() => !!_bb.shot || _bb.misses > 0 || _bb.score > 0), 'computer: a click shoots');
         await c2.close();
       }
+      { // Flat style: chosen on the setup screen, remembered, no shine drawn.
+        await p.evaluate(() => { bbStop(); bbSetup(); }); await p.click('button:has-text("Flat")'); await p.click('button:has-text("Start")'); await p.waitForTimeout(300);
+        const f = await p.evaluate(() => { bbFill(1); _bb.g[0] = _bb.g[0].map(() => 0); bbDraw(); const cv = document.getElementById('bbCv'), c = cv.getContext('2d'), [x, y] = bbXY(0, 0), d = _bb.dpr;
+          const px = (dx, dy) => [...c.getImageData(Math.round((x + dx) * d), Math.round((y + dy) * d), 1, 1).data].slice(0, 3).join();
+          return { flat: _bb.flat, pref: gmPrefs().bbStyle, same: px(-_bb.R * .32, -_bb.R * .38) === px(_bb.R * .3, _bb.R * .3) }; });
+        check(f.flat && f.pref === 'flat' && f.same, 'flat style: plain colour bubbles, remembered');
+        await p.screenshot({ path: path.join(OUT, 'bubbles-flat-a.png') });
+        await p.evaluate(() => { bbPickStyle('glossy'); bbStart(); });
+      }
       await p.evaluate(() => bbPause()); check(await p.isVisible('#bbOver:has-text("Paused")'), 'pause shows Continue');
       await p.evaluate(() => gmBack()); check(await p.evaluate(() => _bb === null), 'back to games stops the game');
     }

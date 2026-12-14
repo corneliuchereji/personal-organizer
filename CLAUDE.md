@@ -135,3 +135,5 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
 - Mouse rows 13 Dec 2026 (build 2026-12-13-mouse-rows): on a computer every sideways row (forecast hours
   and days, tabs, chips…) can be dragged with the mouse and slid with the wheel (`hScrollerOf`, mouse
   pointers only; the click ending a drag is ignored). Touch is unchanged (`tests/mouse-rows.js`).
+- Flat bubbles 14 Dec 2026 (build 2026-12-14-flat-bubbles): Bubbles start screen has "Bubble style: Glossy /
+  Flat" (`bbPickStyle`, remembered per device in `gmPrefs().bbStyle`); flat draws plain colour circles.
