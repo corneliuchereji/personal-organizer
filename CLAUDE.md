@@ -137,3 +137,7 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   pointers only; the click ending a drag is ignored). Touch is unchanged (`tests/mouse-rows.js`).
 - Flat bubbles 14 Dec 2026 (build 2026-12-14-flat-bubbles): Bubbles start screen has "Bubble style: Glossy /
   Flat" (`bbPickStyle`, remembered per device in `gmPrefs().bbStyle`); flat draws plain colour circles.
+- Editable widget cards 15 Dec 2026 (build 2026-12-15-edit-widget-cards): Edit on the Widgets screen chooses
+  0–6 big cards (remove, move, add, mouse drag; `wsCards`, `_wsEdit`), saved on Done in
+  `settings.widgetCards` (null = automatic, as before); Reset to automatic. Notes card: lock icon, not emoji
+  (`tests/widget-cards.js`).

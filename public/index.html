@@ -2532,6 +2532,27 @@ html[data-look="b"] .ws-search{background:#fff}
 html[data-look="b"] .ws-tile .ic{background:#fff}
 .ws-tile .wtile-count{top:-6px;right:-8px}
 .ws-tile.hide,.ws-peek.hide{display:none}
+/* Choosing the big cards (Edit) */
+.ws-cbar{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ws-cbar .btn{min-height:44px}
+.ws-chint{flex:1;min-width:120px;font-size:13px;font-weight:600;color:var(--txt2)}
+.ws-cbar + .ws-peeks{margin-top:8px}
+.ws-peeks.editing,.ws-peeks.editing *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ws-peeks.editing .ws-peek{cursor:default;border-style:dashed;padding-bottom:56px}
+.ws-px{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--txt2);font-size:18px;display:grid;place-items:center;cursor:pointer}
+.ws-px i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(var(--hi),.10)}
+.ws-pmove{position:absolute;left:6px;right:6px;bottom:6px;display:flex;justify-content:space-between}
+.ws-pmove button{width:44px;height:44px;border-radius:var(--r);border:1px solid var(--border);background:rgba(var(--hi),.05);color:var(--txt);font-size:18px;display:grid;place-items:center;cursor:pointer}
+.ws-pmove button:disabled{opacity:.3;cursor:default}
+.ws-peeks.editing .ws-padd{padding-bottom:12px;align-items:center;justify-content:center;border-style:dashed !important;background:none !important;color:var(--txt2)}
+.ws-padd .n{margin-top:0}
+.ws-padd .ic{background:rgba(var(--hi),.08);color:var(--accent)}
+.ws-peek.drag{opacity:.45}
+.ws-peek.over{outline:2px solid var(--accent);outline-offset:2px}
+.ws-peek .v .ti{font-size:15px;color:var(--txt2)}
+.ws-pick{display:flex;flex-direction:column}
+.ws-pick .ws-found:first-child{margin-top:0}
+@media (hover:hover) and (pointer:fine){ .ws-peeks.editing .ws-peek[data-id]{cursor:grab} .ws-px:hover i{background:rgba(var(--hi),.18)} }
 .ws-sort{height:36px;border-radius:var(--r);border:1px solid var(--border);background:var(--field);color:var(--txt);font:inherit;font-size:13px;padding:0 8px}
 .ws-links{display:flex;flex-direction:column;gap:6px}
 .ws-found{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 12px;margin-top:6px;border-radius:var(--r);border:1px solid var(--border);
@@ -2785,7 +2806,9 @@ function saveState(){
           fxFrom: S.fxFrom||'EUR', fxTo: S.fxTo||'RON', fxAmount: S.fxAmount||1,
           wsOpts: S.wsOpts||null, holGroup: S.holGroup||'',
           birthday: S.birthday||'',
-          widgets: Array.isArray(S.widgets)?S.widgets:null
+          widgets: Array.isArray(S.widgets)?S.widgets:null,
+          // Big cards on the Widgets screen: a list of widget ids, or null = picked automatically.
+          widgetCards: Array.isArray(S.widgetCards)?S.widgetCards:null
         }
     };
     // Mirror the change into the on-device copy straight away, so reopening
@@ -2893,6 +2916,7 @@ async function loadFromServer(){
       follows: d.follows || {teams:[],competitions:[]},
       travelCache: d.travelCache || {},
       widgets: Array.isArray(d.settings?.widgets) ? d.settings.widgets : null,
+      widgetCards: Array.isArray(d.settings?.widgetCards) ? d.settings.widgetCards.filter(x=>typeof x==='string').slice(0,6) : null,
       hasHome: !!d.settings?.hasHome,
       privateSet: !!d.settings?.privateSet,
       birthday: d.settings?.birthday || '',
@@ -6104,7 +6128,7 @@ function widgetPeek(w){
       return S.worldClocks.slice(0,2).map(c=>c.name+' '+clockTime(c.tz)).join(' · ');
     }
     if(w.action==='holidays' && _holNext){ return _holNext; }
-    if(w.action==='notes' && _nt.st && _nt.st.pinSet){ return '🔒 '+(_nt.st.count||0)+' note'+(_nt.st.count===1?'':'s'); }
+    if(w.action==='notes' && _nt.st && _nt.st.pinSet){ return (_nt.st.count||0)+' note'+(_nt.st.count===1?'':'s'); }
     if(w.action==='plugs' && _pl && Array.isArray(_pl.plugs) && _pl.plugs.length){ const on=_pl.plugs.filter(p=>p.on); const W=on.reduce((a,p)=>a+(p.watts||0),0); return on.length ? on.length+' on'+(W?' · '+plFmtW(W):'') : 'All off'; }
     if(w.action==='remote' && _rm && !_rm.error){ return !_rm.paired ? 'Not set up' : (_rm.online ? (_rm.host||'Laptop')+' online' : 'Laptop offline'); }
     if(w.action==='dev' && _dv.data && _dv.data.tasks){ const t=_dv.data.tasks; return t.filter(x=>x.status==='done').length+' / '+t.length+' done'+(_dv.data.current?' · '+_dv.data.current:''); }
@@ -11017,19 +11041,70 @@ window.addEventListener('load', ()=>{
 // something to show) and every widget as a tile. Same widgets, same actions
 // as the old drop-down panel; Manage and the sort order still work.
 function wsSort(v){ try{ localStorage.setItem('org:wsort', v); }catch(e){} renderWScreen(); }
+// The big cards. S.widgetCards (saved in settings, shared by every device) is
+// the list you chose; null = automatic: widgets with something live to show
+// first, then the next ones in your order, four of them. A widget removed in
+// Manage simply drops out.
+let _wsEdit=null;   // while editing: { ids:[…] } — a working copy, saved only on Done
+function wsAutoCards(list){
+  const tools=list.filter(w=>w.action);
+  const live=tools.map(w=>({w,p:widgetPeek(w),live:true})).filter(x=>x.p);
+  return [...live, ...tools.filter(w=>!live.some(x=>x.w===w)).map(w=>({w,p:w.desc||'',live:false}))].slice(0,4);
+}
+function wsCards(list){
+  if(!Array.isArray(S.widgetCards)) return wsAutoCards(list);
+  return S.widgetCards.map(id=>list.find(w=>w.id===id)).filter(Boolean).slice(0,6).map(w=>{ const p=widgetPeek(w); return { w, p:p||w.desc||(w.action?'':'Opens the site'), live:!!p }; });
+}
+function wsCardsEdit(){ _wsEdit={ ids:wsCards(getWidgets()).map(x=>x.w.id) }; renderWScreen(); }
+function wsCardDel(i){ if(!_wsEdit) return; _wsEdit.ids.splice(i,1); renderWScreen(); }
+function wsCardMove(i,d){ if(!_wsEdit) return; const a=_wsEdit.ids, j=i+d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; renderWScreen(); }
+function wsCardPick(){
+  if(!_wsEdit) return;
+  const left=getWidgets().filter(w=>!_wsEdit.ids.includes(w.id));
+  showModal('Add a card', left.length
+    ? '<div class="ws-pick">'+left.map(w=>'<button type="button" class="ws-found" onclick="wsCardAdd(\''+w.id+'\')"><i class="ti '+(w.icon||(w.action?'ti-apps':'ti-external-link'))+'" style="color:'+(WIDGET_TINT[w.action]||'var(--accent)')+'"></i><span style="flex:1"><b>'+escHtml(w.name)+'</b>'+(w.desc?'<small>'+escHtml(w.desc)+'</small>':'')+'</span><i class="ti ti-plus"></i></button>').join('')+'</div>'
+    : '<div class="ws-empty">Every widget already has a card.</div>',
+    '<span class="msp"></span><button class="btn" onclick="closeModal()">Close</button>');
+}
+function wsCardAdd(id){ if(!_wsEdit || _wsEdit.ids.length>=6 || _wsEdit.ids.includes(id)) return; _wsEdit.ids.push(id); closeModal(); renderWScreen(); }
+function wsCardsDone(){ if(!_wsEdit) return; const ids=_wsEdit.ids.slice(0,6); _wsEdit=null; S.widgetCards=ids; saveState(); renderWScreen(); }
+function wsCardsReset(){ _wsEdit=null; S.widgetCards=null; saveState(); renderWScreen(); showToast('Cards are picked automatically again'); }
+// On a computer the cards can also be dragged into place with the mouse.
+document.addEventListener('pointerdown', e=>{
+  if(e.pointerType!=='mouse' || e.button!==0 || !_wsEdit) return;
+  const card=e.target.closest('#wsPeeks.editing .ws-peek[data-id]'); if(!card || e.target.closest('button')) return;
+  const grid=card.parentElement, from=[...grid.querySelectorAll('.ws-peek[data-id]')].indexOf(card);
+  let over=from; card.classList.add('drag'); e.preventDefault();
+  const move=ev=>{ const t=document.elementFromPoint(ev.clientX, ev.clientY), c=t && t.closest('#wsPeeks .ws-peek[data-id]');
+    grid.querySelectorAll('.ws-peek.over').forEach(x=>x.classList.remove('over'));
+    if(c){ over=[...grid.querySelectorAll('.ws-peek[data-id]')].indexOf(c); if(c!==card) c.classList.add('over'); } };
+  const up=()=>{ document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up);
+    card.classList.remove('drag'); if(_wsEdit && over!==from && over>=0){ const [x]=_wsEdit.ids.splice(from,1); _wsEdit.ids.splice(over,0,x); } renderWScreen(); };
+  document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
+});
 function renderWScreen(){
   const el=document.getElementById('wscreen'); if(!el) return;
   const q=(el.querySelector('#wsQ')||{}).value||'';
   const list=wSorted(getWidgets()), tools=list.filter(w=>w.action), links=list.filter(w=>!w.action);
   const tint=w=>WIDGET_TINT[w.action]||'#8CA8FF';
-  // Previews: widgets with something live to show first, then the next ones in your order.
-  const live=tools.map(w=>({w,p:widgetPeek(w),live:true})).filter(x=>x.p);
-  const peeks=[...live, ...tools.filter(w=>!live.some(x=>x.w===w)).map(w=>({w,p:w.desc||'',live:false}))].slice(0,4);
+  const peeks=wsCards(list);
+  const pIc=w=>w.action==='notes' && _nt.st && _nt.st.pinSet ? '<i class="ti ti-lock" aria-label="Locked"></i> ' : '';
+  const E=_wsEdit;
   el.innerHTML='<h1 class="scr-h">Widgets</h1>'+
     '<label class="ws-search"><i class="ti ti-search"></i><input id="wsQ" type="search" placeholder="Search widgets and tasks" autocomplete="off" aria-label="Search widgets and tasks"></label>'+
     '<div id="wsFound"></div>'+
-    '<div class="ws-peeks">'+peeks.map(x=>'<button type="button" class="ws-peek" data-n="'+escHtml((x.w.name||'').toLowerCase())+'" style="--wt:'+tint(x.w)+'" onclick="openWidget(\''+x.w.id+'\')">'+
-      '<span class="ic"><i class="ti '+(x.w.icon||'ti-apps')+'"></i>'+widgetCount(x.w)+'</span><span class="n">'+escHtml(x.w.name)+'</span><span class="'+(x.live?'v':'d')+'">'+escHtml(x.p)+'</span></button>').join('')+'</div>'+
+    '<div class="ws-cbar">'+(E
+      ? '<button class="btn sm" onclick="wsCardsReset()"><i class="ti ti-refresh"></i> Reset to automatic</button><button class="btn sm acc" id="wsDone" onclick="wsCardsDone()"><i class="ti ti-check"></i> Done</button>'
+      : '<button class="btn sm" id="wsEditBtn" onclick="wsCardsEdit()" aria-label="Edit cards"><i class="ti ti-pencil"></i> Edit</button>')+'</div>'+
+    (E ? '<div class="ws-peeks editing" id="wsPeeks">'+E.ids.map((id,i)=>{ const w=list.find(x=>x.id===id); if(!w) return '';
+        return '<div class="ws-peek" data-id="'+escHtml(id)+'" style="--wt:'+tint(w)+'">'+
+          '<span class="ic"><i class="ti '+(w.icon||'ti-apps')+'"></i></span><span class="n">'+escHtml(w.name)+'</span>'+
+          '<button type="button" class="ws-px" onclick="wsCardDel('+i+')" aria-label="Remove '+escHtml(w.name)+'"><i class="ti ti-x"></i></button>'+
+          '<span class="ws-pmove"><button type="button" onclick="wsCardMove('+i+',-1)" aria-label="Move earlier"'+(i===0?' disabled':'')+'><i class="ti ti-chevron-left"></i></button>'+
+          '<button type="button" onclick="wsCardMove('+i+',1)" aria-label="Move later"'+(i===E.ids.length-1?' disabled':'')+'><i class="ti ti-chevron-right"></i></button></span></div>'; }).join('')+
+        (E.ids.length<6 ? '<button type="button" class="ws-peek ws-padd" onclick="wsCardPick()"><span class="ic"><i class="ti ti-plus"></i></span><span class="n">Add a card</span><span class="d">'+(6-E.ids.length)+' more possible</span></button>' : '')+'</div>'
+     : (peeks.length ? '<div class="ws-peeks" id="wsPeeks">'+peeks.map(x=>'<button type="button" class="ws-peek" data-id="'+escHtml(x.w.id)+'" data-n="'+escHtml((x.w.name||'').toLowerCase())+'" style="--wt:'+tint(x.w)+'" onclick="openWidget(\''+x.w.id+'\')">'+
+      '<span class="ic"><i class="ti '+(x.w.icon||(x.w.action?'ti-apps':'ti-external-link'))+'"></i>'+widgetCount(x.w)+'</span><span class="n">'+escHtml(x.w.name)+'</span><span class="'+(x.live?'v':'d')+'">'+pIc(x.w)+escHtml(x.p)+'</span></button>').join('')+'</div>' : ''))+
     '<div class="scr-sect"><h2>All widgets</h2><select class="ws-sort" aria-label="Sort widgets" onchange="wsSort(this.value)">'+
       [['custom','Your order'],['az','A to Z'],['za','Z to A'],['used','Most used']].map(o=>'<option value="'+o[0]+'"'+(wSort()===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'+
       '<button class="btn sm" onclick="manageWidgets()"><i class="ti ti-adjustments"></i> Manage</button></div>'+
@@ -11041,7 +11116,7 @@ function renderWScreen(){
 }
 function wsFilter(){
   const el=document.getElementById('wscreen'), q=(el.querySelector('#wsQ').value||'').trim().toLowerCase();
-  el.querySelectorAll('.ws-tile,.ws-peek,.ws-link').forEach(t=>t.classList.toggle('hide', !!q && !t.dataset.n.includes(q)));
+  el.querySelectorAll('.ws-tile,.ws-peeks:not(.editing) .ws-peek,.ws-link').forEach(t=>t.classList.toggle('hide', !!q && !(t.dataset.n||'').includes(q)));
   const out=el.querySelector('#wsFound');
   if(q.length<2){ out.innerHTML=''; return; }
   const hits=(S.tasks||[]).filter(t=>((t.name||'')+' '+(t.notes||'')).toLowerCase().includes(q)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,8);
@@ -11083,7 +11158,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-14-flat-bubbles';
+const APP_BUILD='2026-12-15-edit-widget-cards';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and

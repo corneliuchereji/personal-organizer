@@ -103,7 +103,8 @@ bump the SW `CACHE` whenever `sw.js` changes. Plain, friendly English — Cornel
   or a row opens it on Today. The bell, assistant and filter stay at the top right.
 - Computer: the bar is a menu on the left; weather + day list in the middle, month on the right.
 - Widgets screen (`#wscreen`, Release 2): search (widgets and tasks; a task hit opens its day), four
-  previews (widgets with a live `widgetPeek` first, then the next in your order), all widgets as tiles,
+  previews (widgets with a live `widgetPeek` first, then the next in your order; or the 0–6 cards he chose
+  with Edit, `settings.widgetCards` = widget ids, null = automatic, saved only on Done; `wsCards`, `_wsEdit`), all widgets as tiles,
   sort + Manage, Links. The old drop-down launcher (`toggleWidgets`) still exists but the bar no longer uses it.
 - Settings screen (`#sscreen`): topics in three groups; each opens the same Settings dialog showing only that
   topic (`openSettingsTopic` hides the other top-level blocks by their `.slabel`). "Everything on one page"
