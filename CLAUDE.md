@@ -145,3 +145,8 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   ANM station measured last hour (`anmNearest` in server.js, open data, credit "ANM"; kept in memory only, never
   in Upstash; at most one download per 20 min; none if over 25 km or 3 h old). Test with fake ANM and
   Open-Meteo answers: `node tests/station-weather.js` (own copy on :8791, fixture `tests/fixtures/anm-stations.json`).
+- Air and pollen 16 Dec 2026 (build 2026-12-16-air-pollen-night): Air and Pollen tiles in the weather panel (Copernicus CAMS
+  through Open-Meteo's air-quality API, free, no key, memory only, 30 min cache; `airFor`). Push kind `air` at 08:00
+  only on bad days (AQI over 60 or pollen high), can be turned off in Settings (`sendAirAlert`). Test with fake answers:
+  `node tests/air-pollen.js` (own copy on :8792). At night the weather words say "Clear" / "Partly cloudy", never
+  "Sunny" (`wmoLabel` with `is_day`).
