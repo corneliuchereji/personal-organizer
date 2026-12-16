@@ -3316,7 +3316,9 @@ function renderWx(){
   if(ico) ico.innerHTML=wxIconHtml(wx.cond, wx.now && wx.now.isDay===false);
   document.getElementById('wxT').textContent=wx.tempC+'°C';
   document.getElementById('wxMM').textContent='↑ '+wx.high+'° · ↓ '+wx.low+'°';
-  document.getElementById('wxC').textContent=wx.text;
+  // Night: an answer saved before the fix may still say "Sunny"; show "Clear" instead.
+  const night=wx.now && wx.now.isDay===false;
+  document.getElementById('wxC').textContent=night&&wx.text==='Sunny'?'Clear':night&&wx.text==='Partly sunny'?'Partly cloudy':wx.text;
   if(_wxDay>=wx.forecast.length) _wxDay=0;
   document.getElementById('wxDays').innerHTML=wx.forecast.map((d,i)=>
     '<div class="wx-day'+(i===_wxDay?' on':'')+'" role="button" tabindex="0" onclick="wxPickDay('+i+')" aria-label="'+escHtml(d.dow)+': show hour by hour">'+
@@ -11192,7 +11194,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-16-air-pollen';
+const APP_BUILD='2026-12-16-air-pollen-night';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and

@@ -1264,7 +1264,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-16-air-pollen';
+const BUILD_VERSION = '2026-12-16-air-pollen-night';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
@@ -2664,6 +2664,9 @@ const WMO_LABEL = {
   rainy:'Rainy', snow:'Snow', storm:'Thunderstorm', fog:'Foggy'
 };
 function wmoToCond(code){ return WMO_COND[code] || 'cloudy'; }
+// After dark there's no sun: "Sunny" reads "Clear", "Partly sunny" reads "Partly cloudy".
+const WMO_LABEL_NIGHT = { sunny:'Clear', partly_cloudy:'Partly cloudy' };
+function wmoLabel(cond, isDay){ return (isDay === false && WMO_LABEL_NIGHT[cond]) || WMO_LABEL[cond] || 'Cloudy'; }
 
 async function geocodeLocation(name) {
   const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=en&format=json`);
@@ -5175,7 +5178,7 @@ app.get('/api/weather', async (req, res) => {
       lat: Number(lat), lon: Number(lon),
       locName: label,
       tempC: Math.round(d.current.temperature_2m),
-      cond, text: showers ? 'Showers' : (WMO_LABEL[cond] || 'Cloudy'),
+      cond, text: showers ? 'Showers' : wmoLabel(cond, d.current.is_day == null ? undefined : !!d.current.is_day),
       high: forecast[0]?.high ?? null,
       low: forecast[0]?.low ?? null,
       now: {

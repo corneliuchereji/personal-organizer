@@ -23,9 +23,10 @@ const localNow=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/
 const p2=n=>String(n).padStart(2,'0');
 function days(){ const d=localNow(); return [0,1].map(n=>{const x=new Date(d); x.setDate(d.getDate()+n); return x.getFullYear()+'-'+p2(x.getMonth()+1)+'-'+p2(x.getDate());}); }
 function hoursOf(ds){ const h=[]; ds.forEach(t=>{ for(let i=0;i<24;i++) h.push(t+'T'+p2(i)+':00'); }); return h; }
+const sky=()=>{ try{ return fs.readFileSync(__dirname+'/sky','utf8').trim().split(',').map(Number); }catch(e){ return [3,1]; } };
 function meteo(){ const d=localNow(), ds=[0,1,2,3,4,5,6].map(n=>{const x=new Date(d); x.setDate(d.getDate()+n); return x.getFullYear()+'-'+p2(x.getMonth()+1)+'-'+p2(x.getDate());});
   const hours=hoursOf(ds), n=hours.length, fill=v=>Array(n).fill(v), f7=v=>Array(7).fill(v);
-  return { timezone:'Europe/Bucharest', current:{ time:ds[0]+'T'+p2(d.getHours())+':00', temperature_2m:1, apparent_temperature:-2, relative_humidity_2m:90, weather_code:3, wind_speed_10m:5, wind_gusts_10m:9, is_day:1, precipitation:0 },
+  return { timezone:'Europe/Bucharest', current:{ time:ds[0]+'T'+p2(d.getHours())+':00', temperature_2m:1, apparent_temperature:-2, relative_humidity_2m:90, weather_code:sky()[0], wind_speed_10m:5, wind_gusts_10m:9, is_day:sky()[1], precipitation:0 },
     hourly:{ time:hours, temperature_2m:fill(1), weather_code:fill(3), precipitation_probability:fill(5), precipitation:fill(0), wind_speed_10m:fill(5), uv_index:fill(0) },
     daily:{ time:ds, weather_code:f7(3), temperature_2m_max:f7(4), temperature_2m_min:f7(-2), precipitation_probability_max:f7(10), precipitation_sum:f7(0), sunrise:ds.map(t=>t+'T07:45'), sunset:ds.map(t=>t+'T16:35'), uv_index_max:f7(1), wind_speed_10m_max:f7(10), wind_gusts_10m_max:f7(20) } }; }
 function air(mode){ const ds=days(), hours=hoursOf(ds), n=hours.length, d=localNow();
@@ -94,6 +95,15 @@ const yield_ = [];
     check(a.aqi === 18 && a.band === 'good' && a.pm25 === 6 && a.pollen.length === 0 && a.season === false, 'clean winter day: air good, no pollen');
     await get(); await get('?lat=45.6891&lon=21.9031');
     check(+fs.readFileSync(path.join(RUN, 'air-calls'), 'utf8') === 1, 'air asked once for the same place, then kept in memory');
+    // Clear sky: "Sunny" by day, "Clear" at night (it once said Sunny at 10 PM).
+    fs.writeFileSync(path.join(RUN, 'sky'), '0,0');
+    let nt = await get('?lat=45.71&lon=21.95');
+    fs.writeFileSync(path.join(RUN, 'sky'), '0,1');
+    let dt = await get('?lat=45.72&lon=21.96');
+    fs.writeFileSync(path.join(RUN, 'sky'), '1,0');
+    let pn = await get('?lat=45.73&lon=21.97');
+    fs.unlinkSync(path.join(RUN, 'sky'));
+    check(nt.text === 'Clear' && dt.text === 'Sunny' && pn.text === 'Partly cloudy', 'clear night says "Clear", clear day "Sunny", partly clear night "Partly cloudy" — ' + [nt.text, dt.text, pn.text].join(', '));
     let r = await post('api/notify/air-test');
     check(r.ok && r.bad === false && r.sent === 0 && pushes().length === 0, 'good day: no air push');
     yield_.length = 0;
