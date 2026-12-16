@@ -141,3 +141,7 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   0–6 big cards (remove, move, add, mouse drag; `wsCards`, `_wsEdit`), saved on Done in
   `settings.widgetCards` (null = automatic, as before); Reset to automatic. Notes card: lock icon, not emoji
   (`tests/widget-cards.js`).
+- Lugoj station 16 Dec 2026 (build 2026-12-16-lugoj-station): the weather panel (Today) shows what the nearest
+  ANM station measured last hour (`anmNearest` in server.js, open data, credit "ANM"; kept in memory only, never
+  in Upstash; at most one download per 20 min; none if over 25 km or 3 h old). Test with fake ANM and
+  Open-Meteo answers: `node tests/station-weather.js` (own copy on :8791, fixture `tests/fixtures/anm-stations.json`).

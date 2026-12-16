@@ -1,6 +1,7 @@
 node_modules
 .env
 tests/.run/
+tests/.run-wx/
 tests/shots/
 tests/node_modules
 pushes.log

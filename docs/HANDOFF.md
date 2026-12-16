@@ -116,7 +116,8 @@ bump the SW `CACHE` whenever `sw.js` changes. Plain, friendly English — Cornel
 **Core**
 - Calendar (month grid, swipe) + day list; tasks with repeats (per-occurrence `doneDates`), priorities,
   groups, notes, several reminders each; "leave by" travel warnings (OSRM, optional OpenRouteService key).
-- Weather (Open-Meteo), sport follows (Highlightly, football-data.org, TheSportsDB, MotoGP) synced every 6 h.
+- Weather (Open-Meteo) plus the nearest ANM station's hourly reading (`anmNearest`, `station` in `/api/weather`,
+  memory only, fetched at most every 20 min, within 25 km and under 3 h old; `wxStationHtml`). Sport follows (Highlightly, football-data.org, TheSportsDB, MotoGP) synced every 6 h.
 - Web-push reminders from a server cron every minute; the bell lists alerts (snooze/clear).
 - Offline mode with queued edits; revision merge (`_rev`) so offline/multi-device edits are merged, not lost.
 - Backups: monthly in-app snapshots (restore/download) + optional PC folder auto-save.

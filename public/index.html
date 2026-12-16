@@ -1241,6 +1241,15 @@ select option:checked{background:#2E3A78;color:#fff}
 .wx-stat span{font-size:11px;color:var(--txt2)}
 .wx-stat b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 .wx-stat small{font-size:11px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The station reading: one full-width row above the tiles */
+.wx-meas{grid-column:1/-1;padding:9px 12px;border-radius:14px;background:rgba(var(--hi),.05);border:1px solid var(--border);min-width:0}
+.wx-meas-h{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt2)}
+.wx-meas-h i{font-size:15px;color:var(--accent);flex:none}
+.wx-meas-h span{flex:1;min-width:0}
+.wx-meas-h span b{color:var(--txt);font-weight:650}
+.wx-meas-t{font-size:17px;font-weight:700;color:var(--txt);font-variant-numeric:tabular-nums}
+.wx-meas-d{font-size:13px;color:var(--txt);margin-top:3px;line-height:1.35}
+.wx-meas-s{font-size:12px;color:var(--txt3);margin-top:2px}
 .wx-hours-h{padding:10px 14px 0;font-size:12px;font-weight:650;color:var(--txt2)}
 .wx-hours-h i{color:var(--accent)}
 .wx-hours{display:flex;gap:6px;overflow-x:auto;padding:8px 14px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
@@ -3347,7 +3356,7 @@ function wxRenderDetail(){
   }
   if(day.sunrise) tiles.push(tile('ti-sunrise','Sunrise',day.sunrise));
   if(day.sunset) tiles.push(tile('ti-sunset','Sunset',day.sunset));
-  st.innerHTML=tiles.join('');
+  st.innerHTML=(_wxDay===0?wxStationHtml(wx.station):'')+tiles.join('');
   const nowKey=(n.time||'').slice(0,13);
   let list;
   if(_wxDay===0){ let i=wx.hourly.findIndex(h=>h.t.slice(0,13)>=nowKey); if(i<0) i=0; list=wx.hourly.slice(i,i+24); }
@@ -3361,6 +3370,21 @@ function wxRenderDetail(){
       '<div class="wx-hour'+(k===0&&_wxDay===0?' now':'')+'"><span>'+lab+'</span>'+(k===0&&_wxDay===0?wxIconHtml(wx.cond, n.isDay===false):wxIconHtml(h.cond, wxIsNight(h.t, dayOf(h.t))))+'<b>'+((k===0&&_wxDay===0&&wx.tempC!=null)?wx.tempC:h.temp)+'°</b>'+
       '<small'+(h.rain>=10?'':' class="dry"')+'>💧'+h.rain+'%</small></div>';
   }).join('');
+}
+// What the nearest official weather station (ANM) measured last hour —
+// real readings next to the forecast. Lugoj has its own station.
+function wxStationHtml(s){
+  if(!s || s.temp==null) return '';
+  const t=(Math.round(s.temp*10)/10).toFixed(1).replace('-','\u2212');
+  const parts=[];
+  const what=s.phen||s.sky; if(what) parts.push(escHtml(what.charAt(0).toUpperCase()+what.slice(1)));
+  if(s.humidity!=null) parts.push(s.humidity+'% humidity');
+  if(s.wind!=null) parts.push(s.wind===0?'calm':s.wind+' km/h'+(s.windDir?' '+escHtml(s.windDir):''));
+  if(s.pressure!=null) parts.push(s.pressure+' mb'+(s.trend?', '+escHtml(s.trend):''));
+  if(s.snow!=null) parts.push(s.snow==='patchy'?'patchy snow on the ground':'snow '+s.snow+' cm');
+  const at=s.time?s.time.slice(11,16):'';
+  return '<div class="wx-meas"><div class="wx-meas-h"><i class="ti ti-map-pin"></i><span>Measured in <b>'+escHtml(s.name)+'</b>'+(s.km>=5?' ('+s.km+' km away)':'')+(at?' at '+at:'')+'</span><b class="wx-meas-t">'+t+'°</b></div>'+
+    (parts.length?'<div class="wx-meas-d">'+parts.join(' · ')+'</div>':'')+'<div class="wx-meas-s">Source: ANM, the national weather service</div></div>';
 }
 // ── Weather on event cards ──
 // The hourly forecast at the event's start (home weather location, next 7
@@ -11158,7 +11182,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-15-edit-widget-cards';
+const APP_BUILD='2026-12-16-lugoj-station';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and

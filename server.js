@@ -1264,7 +1264,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-15-edit-widget-cards';
+const BUILD_VERSION = '2026-12-16-lugoj-station';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
@@ -4947,6 +4947,88 @@ app.get('/api/travel/map', async (req, res) => {
   }catch(err){ res.status(500).json({ error: friendlyError(err) }); }
 });
 
+// ─── Measured weather: the nearest ANM station (Dec 2026) ───
+// The national weather service (Administrația Națională de Meteorologie)
+// publishes what its ~160 stations measured, once an hour, as open data
+// (CC BY 4.0, credit "ANM"). Lugoj has its own station. We keep the latest
+// list in memory only (never in Upstash) and fetch it at most every 20
+// minutes; if it fails, the forecast still shows, just without this line.
+const ANM_STATIONS_URL = process.env.ANM_STATIONS_URL || 'https://www.meteoromania.ro/wp-json/meteoapi/v2/starea-vremii';
+const ANM_TTL_MS = 20 * 60 * 1000, ANM_MAX_KM = 25;
+let _anm = { at: 0, list: null, pending: null };
+const ANM_PHEN = [   // longest first: "burnita cu depunere de polei" before "burnita"
+  ['burnita cu depunere de polei','freezing drizzle'], ['ploaie cu depunere de polei','freezing rain'],
+  ['ceata cu depunere de chiciura','freezing fog'], ['aversa de ninsoare','snow showers'], ['aversa ninsoare','snow showers'],
+  ['aversa de ploaie','rain showers'], ['aversa ploaie','rain showers'], ['ninsoare viscolita','blowing snow'],
+  ['aer cetos','misty'], ['ceata','fog'], ['burnita','drizzle'], ['lapovita','sleet'], ['ninsoare','snow'],
+  ['ploaie','rain'], ['grindina','hail'], ['descarcari electrice','thunder'], ['oraj','thunderstorm'],
+  ['vijelie','squall'], ['viscol','blizzard'], ['polei','glaze ice'], ['chiciura','rime'], ['bruma','frost'], ['roua','dew'],
+  ['vant tare','strong wind'], ['furtuna','storm']];
+const ANM_SKY = { 'cer senin':'clear sky', 'cer partial noros':'partly cloudy', 'cer variabil':'variable cloud',
+  'cer mai mult noros':'mostly cloudy', 'cer noros':'cloudy', 'cer acoperit':'overcast', 'cer invizibil':'sky hidden' };
+const ANM_TREND = { 'in scadere':'falling', 'in crestere':'rising', 'stationara':'steady', 'variabila':'changing' };
+const anmFold = v => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const anmAvail = v => { const t = anmFold(v); return t && t !== 'indisponibil' ? t : ''; };
+function anmPhen(v){
+  const t = anmAvail(v); if(!t) return null;
+  for(const [ro, en] of ANM_PHEN) if(t.includes(ro)) return en;
+  return t;                                   // unknown wording: show it as published
+}
+function anmDir(d){ return String(d||'').toUpperCase().replace(/V/g,'W'); }   // Romanian V(est) = W
+// One station from the feed -> our own shape (or null if it can't be read).
+function anmStation(f){
+  const p = (f && f.properties) || {}, c = (f && f.geometry && f.geometry.coordinates) || [];
+  const x = parseFloat(c[0]), y = parseFloat(c[1]);
+  if(!isFinite(x) || !isFinite(y)) return null;
+  // Coordinates are Web Mercator metres (EPSG:3857).
+  const R = 6378137, lon = x / R * 180 / Math.PI, lat = (2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * 180 / Math.PI;
+  const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
+  const m = /(\d{1,2})-(\d{1,2})-(\d{4})\D+(\d{1,2}):(\d{2})/.exec(String(p.actualizat || ''));
+  const time = m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}T${m[4].padStart(2,'0')}:${m[5]}` : null;
+  const w = /([\d.,]+)\s*m\/s(?:.*?:\s*([A-Z]+))?/i.exec(String(p.vant || ''));
+  const pr = /([\d.,]+)\s*mb\s*,?\s*(.*)$/i.exec(String(p.presiunetext || ''));
+  const sn = anmAvail(p.zapada), snm = /(\d+)\s*cm/.exec(sn);
+  const name = String(p.nume || '').trim().toLowerCase().replace(/(^|[\s-])\S/g, ch => ch.toUpperCase());
+  const temp = num(p.tempe);
+  if(!name || temp == null) return null;
+  return { name, lat, lon, time, temp,
+    humidity: num(p.umezeala),
+    wind: w ? Math.round(num(w[1]) * 3.6) : null, windDir: w && w[2] ? anmDir(w[2]) : null,
+    pressure: pr ? Math.round(num(pr[1])) : null, trend: pr ? (ANM_TREND[anmFold(pr[2])] || null) : null,
+    phen: anmPhen(p.fenomen_e), sky: ANM_SKY[anmAvail(p.nebulozitate)] || (anmAvail(p.nebulozitate) || null),
+    snow: snm ? +snm[1] : (sn.includes('discontinuu') ? 'patchy' : null) };
+}
+async function anmStations(){
+  if(_anm.list && Date.now() - _anm.at < ANM_TTL_MS) return _anm.list;
+  if(_anm.pending) return _anm.pending;
+  _anm.pending = (async () => {
+    try{
+      const r = await fetch(ANM_STATIONS_URL, { signal: AbortSignal.timeout(8000), headers: { 'Accept': 'application/json' } });
+      if(!r.ok) throw new Error('ANM ' + r.status);
+      const j = await r.json();
+      const list = (Array.isArray(j && j.features) ? j.features : []).map(anmStation).filter(Boolean);
+      if(list.length){ _anm.list = list; _anm.at = Date.now(); }
+      else _anm.at = Date.now() - ANM_TTL_MS + 5 * 60 * 1000;           // empty: try again in 5 min
+    }catch(e){ console.log('ANM stations:', e.message); _anm.at = Date.now() - ANM_TTL_MS + 5 * 60 * 1000; }
+    finally{ _anm.pending = null; }
+    return _anm.list;
+  })();
+  return _anm.pending;
+}
+function kmBetween(a, b, c, d){ const r = x => x * Math.PI / 180, R = 6371;
+  const h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+// The nearest station within 25 km whose reading is under 3 hours old, else null.
+async function anmNearest(lat, lon){
+  const list = await anmStations(); if(!list) return null;
+  let best = null, bd = Infinity;
+  for(const s of list){ const d = kmBetween(lat, lon, s.lat, s.lon); if(d < bd){ bd = d; best = s; } }
+  if(!best || bd > ANM_MAX_KM) return null;
+  if(best.time){ const nowLocal = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Bucharest' }));
+    if(nowLocal - new Date(best.time) > 3 * 3600 * 1000) return null; }
+  const { lat: _a, lon: _b, ...out } = best;
+  return { ...out, km: Math.round(bd), source: 'ANM' };
+}
+
 // GET /api/weather?q=Timisoara            -> geocodes the name first
 app.get('/api/weather', async (req, res) => {
   try {
@@ -5015,6 +5097,9 @@ app.get('/api/weather', async (req, res) => {
         uv: nowH ? nowH.uv : null
       },
       tz: d.timezone || null,
+      // What the nearest official station measured (null if none close or no fresh reading).
+      // Waits at most 3 s, so a slow ANM never holds up the forecast.
+      station: await Promise.race([anmNearest(Number(lat), Number(lon)), new Promise(r => setTimeout(() => r(null), 3000))]).catch(() => null),
       forecast, hourly
     });
   } catch (e) {
