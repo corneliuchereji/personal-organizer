@@ -117,7 +117,10 @@ bump the SW `CACHE` whenever `sw.js` changes. Plain, friendly English — Cornel
 - Calendar (month grid, swipe) + day list; tasks with repeats (per-occurrence `doneDates`), priorities,
   groups, notes, several reminders each; "leave by" travel warnings (OSRM, optional OpenRouteService key).
 - Weather (Open-Meteo) plus the nearest ANM station's hourly reading (`anmNearest`, `station` in `/api/weather`,
-  memory only, fetched at most every 20 min, within 25 km and under 3 h old; `wxStationHtml`). Sport follows (Highlightly, football-data.org, TheSportsDB, MotoGP) synced every 6 h.
+  memory only, fetched at most every 20 min, within 25 km and under 3 h old; `wxStationHtml`). Air quality and pollen
+  (Copernicus CAMS via Open-Meteo's free air-quality API, `airFor`, `air` in `/api/weather`, memory only, 30 min cache):
+  Air and Pollen tiles in the weather panel; push kind `air` at 08:00 only on days with AQI over 60 or high pollen
+  (`sendAirAlert`, once a day via `notifyState.airLast`; `tests/air-pollen.js`). Sport follows (Highlightly, football-data.org, TheSportsDB, MotoGP) synced every 6 h.
 - Web-push reminders from a server cron every minute; the bell lists alerts (snooze/clear).
 - Offline mode with queued edits; revision merge (`_rev`) so offline/multi-device edits are merged, not lost.
 - Backups: monthly in-app snapshots (restore/download) + optional PC folder auto-save.

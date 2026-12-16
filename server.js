@@ -1264,7 +1264,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-16-lugoj-station';
+const BUILD_VERSION = '2026-12-16-air-pollen';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
@@ -5029,6 +5029,92 @@ async function anmNearest(lat, lon){
   return { ...out, km: Math.round(bd), source: 'ANM' };
 }
 
+// ─── Air quality and pollen (Dec 2026) ───
+// Copernicus (CAMS) air quality forecast through Open-Meteo: free, no key. Kept in memory
+// per place for 30 minutes (never in Upstash). European AQI bands from the EEA; pollen
+// levels are rough grains-per-m³ bands per plant (ragweed and mugwort count at lower levels).
+const AIR_URL = process.env.AIR_URL || 'https://air-quality-api.open-meteo.com/v1/air-quality';
+const AIR_TTL_MS = 30 * 60 * 1000;
+const AIR_POLLEN = [ ['grass','Grass',[5,30,100]], ['birch','Birch',[10,50,200]], ['alder','Alder',[10,50,200]],
+  ['ragweed','Ragweed',[5,20,50]], ['mugwort','Mugwort',[5,20,50]], ['olive','Olive',[10,50,200]] ];
+const POLLEN_LEVELS = ['low','moderate','high','very high'];
+const _airCache = new Map();
+function aqiBand(v){ if(v == null || !isFinite(v)) return null;
+  return v <= 20 ? 'good' : v <= 40 ? 'fair' : v <= 60 ? 'moderate' : v <= 80 ? 'poor' : v <= 100 ? 'very poor' : 'extremely poor'; }
+function pollenLevel(v, t){ if(v == null || !isFinite(v) || v < 1) return null; let i = 0; while(i < 3 && v >= t[i]) i++; return i; }
+// Open-Meteo's answer -> { aqi, band, pm25, pm10, todayMax, todayBand, pollen:[…], season }
+function airSummary(d){
+  const c = d && d.current || {}, H = d && d.hourly || {}, times = H.time || [];
+  const r1 = v => v == null || !isFinite(v) ? null : Math.round(v);
+  const today = String(c.time || times[0] || '').slice(0, 10);
+  // Today's daytime hours (07–21) decide "today": what he is out in.
+  const idx = times.map((t, i) => [t, i]).filter(([t]) => t.slice(0, 10) === today && t.slice(11, 13) >= '07' && t.slice(11, 13) <= '21').map(([, i]) => i);
+  const maxOf = arr => { let m = null; for(const i of idx){ const v = arr && arr[i]; if(v != null && isFinite(v) && (m == null || v > m)) m = v; } return m; };
+  const todayMax = r1(maxOf(H.european_aqi));
+  let season = false;
+  const pollen = [];
+  for(const [k, name, t] of AIR_POLLEN){
+    const arr = H[k + '_pollen'];
+    if(Array.isArray(arr) && arr.some(v => v != null)) season = season || arr.some(v => v != null && v >= 1);
+    const m = maxOf(arr), lv = pollenLevel(m, t);
+    if(lv != null) pollen.push({ key: k, name, level: lv, label: POLLEN_LEVELS[lv], max: r1(m) });
+  }
+  pollen.sort((a, b) => b.level - a.level || b.max - a.max);
+  const aqi = r1(c.european_aqi);
+  return { time: c.time || null, aqi, band: aqiBand(aqi), pm25: r1(c.pm2_5), pm10: r1(c.pm10),
+    todayMax, todayBand: aqiBand(todayMax), pollen, season, source: 'Copernicus CAMS' };
+}
+async function airFor(lat, lon){
+  const key = (+lat).toFixed(2) + ',' + (+lon).toFixed(2), hit = _airCache.get(key);
+  if(hit && hit.val && Date.now() - hit.at < AIR_TTL_MS) return hit.val;
+  if(hit && hit.pending) return hit.pending;
+  const pending = (async () => {
+    try{
+      const url = AIR_URL + '?latitude=' + (+lat) + '&longitude=' + (+lon) +
+        '&current=european_aqi,pm2_5,pm10&hourly=european_aqi,' + AIR_POLLEN.map(p => p[0] + '_pollen').join(',') +
+        '&forecast_days=2&timezone=auto';
+      const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if(!r.ok) throw new Error('air ' + r.status);
+      const val = airSummary(await r.json());
+      if(val.aqi == null && !val.pollen.length) throw new Error('air: empty answer');
+      _airCache.set(key, { at: Date.now(), val });
+      if(_airCache.size > 20) _airCache.delete(_airCache.keys().next().value);
+      return val;
+    }catch(e){ console.log('Air quality:', e.message); _airCache.delete(key); return (hit && hit.val) || null; }
+  })();
+  _airCache.set(key, { ...(hit || {}), pending });
+  return pending;
+}
+// A morning push (08:00) when today's air is poor or worse, or a pollen is high. Kind "air"
+// (Settings → What notifies you). At most once a day; only a day that sends writes data.
+const AIR_ALERT_AT = '08:00';
+function airAlertText(a, place){
+  if(!a) return null;
+  const bad = a.todayMax != null && a.todayMax > 60, high = a.pollen.filter(p => p.level >= 2);
+  if(!bad && !high.length) return null;
+  const where = String(place || 'your area').replace(/,\s*[A-Z]{2}$/, '');
+  const pol = high.map(p => p.name.toLowerCase() + ' ' + p.label);
+  const title = bad ? 'Air quality ' + a.todayBand + ' today in ' + where
+                    : (high.length === 1 ? high[0].name + ' pollen ' + high[0].label : 'High pollen') + ' today in ' + where;
+  const lines = [];
+  if(bad) lines.push('Air index up to ' + a.todayMax + ' this daytime (' + a.todayBand + ').' + (a.pm25 != null ? ' Fine dust (PM2.5) now ' + a.pm25 + ' µg/m³.' : ''));
+  if(high.length) lines.push('Pollen: ' + pol.join(', ') + '.');
+  lines.push(bad ? 'Better to keep windows shut and outdoor effort short.' : 'If you have hay fever, take your medicine before going out.');
+  return { title, body: lines.join('\n') };
+}
+async function sendAirAlert(force){
+  const d = readData(), today = getToday();
+  if(!force){
+    const now = new Date(), hm = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+    if(hm !== AIR_ALERT_AT || (d.notifyState && d.notifyState.airLast === today)) return 0;
+  }
+  const st = d.settings || {}, lat = +st.wxLat || 45.689, lon = +st.wxLon || 21.903;
+  const t = airAlertText(await airFor(lat, lon), st.wxLocName || 'Lugoj');
+  if(!t) return 0;
+  if(!force){ const cur = readData(); cur.notifyState = { ...(cur.notifyState||{}), airLast: today }; writeData(cur); }
+  return sendWebPush(t.title, t.body, { date: today, tag: 'air', noBadge: true, kind: 'air' }, { kind: 'air', ttl: 6 * 3600 });
+}
+
 // GET /api/weather?q=Timisoara            -> geocodes the name first
 app.get('/api/weather', async (req, res) => {
   try {
@@ -5047,6 +5133,8 @@ app.get('/api/weather', async (req, res) => {
       `&hourly=temperature_2m,weather_code,precipitation_probability,precipitation,wind_speed_10m,uv_index` +
       `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max,wind_speed_10m_max,wind_gusts_10m_max` +
       `&forecast_days=7&timezone=auto`;
+    // Air quality is asked for at the same time; it waits at most 3 s like the station.
+    const airP = Promise.race([airFor(lat, lon), new Promise(r => setTimeout(() => r(null), 3000))]).catch(() => null);
     const r = await fetch(url);
     const d = await r.json();
     if (!d.current || !d.daily) return res.status(502).json({ error: 'Weather provider error' });
@@ -5099,6 +5187,7 @@ app.get('/api/weather', async (req, res) => {
       tz: d.timezone || null,
       // What the nearest official station measured (null if none close or no fresh reading).
       // Waits at most 3 s, so a slow ANM never holds up the forecast.
+      air: await airP,
       station: await Promise.race([anmNearest(Number(lat), Number(lon)), new Promise(r => setTimeout(() => r(null), 3000))]).catch(() => null),
       forecast, hourly
     });
@@ -6514,7 +6603,7 @@ app.get('/api/verse', async (req, res) => {
 // NOTIFICATION SETTINGS (Dec 2026): kinds he can turn off, quiet hours, morning summary.
 // Stored in settings.notify = { off:{kind:true}, quiet, quietFrom, quietTo, digest, digestAt }.
 // ═══════════════════════════════════════════════════
-const NOTIFY_KINDS = ['reminder','bot','botinfo','concert','plug','dev'];
+const NOTIFY_KINDS = ['reminder','bot','botinfo','concert','plug','dev','air'];
 function notifyCfg(d){
   const n = (d && d.settings && d.settings.notify) || {};
   const hm = (v, def) => /^\d{2}:\d{2}$/.test(String(v||'')) ? v : def;
@@ -6612,6 +6701,14 @@ app.post('/api/notify', (req, res) => {
 let _notifyCron = cron.schedule('* * * * *', async () => {
   try { await releaseHeldPushes(); } catch(e) { console.log('Quiet round-up failed:', e.message); }
   try { await sendDigest(false); } catch(e) { console.log('Morning summary failed:', e.message); }
+  try { await sendAirAlert(false); } catch(e) { console.log('Air alert failed:', e.message); }
+});
+// Settings → What notifies you → "Try the air alert now" (sends only if today is a bad day).
+app.post('/api/notify/air-test', async (req, res) => {
+  try { const st = readData().settings || {}; const a = await airFor(+st.wxLat || 45.689, +st.wxLon || 21.903);
+        const t = airAlertText(a, st.wxLocName || 'Lugoj'); const n = t ? await sendAirAlert(true) : 0;
+        res.json({ ok: true, sent: n, bad: !!t, air: a, ...(t || {}) }); }
+  catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 
 let _reminderCron = cron.schedule('* * * * *', async () => {

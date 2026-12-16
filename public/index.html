@@ -1240,6 +1240,7 @@ select option:checked{background:#2E3A78;color:#fff}
 .wx-stat i{font-size:15px;color:var(--accent)}
 .wx-stat span{font-size:11px;color:var(--txt2)}
 .wx-stat b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.wx-stat.warn b{color:var(--red)}
 .wx-stat small{font-size:11px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* The station reading: one full-width row above the tiles */
 .wx-meas{grid-column:1/-1;padding:9px 12px;border-radius:14px;background:rgba(var(--hi),.05);border:1px solid var(--border);min-width:0}
@@ -3333,6 +3334,8 @@ function renderWx(){
 // tapping another day shows that day's figures and its hours.
 let _wxDay=0;
 function wxPickDay(i){ _wxDay=i; renderWx(); const h=document.getElementById('wxHours'); if(h) h.scrollLeft=0; }
+function cap(s){ s=String(s||''); return s.charAt(0).toUpperCase()+s.slice(1); }
+function aqiBandOf(v){ return v==null?'':v<=20?'good':v<=40?'fair':v<=60?'moderate':v<=80?'poor':v<=100?'very poor':'extremely poor'; }
 function uvLabel(u){ if(u==null) return ''; return u<3?'Low':u<6?'Moderate':u<8?'High':u<11?'Very high':'Extreme'; }
 function wxIsNight(t, day){ const hm=String(t).slice(11,16); return !!(day && day.sunrise && day.sunset && (hm<day.sunrise.slice(0,3)+'00' || hm>=day.sunset)); }
 function wxRenderDetail(){
@@ -3349,6 +3352,13 @@ function wxRenderDetail(){
     if(n.humidity!=null) tiles.push(tile('ti-droplet','Humidity',n.humidity+'%'));
     const uv = n.uv!=null ? n.uv : day.uv;
     if(uv!=null) tiles.push(tile('ti-sun-high','UV now',Math.round(uv),uvLabel(uv)+(day.uv!=null?' · max '+Math.round(day.uv):'')));
+    // Air quality and pollen (Copernicus, through Open-Meteo). Pollen only in its season.
+    const a=wx.air;
+    if(a && a.band){ const bad=a.aqi>60;
+      tiles.push('<div class="wx-stat'+(bad?' warn':'')+'" title="European air quality index '+a.aqi+(a.todayMax!=null?', up to '+a.todayMax+' today':'')+'"><i class="ti ti-lungs"></i><span>Air</span><b>'+escHtml(cap(a.band))+'</b><small>'+
+        (a.todayMax!=null&&aqiBandOf(a.todayMax)!==a.band?escHtml(cap(aqiBandOf(a.todayMax)))+' later':(a.pm25!=null?'PM2.5 '+a.pm25:'Index '+a.aqi))+'</small></div>'); }
+    if(a && a.pollen && a.pollen.length){ const top=a.pollen[0], same=a.pollen.filter(p=>p.level===top.level).map(p=>p.name);
+      tiles.push('<div class="wx-stat'+(top.level>=2?' warn':'')+'"><i class="ti ti-plant-2"></i><span>Pollen today</span><b>'+escHtml(cap(top.label))+'</b><small>'+escHtml(same.slice(0,2).join(', '))+'</small></div>'); }
   } else {
     tiles.push(tile('ti-umbrella','Rain chance',day.rain+'%'));
     if(day.wind!=null) tiles.push(tile('ti-wind','Wind',day.wind+' km/h',day.gust?'gusts '+day.gust:''));
@@ -11182,7 +11192,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-16-lugoj-station';
+const APP_BUILD='2026-12-16-air-pollen';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
@@ -11607,6 +11617,7 @@ const NOTIFY_KIND_LIST=[
   ['concert','New concerts','Artists you follow'],
   ['plug','Smart plugs','When a schedule switches a plug'],
   ['dev','Dev tracker','Tasks done or tests failing'],
+  ['air','Air quality and pollen','At 08:00 on days with poor air or high pollen'],
 ];
 let _nf=null;
 async function renderNotifyBox(){
