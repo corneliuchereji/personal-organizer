@@ -209,6 +209,16 @@ made in this project.
   by, since}`; bot reads `GET /api/bot/control`; "Bot confirmed" once a bot reports `status.paused` matching.
   Warns if a bot runs in two places (Northflank and PC). Verified live 11 Nov with all 11 bots.
 - **Daily summary** push (`/api/bot/summary`).
+- **My shares (Dec 2026):** REAL shares he bought in Revolut, typed in by hand, tracked only (Revolut has no
+  API for its stock account; nothing is bought or sold, no bot sees it). Tab "My shares" in this widget + a card
+  on Overview; opens even with no bot connected. `d.shares.holdings[{ id, symbol, name, exchange, currency, type,
+  lots[], sold[], alerts[], lastAlertDay }]`, in `KEEP_SERVER_SIDE`, not in `/api/data`, included in `/api/backup`.
+  Routes `GET /api/shares`, `/api/shares/search`, `/api/shares/chart`, `POST /api/shares/<holding|lot|sell|alert|
+  alert-on|delete-…|test>`. Prices: Yahoo Finance chart/search (free, no key), memory only (`_shQuotes`: 5 min while
+  open, hourly when closed). € via `bnrRates`. Average price = price paid only; gain/loss after fees.
+  Alerts (`sharesCheck`, cron every minute): kinds mine / level / day / start / value, once or every time with a
+  re-arm margin, at most one a day per share, only while the market is open; push kind `shares` + bell (type bot,
+  tab shares). Saves only on his edits and when an alert fires or re-arms (lazy). Test: `node tests/real-shares.js`.
 
 ---
 
@@ -228,7 +238,7 @@ only protection (rotate with "Generate a new address").
 Tools: `list_day`, `upcoming`, `add_task`, `complete_task`, `delete_task`, `add_sport_event`,
 `delete_sport_event`, `bible_status`, `bible_mark_session`, `concerts_upcoming`, `follow_artist`,
 `shopping_list`, `add_to_shopping_list`, `exchange_rate`, `smart_plug`, `entries_list`, `entry_add`,
-`entry_cancel`, `bot_status` (includes emergency stop + items fund line), `bot_pause` (only when Corneliu asks),
+`entry_cancel`, `bot_status` (includes emergency stop + items fund line), `shares_status` (My shares, read-only), `bot_pause` (only when Corneliu asks),
 `dev_roadmap`, `dev_tasks_list`, `dev_task_get`, `dev_task_add`, `dev_task_update`.
 
 ---

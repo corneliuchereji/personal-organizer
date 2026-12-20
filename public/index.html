@@ -1718,6 +1718,80 @@ select option:checked{background:#2E3A78;color:#fff}
 .bte-chips{display:flex;flex-wrap:wrap;gap:6px}
 .bte-chips span{display:inline-flex;align-items:center;gap:4px;padding:4px 6px 4px 10px;border-radius:99px;background:rgba(247,147,26,.15);border:1px solid rgba(247,147,26,.45);font-size:12.5px}
 .bte-chips span button{border:0;background:none;color:var(--txt2);cursor:pointer;font-size:14px;padding:0 2px;display:inline-flex}
+/* ── My shares (real shares, tracked only) ── */
+.ms-up{color:var(--green)!important}.ms-dn{color:var(--red)!important}
+html[data-look="b"] .ms-up{color:#15803d!important}html[data-look="b"] .ms-dn{color:#b91c1c!important}
+.ms-real{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;border-radius:12px;border:1px dashed var(--border);background:rgba(var(--hi),.03);font-size:12.5px;color:var(--txt2);line-height:1.45;margin-bottom:10px}
+.ms-real i{font-size:17px;color:var(--accent);margin-top:1px}.ms-real b{color:var(--txt)}
+.ms-note{font-size:12.5px;color:var(--txt2);margin:0 0 10px}.ms-note .err{color:var(--red)}.ms-note i{vertical-align:-2px}
+.ms-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:18px 12px}
+.ms-empty > i{font-size:30px;color:var(--txt3)}.ms-empty p{font-size:13px;color:var(--txt2);line-height:1.5;margin:0 0 4px;max-width:420px}
+.ms-tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.ms-tot div{padding:10px 11px;border-radius:14px;background:rgba(var(--hi),.04);border:1px solid var(--border);min-width:0}
+.ms-tot small,.ms-nums small{display:block;font-size:12px;color:var(--txt3)}
+.ms-tot b{display:block;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ms-sub{font-size:12px;color:var(--txt3);line-height:1.45;margin:4px 0 8px}
+.ms-list,.ms-lots,.ms-als{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+.ms-row{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;text-align:left;padding:10px 12px;border-radius:14px;background:rgba(var(--hi),.04);border:1px solid var(--border);color:var(--txt);font:inherit;cursor:pointer}
+.ms-row:active{background:rgba(var(--hi),.08)}
+.ms-row-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ms-row-l b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-row-l small,.ms-row-r small{font-size:12px;color:var(--txt3)}
+.ms-row-r{display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ms-row-r b{font-size:14px}
+.ms-tag{font-size:12px;font-weight:650;padding:3px 9px;border-radius:99px;background:rgba(var(--hi),.08);color:var(--txt)}
+.ms-tag.fund{background:none;border:1px dashed var(--border);color:var(--txt3)}
+.ms-sum{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:10px 0 0;padding:11px 12px;border-radius:14px;border:1px dashed var(--border);background:rgba(var(--hi),.03);color:var(--txt);font:inherit;cursor:pointer}
+.ms-sum > i{font-size:20px;color:var(--accent)}.ms-sum > i:last-child{font-size:16px;color:var(--txt3)}
+.ms-sum > span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ms-sum b{font-size:13.5px}.ms-sum b small{font-weight:500;color:var(--txt3);font-size:12px}
+.ms-sum > span > small{font-size:12px;color:var(--txt3);line-height:1.4}
+.ms-sum-n{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.ms-sum-n em{font-style:normal}.ms-sum-n em:first-child{font-weight:700;font-size:15px}
+.ms-head{display:flex;flex-direction:column;gap:2px;margin:2px 0 6px}
+.ms-head b{font-size:18px;font-family:var(--font-d)}.ms-head small{font-size:12px;color:var(--txt3)}
+.ms-mkt{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--txt2)}
+.ms-mkt.on i{color:var(--green)}.ms-mkt.err{color:var(--red)}
+.ms-px{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.ms-px b{font-size:24px}.ms-px span{font-size:13px}
+.ms-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ms-nums div{padding:8px 10px;border-radius:12px;background:rgba(var(--hi),.04);min-width:0}
+.ms-nums b{display:block;font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ms-nums em{display:block;font-style:normal;font-size:12px;color:var(--txt2);font-variant-numeric:tabular-nums}
+@media (max-width:420px){ .ms-nums{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:360px){ .ms-tot{grid-template-columns:1fr 1fr} .ms-tot div:first-child{grid-column:1/-1} }
+.ms-rng{display:flex;gap:4px;margin:12px 0 4px;overflow-x:auto;scrollbar-width:none}
+.ms-rng::-webkit-scrollbar{display:none}
+.ms-rng button{flex:0 0 auto;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--border);background:none;color:var(--txt2);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.ms-rng button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ms-chart{min-height:220px}
+.ms-chart .bt-nochart{margin-top:0}
+.ms-lot,.ms-al{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 11px;border-radius:12px;background:rgba(var(--hi),.04);border:1px solid var(--border)}
+.ms-lot > span,.ms-al > span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ms-lot b,.ms-al b{font-size:13.5px;font-variant-numeric:tabular-nums}
+.ms-lot small,.ms-al small{font-size:12px;color:var(--txt3);line-height:1.4}
+.ms-al.off > span{opacity:.55}
+.ms-ib{flex:0 0 44px;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--txt2);font-size:18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.ms-sw{flex:0 0 auto;width:48px;height:44px;border:0;background:none;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.ms-sw i{position:relative;width:40px;height:24px;border-radius:99px;background:rgba(var(--hi),.16);transition:background .2s}
+.ms-sw i::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--txt);transition:transform .2s}
+.ms-sw.on i{background:var(--accent)}.ms-sw.on i::after{transform:translateX(16px);background:var(--accent-ink)}
+@media (prefers-reduced-motion:reduce){ .ms-sw i,.ms-sw i::after{transition:none} }
+.ms-pre{margin-top:8px}.ms-pre button{min-height:40px}
+.ms-f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--txt2)}
+.ms-f .bte-in{width:100%}
+.ms-seg{margin:0}.ms-seg button{min-height:40px}
+.ms-unit{font-size:14px;font-weight:650;color:var(--txt2);min-width:20px}
+.ms-kinds{display:flex;flex-direction:column;gap:6px}
+.ms-kinds button{display:flex;flex-direction:column;gap:2px;text-align:left;padding:9px 12px;min-height:44px;border-radius:12px;border:1px solid var(--border);background:rgba(var(--hi),.03);color:var(--txt);font:inherit;cursor:pointer}
+.ms-kinds button b{font-size:13.5px}.ms-kinds button small{font-size:12px;color:var(--txt3)}
+.ms-kinds button.on{border-color:var(--accent);background:rgba(var(--hi),.08);box-shadow:inset 3px 0 0 var(--accent)}
+.ms-prev{font-size:12.5px;color:var(--txt2);line-height:1.45;padding:8px 10px;border-radius:10px;background:rgba(var(--hi),.04)}
+.ms-prev i{vertical-align:-2px}
+.ms-chk{display:flex;align-items:center;gap:9px;min-height:40px;font-size:13px;color:var(--txt);cursor:pointer}
+.ms-chk input{width:20px;height:20px;accent-color:var(--accent)}
+@media (hover:hover) and (pointer:fine){ .ms-row:hover,.ms-sum:hover{background:rgba(var(--hi),.07)} .ms-ib:hover{background:rgba(var(--hi),.07);color:var(--txt)} .ms-rng button:not(.on):hover{color:var(--txt)} }
+
 .bte-cur{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden}
 .bte-cur button{padding:7px 10px;border:0;background:none;color:var(--txt2);font:inherit;font-size:13px;cursor:pointer}
 .bte-cur button.on{background:rgba(247,147,26,.2);color:var(--txt)}
@@ -6204,7 +6278,9 @@ let _btSince=0, _btTab=null, _btCur=null;
 async function openBot(tab, item){
   if(tab==='entries'){ _btMain='entries'; _btEnOpen=null; _btEnForm=null; }
   if(tab==='items'){ _btMain='items'; _btItemPage=item||null; }
+  if(tab==='shares'){ _btMain='shares'; _msOpen=item||null; _msForm=null; _msNote=''; }
   btEnLoad().then(()=>{ if(['entries','overview'].includes(btMainGet())) btRender(); });
+  msLoad().then(()=>{ if(['shares','overview'].includes(btMainGet())) btRender(); });
   showModal('Trading bot', '<div id="btBody" class="bt-body"><div class="cc-empty"><i class="ti ti-loader-2"></i> Loading…</div></div>',
     '<span class="msp"></span><button class="btn acc" onclick="closeModal()">Done</button>');
   await loadBot();
@@ -6563,15 +6639,20 @@ function btRender(newN){
   if(newN===undefined) newN=0;
   const b=_bt||{};
   if(b.error){ el.innerHTML='<div class="cc-msg" style="color:var(--red)">'+escHtml(b.error)+'</div><div style="text-align:center;margin-top:10px"><button class="sh-chip" onclick="openBot()"><i class="ti ti-refresh"></i> Try again</button></div>'; return; }
+  // My shares doesn't depend on the bots: it opens even when none is connected.
+  const msOnly='<button class="sh-chip" style="margin-top:12px" onclick="btMainSet(\'shares\')"><i class="ti ti-briefcase"></i> My shares</button>';
+  if((!b.connected||!((b.bots&&b.bots.length)||b.status)) && btMainGet()==='shares'){
+    el.innerHTML='<button class="sh-chip bte-back" onclick="btMainSet(\'overview\')"><i class="ti ti-arrow-left"></i> Trading bot</button>'+msTabHtml(); if(_msOpen&&!_msForm) msChart(); return;
+  }
   if(!b.connected){
     el.innerHTML='<div class="bt-empty"><i class="ti ti-plug-connected"></i><div><b>Not connected yet</b>'+
-      '<p>Open Settings → Private → <b>Trading bot</b>, create a key and copy the two lines it shows into the bot’s <code>.env</code> file. The bot then reports here every 5 minutes.</p></div></div>';
+      '<p>Open Settings → Private → <b>Trading bot</b>, create a key and copy the two lines it shows into the bot’s <code>.env</code> file. The bot then reports here every 5 minutes.</p></div></div>'+msOnly;
     return;
   }
   // One tab per bot (main, practice-btc, practice-eth …).
   const bots=(b.bots&&b.bots.length)?b.bots.filter(x=>x.status):(b.status?[{ id:'main', name:'Main bot', role:'main', symbol:'BTC/EUR', status:b.status, trades:b.trades, equity:b.equity, lastSeen:b.lastSeen, running:b.running }]:[]);
   if(!bots.length){
-    el.innerHTML='<div class="bt-empty"><i class="ti ti-clock"></i><div><b>Waiting for the first report</b><p>The key is set. Start the bot on the PC (porneste-bot.bat) — it reports within a minute.</p></div></div>';
+    el.innerHTML='<div class="bt-empty"><i class="ti ti-clock"></i><div><b>Waiting for the first report</b><p>The key is set. Start the bot on the PC (porneste-bot.bat) — it reports within a minute.</p></div></div>'+msOnly;
     return;
   }
   // Menu (IB-31): Overview · Bots · Entries · Items · Simulations. Items and
@@ -6579,14 +6660,15 @@ function btRender(newN){
   const ctl=btCtlHtml(b, bots);
   const fund=btFund(bots), itemsAll=btAllItems(bots), simsBot=bots.find(x=>(x.simulations||[]).length);
   let M=btMainGet();
-  const menu=[['overview','Overview','ti-layout-dashboard'],['bots','Bots','ti-robot'],['entries','Entries','ti-list-check'],(itemsAll.length||fund)&&['items','Items','ti-coins'],simsBot&&['sims','Simulations','ti-chart-line']].filter(Boolean);
+  const menu=[['overview','Overview','ti-layout-dashboard'],['bots','Bots','ti-robot'],['entries','Entries','ti-list-check'],(itemsAll.length||fund)&&['items','Items','ti-coins'],simsBot&&['sims','Simulations','ti-chart-line'],['shares','My shares','ti-briefcase']].filter(Boolean);
   if(!menu.some(m=>m[0]===M)) M=_btMain='overview';
   // Badge only when an entry needs you (error); running entries show no number.
   const enN=_btEn&&_btEn.entries?_btEn.entries.filter(x=>btEnState(x)==='error').length:0;
   const nav='<div class="btd-nav" role="tablist">'+menu.map(m=>'<button role="tab" aria-selected="'+(M===m[0])+'" class="'+(M===m[0]?'on':'')+'" onclick="btMainSet(\''+m[0]+'\')"><i class="ti '+m[2]+'"></i><span>'+m[1]+'</span>'+(m[0]==='entries'&&enN?'<small class="err" title="Needs attention">'+enN+'</small>':'')+'</button>').join('')+'</div>';
   const honest='<div class="bt-honest">Practice and simulation results are not a recommendation to invest.</div>';
   btLwcClear();
-  if(M==='overview'){ el.innerHTML=ctl+nav+btDashHtml(b,bots)+honest; btDashChart(bots); return; }
+  if(M==='overview'){ el.innerHTML=ctl+nav+btDashHtml(b,bots)+msSummaryHtml()+honest; btDashChart(bots); return; }
+  if(M==='shares'){ el.innerHTML=ctl+nav+msTabHtml(); btNavShow(el); if(_msOpen&&!_msForm) msChart(); return; }
   if(M==='entries'){ el.innerHTML=ctl+nav+btEntriesHtml(); return; }
   if(M==='items'){ el.innerHTML=ctl+nav+btItemsTab(bots)+honest; if(_btItemPage){ const it=itemsAll.find(i=>i.id===_btItemPage); if(it) btItemChart(it); } return; }
   if(M==='sims'){ _btCur=simsBot; el.innerHTML=ctl+nav+btSimsHtml(simsBot)+honest; btSimChart(); return; }
@@ -6600,6 +6682,274 @@ function btRender(newN){
   _btView='overview';
   el.innerHTML=ctl+nav+seg+tabs+btOverviewHtml(b,cur,newN)+honest;
   btChart();
+}
+// ── My shares (Dec 2026) ──
+// REAL shares he bought in Revolut and typed in here. Tracked only: nothing is bought or
+// sold from the app, and the bots never see them. Prices come from the server (Yahoo
+// Finance, cached in its memory); every change is saved by /api/shares/<change>.
+let _ms=null, _msOpen=null, _msForm=null, _msBusy=false, _msRange='1m', _msNote='', _msSearchT=null;
+const MS_SIGN={ USD:'$', EUR:'€', GBP:'£', CHF:'CHF ', JPY:'¥', CAD:'C$' };
+function msMoney(v,cur,dp){ if(v==null||!isFinite(v)) return '–'; const a=Math.abs(v), n=(a>=10000?Math.round(a).toLocaleString('en-GB'):a.toLocaleString('en-GB',{minimumFractionDigits:dp==null?2:dp,maximumFractionDigits:dp==null?2:Math.max(dp,2)}));
+  const neg=v<0?'−':''; if(cur==='GBp') return neg+n+'p'; const s=MS_SIGN[cur]; return s ? neg+s+n : neg+n+' '+(cur||''); }
+function msSigned(v,cur){ if(v==null||!isFinite(v)) return '–'; return (v>0?'+':'')+msMoney(v,cur); }
+function msPct(v){ if(v==null||!isFinite(v)) return ''; return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(Math.abs(v)>=100?0:1)+'%'; }
+const msCls=v=>v>0?'ms-up':v<0?'ms-dn':'';
+const msNum=v=>(+v).toLocaleString('en-GB',{maximumFractionDigits:6});
+function msDay(ds){ return new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
+function msWhen(ms){ const t=new Date(ms), today=new Date().toDateString()===t.toDateString();
+  return (today?'':t.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' ')+t.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
+async function msLoad(){
+  try{ const r=await fetch('/api/shares',{cache:'no-store'}); const j=await r.json(); if(!r.ok||j.error) throw new Error(j.error||'Couldn’t load My shares.'); _ms=j; }
+  catch(e){ _ms={ ...(_ms||{ holdings:[] }), error: friendlyErr(e) }; }
+  return _ms;
+}
+async function msPost(op, body){
+  if(_msBusy) return null; _msBusy=true;
+  try{ const r=await fetch('/api/shares/'+op,{ method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body||{}) });
+       const j=await r.json(); if(!r.ok||j.error) throw new Error(j.error||'That didn’t save. Try again.');
+       if(j.holdings) _ms=j; return j; }
+  catch(e){ _msNote='<span class="err"><i class="ti ti-alert-circle"></i> '+escHtml(friendlyErr(e))+'</span>'; btRender(); return null; }
+  finally{ _msBusy=false; }
+}
+function msH(id){ return ((_ms&&_ms.holdings)||[]).find(h=>h.id===id); }
+const MS_REAL='<div class="ms-real"><i class="ti ti-shield-check"></i><span><b>Real money · tracked only.</b> Buy and sell in Revolut.</span></div>';
+// Overview: one small card.
+function msSummaryHtml(){
+  const hs=(_ms&&_ms.holdings)||[], held=hs.filter(h=>h.calc.held>0), t=(_ms&&_ms.totals)||{};
+  if(!hs.length) return '<button class="ms-sum" onclick="btMainSet(\'shares\')"><i class="ti ti-briefcase"></i><span><b>My shares</b><small>Track real shares you bought in Revolut, with your own price alerts.</small></span><i class="ti ti-chevron-right"></i></button>';
+  return '<button class="ms-sum" onclick="btMainSet(\'shares\')"><i class="ti ti-briefcase"></i><span><b>My shares <small>real money · tracked only</small></b>'+
+    '<span class="ms-sum-n"><em>'+msMoney(t.valueEur,'EUR')+'</em><em class="'+msCls(t.dayEur)+'">Today '+msSigned(t.dayEur,'EUR')+'</em><em class="'+msCls(t.gainEur)+'">Gain/loss '+msSigned(t.gainEur,'EUR')+'</em></span>'+
+    '<small>'+held.length+' share'+(held.length===1?'':'s')+' held</small></span><i class="ti ti-chevron-right"></i></button>';
+}
+function msTabHtml(){
+  const note=_msNote?'<div class="ms-note">'+_msNote+'</div>':'';
+  if(!_ms) return MS_REAL+'<div class="cc-empty"><i class="ti ti-loader-2"></i> Loading…</div>';
+  if(_msForm) return MS_REAL+note+msFormHtml();
+  const h=_msOpen&&msH(_msOpen);
+  if(h) return MS_REAL+note+msHoldingHtml(h);
+  _msOpen=null;
+  const hs=_ms.holdings||[], t=_ms.totals||{};
+  let out=MS_REAL+note+(_ms.error?'<div class="ms-note"><span class="err"><i class="ti ti-alert-circle"></i> '+escHtml(_ms.error)+'</span></div>':'');
+  if(!hs.length) return out+'<div class="ms-empty"><i class="ti ti-briefcase"></i><b>No shares yet</b><p>Add a share you bought in Revolut: search for the company, then type how many shares, the price you paid and the date. The app follows the price and tells you when it moves the way you choose.</p>'+
+    '<button class="btn acc" onclick="msNew()"><i class="ti ti-plus"></i> Add a share</button></div>';
+  out+='<div class="ms-tot"><div><small>Value now</small><b>'+msMoney(t.valueEur,'EUR')+'</b></div><div><small>Today</small><b class="'+msCls(t.dayEur)+'">'+msSigned(t.dayEur,'EUR')+'</b></div><div><small>Gain/loss</small><b class="'+msCls(t.gainEur)+'">'+msSigned(t.gainEur,'EUR')+'</b></div></div>'+
+    (t.realisedEur?'<div class="ms-sub">From shares already sold: <b class="'+msCls(t.realisedEur)+'">'+msSigned(t.realisedEur,'EUR')+'</b></div>':'')+
+    (t.missing?'<div class="ms-sub">'+t.missing+' share'+(t.missing===1?'':'s')+' left out of the € totals: no price or exchange rate right now.</div>':'');
+  out+='<div class="ms-list">'+hs.map(h=>{ const c=h.calc;
+    return '<button class="ms-row" onclick="msGo(\''+h.id+'\')"><span class="ms-row-l"><b>'+escHtml(h.name)+'</b><small>'+escHtml(h.symbol)+(h.exchange?' · '+escHtml(h.exchange):'')+' · '+(c.held>0?msNum(c.held)+' share'+(c.held===1?'':'s'):'all sold')+'</small></span>'+
+      '<span class="ms-row-r">'+(c.price!=null?'<b>'+(c.held>0?msMoney(c.valueEur!=null?c.valueEur:c.value, c.valueEur!=null?'EUR':h.currency):msMoney(c.price,h.currency))+'</b>'+
+        '<small class="'+msCls(c.dayPct)+'">'+msPct(c.dayPct)+' today</small>'+(c.held>0?'<small class="'+msCls(c.gain)+'">'+msPct(c.gainPct)+' overall</small>':''):'<small>'+(h.error?'No price right now':'…')+'</small>')+'</span></button>';
+  }).join('')+'</div>'+
+  '<div class="bte-acts"><button class="btn acc" onclick="msNew()"><i class="ti ti-plus"></i> Add a share</button></div>'+
+  '<div class="bte-src">Prices: Yahoo Finance, about every 5 minutes while the market is open. € at the '+escHtml((_ms.fx&&_ms.fx.source)||'BNR')+' rate'+(_ms.fx&&_ms.fx.date?' of '+escHtml(msDay(_ms.fx.date)):'')+'. Not advice.</div>';
+  return out;
+}
+function msMarketLine(h){
+  const c=h.calc;
+  if(c.price==null) return '<div class="ms-mkt err"><i class="ti ti-alert-circle"></i> '+escHtml(h.error||'No price right now.')+'</div>';
+  if(c.stale) return '<div class="ms-mkt err"><i class="ti ti-clock-exclamation"></i> Price couldn’t be updated · last price '+escHtml(msWhen(c.time))+'</div>';
+  return c.open ? '<div class="ms-mkt on"><i class="ti ti-point-filled"></i> Market open · price at '+escHtml(msWhen(c.time))+'</div>'
+                : '<div class="ms-mkt"><i class="ti ti-moon"></i> Market closed · last price '+escHtml(msWhen(c.time))+'</div>';
+}
+const MS_KIND={ mine:'From my price', level:'Price level', day:'In one day', start:'From a starting point', value:'My value' };
+function msAlertDesc(a,h){
+  const cur=h.currency, d=a.dir, v=a.value;
+  const ud=d==='up'?'up':d==='down'?'down':'up or down';
+  if(a.kind==='mine') return (d==='up'?'Up':'Down')+' '+v+'% or more from my price'+(h.calc.avg?' ('+msMoney(h.calc.avg*(1+(d==='up'?v:-v)/100),cur)+')':'');
+  if(a.kind==='level') return 'Price goes '+(d==='up'?'above ':'below ')+msMoney(v,cur);
+  if(a.kind==='day') return 'Moves '+ud+' more than '+v+'% in one day';
+  if(a.kind==='start') return 'Moves '+ud+' '+v+'% from '+msMoney(a.startPrice,cur)+(a.createdAt?' (price on '+new Date(a.createdAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+')':'');
+  return 'My shares are worth '+(d==='up'?'more':'less')+' than '+msMoney(v,'EUR');
+}
+function msHoldingHtml(h){
+  const c=h.calc, cur=h.currency, eur=c.eurPer&&cur!=='EUR';
+  const lot=(x,sale)=>'<div class="ms-lot"><span><b>'+msNum(x.shares)+' × '+msMoney(x.price,cur)+'</b><small>'+(sale?'Sold ':'Bought ')+escHtml(msDay(x.date))+(x.fees?' · fees '+msMoney(x.fees,x.feesCur||cur):'')+(x.note?' · '+escHtml(x.note):'')+'</small></span>'+
+    '<button class="ms-ib" aria-label="Edit" onclick="msEdit(\''+(sale?'sell':'lot')+'\',\''+x.id+'\')"><i class="ti ti-pencil"></i></button></div>';
+  const alerts=(h.alerts||[]).map(a=>'<div class="ms-al'+(a.on?'':' off')+'"><span><b>'+escHtml(a.name||MS_KIND[a.kind])+'</b><small>'+escHtml(msAlertDesc(a,h))+'</small>'+
+      '<small>'+(a.mode==='once'?'Once':'Every time')+(a.marketOnly!==false?' · market hours':'')+(a.oncePerDay!==false?' · once a day':'')+
+      (a.lastFiredAt?' · last sent '+escHtml(msWhen(a.lastFiredAt)):'')+(a.on&&a.armed===false?' · waits until the price moves back':'')+'</small></span>'+
+    '<button class="ms-sw'+(a.on?' on':'')+'" role="switch" aria-checked="'+(!!a.on)+'" aria-label="Alert on or off" onclick="msAlertOn(\''+a.id+'\','+(!a.on)+')"><i></i></button>'+
+    '<button class="ms-ib" aria-label="Edit alert" onclick="msEdit(\'alert\',\''+a.id+'\')"><i class="ti ti-pencil"></i></button></div>').join('');
+  return '<button class="sh-chip bte-back" onclick="msGo(null)"><i class="ti ti-arrow-left"></i> All shares</button>'+
+    '<div class="ms-head"><b>'+escHtml(h.name)+'</b><small>'+escHtml(h.symbol)+(h.exchange?' · '+escHtml(h.exchange):'')+' · '+(h.type==='fund'?'Fund':'Share')+' · '+escHtml(cur)+'</small></div>'+
+    msMarketLine(h)+
+    (c.price!=null?'<div class="ms-px"><b>'+msMoney(c.price,cur)+'</b><span class="'+msCls(c.dayPct)+'">'+msPct(c.dayPct)+' today'+(c.dayAbs!=null&&c.held>0?' · '+msSigned(c.dayAbs,cur)+' on yours':'')+'</span></div>':'')+
+    '<div class="ms-nums">'+
+      '<div><small>Shares held</small><b>'+msNum(c.held)+'</b></div>'+
+      '<div><small>Average price</small><b>'+msMoney(c.avg,cur)+'</b></div>'+
+      '<div><small>Value</small><b>'+msMoney(c.value,cur)+'</b>'+(eur&&c.valueEur!=null?'<em>'+msMoney(c.valueEur,'EUR')+'</em>':'')+'</div>'+
+      '<div><small>Gain/loss</small><b class="'+msCls(c.gain)+'">'+msSigned(c.gain,cur)+'</b><em class="'+msCls(c.gain)+'">'+msPct(c.gainPct)+(eur&&c.gainEur!=null?' · '+msSigned(c.gainEur,'EUR'):'')+'</em></div>'+
+      '<div><small>Fees paid</small><b>'+msMoney(c.fees,cur)+'</b></div>'+
+      ((h.sold||[]).length?'<div><small>From shares sold</small><b class="'+msCls(c.realised)+'">'+msSigned(c.realised,cur)+'</b>'+(eur&&c.realisedEur!=null?'<em>'+msSigned(c.realisedEur,'EUR')+'</em>':'')+'</div>':'')+
+    '</div>'+
+    '<div class="ms-sub">Gain/loss is after fees'+(eur?'; € at today’s rate':'')+'.</div>'+
+    '<div class="ms-rng" role="tablist">'+[['1d','1D'],['1w','1W'],['1m','1M'],['1y','1Y'],['all','Since bought']].map(r=>'<button role="tab" class="'+(_msRange===r[0]?'on':'')+'" onclick="msRangeSet(\''+r[0]+'\')">'+r[1]+'</button>').join('')+'</div>'+
+    '<div id="msChart" class="ms-chart"><div class="bt-nochart"><i class="ti ti-loader-2"></i> Loading the chart…</div></div>'+
+    '<div class="slabel"><i class="ti ti-bell-ringing"></i> Alerts</div>'+
+    (alerts?'<div class="ms-als">'+alerts+'</div>':'<div class="ms-sub">No alerts yet. Add one, or start with a ready one:</div>')+
+    '<div class="bte-tpl ms-pre"><button onclick="msPreset(\'mine\')"><i class="ti ti-plus"></i> −5% / +10% from my price</button><button onclick="msPreset(\'day\')"><i class="ti ti-plus"></i> ±5% in a day</button></div>'+
+    '<div class="bte-acts"><button class="btn" onclick="msEdit(\'alert\')"><i class="ti ti-bell-plus"></i> Add an alert</button><button class="btn" onclick="msTest(this)"><i class="ti ti-send"></i> Send a test alert</button></div>'+
+    '<div class="slabel"><i class="ti ti-shopping-bag"></i> Bought</div>'+
+    ((h.lots||[]).length?'<div class="ms-lots">'+h.lots.map(x=>lot(x,false)).join('')+'</div>':'<div class="ms-sub">Nothing yet.</div>')+
+    ((h.sold||[]).length?'<div class="slabel"><i class="ti ti-cash"></i> Sold</div><div class="ms-lots">'+h.sold.map(x=>lot(x,true)).join('')+'</div>':'')+
+    '<div class="bte-acts"><button class="btn acc" onclick="msEdit(\'lot\')"><i class="ti ti-plus"></i> Add a purchase</button>'+(c.held>0?'<button class="btn" onclick="msEdit(\'sell\')"><i class="ti ti-cash"></i> I sold shares</button>':'')+'</div>'+
+    '<div class="bte-acts"><button class="btn red" onclick="msRemove()"><i class="ti ti-trash"></i> Remove this share</button></div>';
+}
+function msGo(id){ _msOpen=id; _msForm=null; _msNote=''; btRender(); const b=document.getElementById('btBody'); if(b&&b.parentElement) b.parentElement.scrollTop=0; }
+function msRangeSet(r){ _msRange=r; btRender(); }
+// The chart: line of the price, dashed line at the average price, markers at buys and sells.
+async function msChart(){
+  const el=document.getElementById('msChart'), h=_msOpen&&msH(_msOpen); if(!el||!h) return;
+  const want=h.id+'|'+_msRange;
+  let L, j;
+  try{ [L, j]=await Promise.all([btLwc(), fetch('/api/shares/chart?id='+encodeURIComponent(h.id)+'&range='+_msRange,{cache:'no-store'}).then(r=>r.json())]); }
+  catch(e){ el.innerHTML='<div class="bt-nochart">'+escHtml(friendlyErr(e))+'</div>'; return; }
+  const now=document.getElementById('msChart'); if(!now||!_msOpen||want!==_msOpen+'|'+_msRange) return;
+  if(j.error){ el.innerHTML='<div class="bt-nochart">'+escHtml(j.error)+'</div>'; return; }
+  const data=(j.points||[]).map(p=>({ time:p.t, value:p.v }));
+  if(data.length<2){ el.innerHTML='<div class="bt-nochart">No price history for this range yet.</div>'; return; }
+  el.innerHTML='';
+  const up=data[data.length-1].value>=data[0].value;
+  const chart=L.createChart(el, btChartOpts(220, { width: el.clientWidth||320, timeScale:{ borderVisible:false, timeVisible:_msRange==='1d'||_msRange==='1w', secondsVisible:false } }));
+  _btCharts.push(chart);
+  const s=chart.addSeries(L.LineSeries, { color: up?btCss('--green','#34d399'):btCss('--red','#f87171'), lineWidth:2, priceLineVisible:false, priceFormat:{ type:'custom', formatter:btFmtP, minMove:1e-6 } });
+  s.setData(data);
+  if(h.calc.avg) s.createPriceLine({ price:h.calc.avg, color:'#94a3b8', lineWidth:1, lineStyle:L.LineStyle.Dashed, axisLabelVisible:true, title:'my price' });
+  const t0=data[0].time, t1=data[data.length-1].time, near=ts=>{ let b=data[0].time, d=Infinity; for(const p of data){ const x=Math.abs(p.time-ts); if(x<d){ d=x; b=p.time; } } return b; };
+  const mk=[];
+  const add=(x,sale)=>{ const ts=Math.floor(Date.parse(x.date+'T16:00:00Z')/1000); if(ts<t0-86400||ts>t1+86400) return;
+    mk.push({ time:near(ts), position: sale?'aboveBar':'belowBar', color: sale?'#f59e0b':'#60a5fa', shape: sale?'arrowDown':'arrowUp', text: sale?'sold':'bought' }); };
+  (h.lots||[]).forEach(x=>add(x,false)); (h.sold||[]).forEach(x=>add(x,true));
+  mk.sort((a,b)=>a.time-b.time); if(mk.length) L.createSeriesMarkers(s, mk);
+  chart.timeScale().fitContent();
+  btChartResize(chart, el);
+}
+// The menu slides sideways on a phone: keep the chosen tab in view.
+function btNavShow(el){ const n=el.querySelector('.btd-nav'), on=n&&n.querySelector('button.on'); if(!on) return;
+  const r=on.offsetLeft+on.offsetWidth-n.clientWidth+6; if(r>n.scrollLeft) n.scrollLeft=r; }
+// ── Forms ──
+function msNew(){ _msForm={ type:'search', q:'', results:null }; _msNote=''; btRender(); setTimeout(()=>{ const i=document.getElementById('msQ'); if(i) i.focus(); },60); }
+function msEdit(type, id){
+  const h=msH(_msOpen); if(!h) return;
+  const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  _msNote='';
+  if(type==='alert'){
+    const a=id?(h.alerts||[]).find(x=>x.id===id):null;
+    _msForm=a?{ type, hid:h.id, ...a, value:String(a.value), margin:String(a.margin==null?2:a.margin) }
+             :{ type, hid:h.id, kind:'mine', dir:'up', value:'', margin:'2', mode:'repeat', oncePerDay:true, marketOnly:true, on:true, name:'' };
+  } else {
+    const x=id?((type==='sell'?h.sold:h.lots)||[]).find(l=>l.id===id):null;
+    _msForm=x?{ type, hid:h.id, ...x, shares:String(x.shares), price:String(x.price), fees:x.fees?String(x.fees):'' }
+             :{ type, hid:h.id, shares:'', price:'', date:today, fees:'', feesCur:'EUR', note:'' };
+  }
+  btRender();
+}
+function msSet(k,v){ if(_msForm) _msForm[k]=v; if(_msForm&&_msForm.type==='alert'&&['value','dir','kind'].includes(k)){ const p=document.getElementById('msPrev'); if(p) p.innerHTML=msAlertPreview(); } }
+function msPick(k,v){ if(!_msForm) return; _msForm[k]=v;
+  if(k==='kind'){ const ok=MS_DIRS[v]; if(!ok.includes(_msForm.dir)) _msForm.dir=ok[0]; }
+  btRender(); }
+const MS_DIRS={ mine:['up','down'], level:['up','down'], day:['up','down','either'], start:['up','down','either'], value:['up','down'] };
+function msAlertPreview(){
+  const f=_msForm, h=msH(f.hid); if(!h) return '';
+  const v=parseFloat(String(f.value).replace(',','.'));
+  if(!isFinite(v)||v<=0) return '<i class="ti ti-info-circle"></i> Type a number to see when it would tell you.';
+  const a={ ...f, value:v, startPrice: f.kind==='start' ? (f.startPrice&&!f.resetStart?f.startPrice:h.calc.price) : null, createdAt: f.createdAt&&!f.resetStart?f.createdAt:Date.now() };
+  return '<i class="ti ti-bell-ringing"></i> Tells you when: <b>'+escHtml(msAlertDesc(a,h))+'</b>';
+}
+function msFormHtml(){
+  const f=_msForm, h=f.hid&&msH(f.hid), val=v=>escHtml(v==null?'':String(v));
+  const cancel='<button class="btn" onclick="_msForm=null;_msNote=\'\';btRender()">Cancel</button>';
+  if(f.type==='search'){
+    const res=f.results;
+    return '<div class="bte-form"><div class="bte-sec"><b>Add a share</b><div class="bte-line"><input id="msQ" type="text" class="grow" placeholder="Company or ticker, e.g. Anthropic" value="'+val(f.q)+'" oninput="msSearchType(this.value)" onkeydown="if(event.key===\'Enter\')msSearch()" autocomplete="off" spellcheck="false" aria-label="Company or ticker"><button class="btn acc" onclick="msSearch()"><i class="ti ti-search"></i> Search</button></div></div>'+
+      (f.busy?'<div class="ms-sub"><i class="ti ti-loader-2"></i> Searching…</div>':'')+(f.err?'<div class="ms-note"><span class="err">'+escHtml(f.err)+'</span></div>':'')+
+      (res?(res.length?'<div class="ms-sub">Choose the one you bought. Check it says “Share” — the “2X” funds are different products.</div><div class="ms-list">'+res.map((r,i)=>'<button class="ms-row" onclick="msChoose('+i+')"><span class="ms-row-l"><b>'+escHtml(r.name)+'</b><small>'+escHtml(r.symbol)+(r.exchange?' · '+escHtml(r.exchange):'')+'</small></span><span class="ms-tag'+(r.type==='fund'?' fund':'')+'">'+(r.type==='fund'?'Fund':'Share')+'</span></button>').join('')+'</div>'
+        :'<div class="ms-sub">Nothing found. Try the company’s name in English or its ticker.</div>'):'')+
+      '<div class="bte-acts">'+cancel+'</div></div>';
+  }
+  if(!h) return '';
+  const cur=h.currency;
+  if(f.type==='lot'||f.type==='sell'){
+    const sale=f.type==='sell', edit=!!f.id;
+    return '<div class="bte-form"><div class="bte-sec"><b>'+(sale?(edit?'Edit a sale':'I sold shares'):(edit?'Edit a purchase':'Add a purchase'))+' · '+escHtml(h.name)+'</b>'+
+      (sale?'<div class="ms-sub">You hold '+msNum(h.calc.held)+' shares.</div>':'')+
+      '<label class="ms-f"><span>Number of shares</span><input type="text" inputmode="decimal" class="bte-in" placeholder="e.g. 2.5" value="'+val(f.shares)+'" oninput="msSet(\'shares\',this.value)" aria-label="Number of shares"></label>'+
+      '<label class="ms-f"><span>Price per share ('+escHtml(cur)+')</span><input type="text" inputmode="decimal" class="bte-in" placeholder="'+(h.calc.price?btFmtP(h.calc.price):'e.g. 182.40')+'" value="'+val(f.price)+'" oninput="msSet(\'price\',this.value)" aria-label="Price per share"></label>'+
+      '<label class="ms-f"><span>Date '+(sale?'sold':'bought')+'</span><input type="date" class="bte-in" max="'+new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)+'" value="'+val(f.date)+'" oninput="msSet(\'date\',this.value)" aria-label="Date"></label>'+
+      '<div class="ms-f"><span>Fees (optional)</span><div class="bte-line"><input type="text" inputmode="decimal" class="bte-in grow" placeholder="0" value="'+val(f.fees)+'" oninput="msSet(\'fees\',this.value)" aria-label="Fees">'+
+        (cur!=='EUR'?'<div class="bte-seg ms-seg">'+[['EUR','€'],[cur,MS_SIGN[cur]?MS_SIGN[cur].trim():cur]].map(o=>'<button class="'+((f.feesCur||'EUR')===o[0]?'on':'')+'" onclick="msPick(\'feesCur\',\''+o[0]+'\')">'+escHtml(o[1])+'</button>').join('')+'</div>':'')+'</div></div>'+
+      '<label class="ms-f"><span>Note (optional)</span><input type="text" class="bte-in" maxlength="200" value="'+val(f.note)+'" oninput="msSet(\'note\',this.value)" aria-label="Note"></label>'+
+      '</div><div class="bte-acts"><button class="btn acc" onclick="msSave()"><i class="ti ti-check"></i> Save</button>'+cancel+(edit?'<button class="btn red" onclick="msDel()"><i class="ti ti-trash"></i> Delete</button>':'')+'</div></div>';
+  }
+  // Alert
+  const pct=['mine','day','start'].includes(f.kind), unit=pct?'%':f.kind==='value'?'€':(MS_SIGN[cur]||cur).trim();
+  const dirName={ up: f.kind==='level'?'Goes above':f.kind==='value'?'More than':'Up', down: f.kind==='level'?'Goes below':f.kind==='value'?'Less than':'Down', either:'Either way' };
+  const kinds=[['mine','From my price','Up or down by a % from the average price you paid'],['level','Price level','The price goes above or below a number'],['day','In one day','A big move in a single day'],['start','From a starting point','A % move from today’s price'],['value','My value','What your shares are worth in €']];
+  const chk=(k,label)=>'<label class="ms-chk"><input type="checkbox"'+(f[k]!==false?' checked':'')+' onchange="msSet(\''+k+'\',this.checked)"><span>'+label+'</span></label>';
+  return '<div class="bte-form"><div class="bte-sec"><b>'+(f.id?'Edit alert':'New alert')+' · '+escHtml(h.name)+'</b>'+
+    '<div class="ms-kinds" role="radiogroup">'+kinds.map(k=>'<button role="radio" aria-checked="'+(f.kind===k[0])+'" class="'+(f.kind===k[0]?'on':'')+'" onclick="msPick(\'kind\',\''+k[0]+'\')"><b>'+k[1]+'</b><small>'+k[2]+'</small></button>').join('')+'</div></div>'+
+    '<div class="bte-sec"><b>When</b><div class="bte-seg ms-seg">'+MS_DIRS[f.kind].map(d=>'<button class="'+(f.dir===d?'on':'')+'" onclick="msPick(\'dir\',\''+d+'\')">'+dirName[d]+'</button>').join('')+'</div>'+
+      '<div class="bte-line"><input type="text" inputmode="decimal" class="bte-in grow" placeholder="'+(pct?'e.g. 5':f.kind==='value'?'e.g. 1000':'e.g. '+(h.calc.price?Math.round(h.calc.price):200))+'" value="'+val(f.value)+'" oninput="msSet(\'value\',this.value)" aria-label="Amount"><span class="ms-unit">'+escHtml(unit)+'</span></div>'+
+      (f.kind==='start'&&f.id?'<label class="ms-chk"><input type="checkbox"'+(f.resetStart?' checked':'')+' onchange="msSet(\'resetStart\',this.checked);msSet(\'value\',_msForm.value)"><span>Start again from today’s price</span></label>':'')+
+      '<div class="ms-prev" id="msPrev">'+msAlertPreview()+'</div></div>'+
+    '<div class="bte-sec"><b>How often</b><div class="bte-seg ms-seg"><button class="'+(f.mode==='once'?'on':'')+'" onclick="msPick(\'mode\',\'once\')">Once</button><button class="'+(f.mode!=='once'?'on':'')+'" onclick="msPick(\'mode\',\'repeat\')">Every time</button></div>'+
+      (f.mode!=='once'?'<label class="ms-f"><span>Tell me again only after it moves back by ('+(pct?'percentage points':'%')+')</span><input type="text" inputmode="decimal" class="bte-in" value="'+val(f.margin)+'" oninput="msSet(\'margin\',this.value)" aria-label="Margin"></label>':'<div class="ms-sub">It switches itself off after it tells you.</div>')+
+      chk('oncePerDay','At most one alert a day for '+escHtml(h.name))+chk('marketOnly','Only while the market is open')+chk('on','Alert on')+'</div>'+
+    '<label class="ms-f"><span>Name (optional)</span><input type="text" class="bte-in" maxlength="40" placeholder="e.g. Take profit" value="'+val(f.name)+'" oninput="msSet(\'name\',this.value)" aria-label="Alert name"></label>'+
+    '<div class="bte-acts"><button class="btn acc" onclick="msSave()"><i class="ti ti-check"></i> Save</button>'+cancel+(f.id?'<button class="btn red" onclick="msDel()"><i class="ti ti-trash"></i> Delete</button>':'')+'</div></div>';
+}
+function msSearchType(v){ _msForm.q=v; clearTimeout(_msSearchT); if(String(v).trim().length>=2) _msSearchT=setTimeout(msSearch, 500); }
+async function msSearch(){
+  const f=_msForm; if(!f||f.type!=='search') return; const q=String(f.q||'').trim(); if(!q) return;
+  f.busy=true; f.err=''; msRe();
+  try{ const r=await fetch('/api/shares/search?q='+encodeURIComponent(q)); const j=await r.json(); if(!r.ok||j.error) throw new Error(j.error||'Search failed.'); if(_msForm===f && f.q.trim()===q) f.results=j.results||[]; }
+  catch(e){ f.err=friendlyErr(e); }
+  f.busy=false; if(_msForm===f) msRe();
+}
+function msRe(){ const had=document.activeElement&&document.activeElement.id==='msQ'; btRender(); if(had){ const i=document.getElementById('msQ'); if(i){ i.focus(); const n=i.value.length; try{ i.setSelectionRange(n,n); }catch(e){} } } }
+async function msChoose(i){
+  const r=_msForm&&_msForm.results&&_msForm.results[i]; if(!r) return;
+  const j=await msPost('holding', r); if(!j) return;
+  _msOpen=j.hid; _msForm=null; const h=msH(j.hid);
+  if(h&&!(h.lots||[]).length) msEdit('lot'); else btRender();
+}
+async function msSave(){
+  const f=_msForm; if(!f) return; _msNote='';
+  const op=f.type==='alert'?'alert':f.type;
+  const item=f.type==='alert'
+    ? { id:f.id, kind:f.kind, dir:f.dir, value:f.value, margin:f.margin, mode:f.mode, oncePerDay:f.oncePerDay!==false, marketOnly:f.marketOnly!==false, on:f.on!==false, name:f.name, resetStart:!!f.resetStart }
+    : { id:f.id, shares:f.shares, price:f.price, date:f.date, fees:f.fees, feesCur:f.feesCur||'EUR', note:f.note };
+  const j=await msPost(op, { hid:f.hid, item }); if(!j) return;
+  _msForm=null; _msNote='<span><i class="ti ti-check"></i> Saved.</span>'; btRender();
+}
+async function msDel(){
+  const f=_msForm; if(!f||!f.id) return;
+  if(!confirm(f.type==='alert'?'Delete this alert?':f.type==='sell'?'Delete this sale?':'Delete this purchase?')) return;
+  const j=await msPost(f.type==='alert'?'delete-alert':f.type==='sell'?'delete-sell':'delete-lot', { hid:f.hid, id:f.id }); if(!j) return;
+  _msForm=null; _msNote='<span><i class="ti ti-check"></i> Deleted.</span>'; btRender();
+}
+async function msAlertOn(id,on){ const j=await msPost('alert-on',{ hid:_msOpen, id, on }); if(j){ _msNote=''; btRender(); } }
+async function msPreset(kind){
+  const h=msH(_msOpen); if(!h) return;
+  const base={ mode:'repeat', margin:2, oncePerDay:true, marketOnly:true, on:true };
+  const list=kind==='mine'?[{ ...base, kind:'mine', dir:'down', value:5, name:'Down 5% from my price' },{ ...base, kind:'mine', dir:'up', value:10, name:'Up 10% from my price' }]
+                         :[{ ...base, kind:'day', dir:'either', value:5, name:'Big move today' }];
+  for(const a of list){ const j=await msPost('alert',{ hid:h.id, item:a }); if(!j) return; }
+  _msNote='<span><i class="ti ti-check"></i> Added.</span>'; btRender();
+}
+async function msTest(btn){
+  if(btn) btn.disabled=true;
+  try{ const r=await fetch('/api/shares/test',{ method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ hid:_msOpen }) }); const j=await r.json();
+       if(!r.ok||j.error) throw new Error(j.error);
+       _msNote=j.sent?'<span><i class="ti ti-send"></i> Test alert sent. It’s in the bell too.</span>':'<span><i class="ti ti-info-circle"></i> It’s in the bell. No push went out: turn on notifications on this device (Settings), or this kind is off in What notifies you.</span>'; }
+  catch(e){ _msNote='<span class="err">'+escHtml(friendlyErr(e))+'</span>'; }
+  btRender(); if(typeof loadAlerts==='function') loadAlerts();
+}
+async function msRemove(){
+  const h=msH(_msOpen); if(!h) return;
+  if(!confirm('Remove '+h.name+' from My shares, with its purchases, sales and alerts? This doesn’t change anything in Revolut.')) return;
+  const j=await msPost('delete-holding',{ hid:h.id }); if(!j) return;
+  _msOpen=null; _msNote='<span><i class="ti ti-check"></i> Removed.</span>'; btRender();
 }
 // ── Groups and entries (IB-28) ──
 // Bots are grouped Crypto · Stocks · ETFs; "Entries" holds the user's own
@@ -11194,7 +11544,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-16-air-pollen-night';
+const APP_BUILD='2026-12-20-my-shares';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
@@ -11527,16 +11877,17 @@ function alRemLabel(a){
 function remLabelShort(m){ m=+m; if(m%43200===0) return (m/43200)+' month'+(m>43200?'s':''); if(m%10080===0) return (m/10080)+' week'+(m>10080?'s':''); if(m>=1440) return Math.round(m/1440)+' day'+(m>=2880?'s':''); if(m>=60) return (m%60? (m/60).toFixed(1).replace('.0','') : m/60)+' hour'+(m>60?'s':''); return m+' min'; }
 function alBotCard(g, focus){
   const a=g.items[0], k=escHtml(g.evId)+'\',\''+g.date;
-  const col = a.kind==='trade' ? '#F7931A' : a.kind==='target' ? '#4ade80' : '#f87171';
+  const col = a.kind==='shares' ? '#60a5fa' : a.kind==='trade' ? '#F7931A' : a.kind==='target' ? '#4ade80' : '#f87171';
   return '<div class="ecard task al-card al-bot'+(focus?' focus':'')+'" data-key="'+escHtml(g.key)+'">'+
     '<div class="ec-top"><div class="ec-bar" style="background:'+col+'"></div><div class="ec-body">'+
       '<div class="ec-title">'+escHtml(a.title||'Trading bot')+'</div>'+
-      '<div class="ec-meta"><span style="color:var(--txt3)"><i class="ti ti-currency-bitcoin"></i> Trading bot \u00b7 '+escHtml(alDayLabel(a.date))+' '+alClock(a.at)+'</span></div>'+
+      '<div class="ec-meta"><span style="color:var(--txt3)">'+(a.kind==='shares'?'<i class="ti ti-briefcase"></i> My shares':'<i class="ti ti-currency-bitcoin"></i> Trading bot')+' \u00b7 '+escHtml(alDayLabel(a.date))+' '+alClock(a.at)+'</span></div>'+
       (a.body?'<div class="ec-notes">'+escHtml(a.body)+'</div>':'')+'</div></div>'+
     '<div class="ec-actions">'+
       '<button class="ea grn" onclick="alClear(\''+k+'\')"><i class="ti ti-checks"></i>Clear</button>'+
       '<button class="ea ylw" onclick="alSnoozeMenu(this)"><i class="ti ti-alarm-snooze"></i>Snooze</button>'+
-      (a.tab==='items' && a.item ? '<button class="ea" onclick="closeModal();openBot(\'items\',\''+escHtml(a.item)+'\')"><i class="ti ti-coins"></i>Open item</button>'
+      (a.tab==='shares' ? '<button class="ea" onclick="closeModal();openBot(\'shares\',\''+escHtml(a.item||'')+'\')"><i class="ti ti-briefcase"></i>Open My shares</button>'
+        : a.tab==='items' && a.item ? '<button class="ea" onclick="closeModal();openBot(\'items\',\''+escHtml(a.item)+'\')"><i class="ti ti-coins"></i>Open item</button>'
         : a.tab==='entries' ? '<button class="ea" onclick="closeModal();openBot(\'entries\')"><i class="ti ti-list-check"></i>Open entries</button>'
         : '<button class="ea" onclick="closeModal();'+(a.bot?'_btTab=\''+escHtml(a.bot)+'\';':'')+'openBot()"><i class="ti ti-currency-bitcoin"></i>Open bot</button>')+
     '</div>'+
@@ -11620,6 +11971,7 @@ const NOTIFY_KIND_LIST=[
   ['plug','Smart plugs','When a schedule switches a plug'],
   ['dev','Dev tracker','Tasks done or tests failing'],
   ['air','Air quality and pollen','At 08:00 on days with poor air or high pollen'],
+  ['shares','My shares price alerts','The alerts you set on your real shares'],
 ];
 let _nf=null;
 async function renderNotifyBox(){

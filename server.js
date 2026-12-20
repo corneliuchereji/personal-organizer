@@ -128,7 +128,7 @@ function requirePrivate(req, res, next){
 // Kept only on the server and never replaced by a browser save, a backup
 // restore or a snapshot roll-back: notes (and their PIN/passkeys/pictures)
 // and the list of notifications still waiting to be cleared.
-const KEEP_SERVER_SIDE = ['notes','notesAuth','notesImgs','alerts','games','dev','bot','auth','notifyState'];
+const KEEP_SERVER_SIDE = ['notes','notesAuth','notesImgs','alerts','games','dev','bot','auth','notifyState','shares'];
 function publicView(d){
   const out = { ...d };
   const st = { ...(d.settings||{}) };
@@ -143,6 +143,7 @@ function publicView(d){
   delete out.games;                                 // served by /api/games/records
   delete out.dev;                                   // served by /api/dev
   delete out.bot;                                   // served by /api/bot
+  delete out.shares;                                // served by /api/shares (real shares, tracked only)
   delete out.auth;                                  // signed-in devices: /api/auth/devices
   if(d.travelCache){
     out.travelCache = {};
@@ -1264,7 +1265,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-16-air-pollen-night';
+const BUILD_VERSION = '2026-12-20-my-shares';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
@@ -1960,6 +1961,7 @@ app.get('/api/backup', (req, res) => {
     // restoring keeps whatever is currently saved for those.
     const d = publicView(readData());
     delete d.settings.hasHome; delete d.settings.privateSet;
+    const full = peekData(); if(full.shares) d.shares = full.shares;   // My shares: his own typed-in purchases
     const stamp = new Date().toISOString().slice(0,10);
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Content-Disposition', `attachment; filename="organizer-backup-${stamp}.json"`);
@@ -3084,6 +3086,8 @@ const MCP_TOOLS = [
     inputSchema:{ type:'object', required:['name'], properties:{ name:{type:'string'}, date:{type:'string', description:'YYYY-MM-DD, to pick one if several match'} } } },
   { name:'follow_artist', description:'Follow a music artist: their concerts in Europe show in the Concerts widget and new dates send a notification.',
     inputSchema:{ type:'object', required:['name'], properties:{ name:{type:'string', description:'Artist or band name'} } } },
+  { name:'shares_status', description:'The user\'s REAL shares bought in Revolut and typed into the Organizer\'s "My shares" (tracked only: nothing is bought or sold from here). Per share: shares held, average price paid, price now, today\'s change, value in the share\'s currency and in €, gain/loss after fees, sold shares, and their price alerts. Read-only.',
+    inputSchema:{ type:'object', properties:{} } },
   { name:'bot_status', description:'Status of every trading bot that reports to the Organizer (main and practice bots): value now, profit/loss, position, last report, recent trades and recent bot messages.',
     inputSchema:{ type:'object', properties:{} } },
   { name:'bot_pause', description:'Emergency stop for the user\'s trading bots (PAPER MONEY — nothing real is traded). pause:true = no new buys and no signal sells (stop-losses stay active, entries can still sell by their rules); add sellAll:true to sell everything in all bots and open entries at the next check (≈5 min; stocks only when their market is open). pause:false resumes. Only when the user asks.',
@@ -3289,6 +3293,19 @@ async function mcpCall(name, args){
       const c = botControlSet(d, { pause:args.pause, sellAll:args.sellAll === true, reason:args.reason || (args.pause ? 'Paused by Claude' : '') }, 'claude');
       writeData(d);
       return mcpText({ ok:true, paperMoneyOnly:true, control:c, note: c.pause ? (c.sellAll ? 'The bots sell everything at their next check (≈5 min; stocks when their market is open) and stay paused.' : 'The bots stop buying and stop selling on signals at their next check (≈5 min). Stop-losses stay active.') : 'The bots trade by their rules again from their next check.' });
+    }
+    case 'shares_status': {
+      const v = await sharesView(peekData());
+      if(!v.holdings.length) return mcpText('No shares in My shares yet. They are added by hand in the Organizer: Trading bot → My shares.');
+      return mcpText({ note:'Real money, tracked only. Prices from Yahoo Finance; € at the BNR/ECB rate of '+((v.fx&&v.fx.date)||'today')+'.',
+        totals: v.totals,
+        shares: v.holdings.map(h => ({ name:h.name, symbol:h.symbol, exchange:h.exchange, currency:h.currency, held:h.calc.held, averagePrice:h.calc.avg,
+          price:h.calc.price ?? null, marketOpen:h.calc.open ?? null, priceTime: h.calc.time ? new Date(h.calc.time).toISOString() : null, todayPct:h.calc.dayPct ?? null,
+          value:h.calc.value ?? null, valueEur:h.calc.valueEur ?? null, gain:h.calc.gain ?? null, gainEur:h.calc.gainEur ?? null, gainPct:h.calc.gainPct ?? null,
+          fees:h.calc.fees, realisedEur:h.calc.realisedEur ?? null, lots:h.lots.map(l => ({ date:l.date, shares:l.shares, price:l.price })),
+          sold:h.sold.map(l => ({ date:l.date, shares:l.shares, price:l.price })),
+          alerts:h.alerts.map(a => ({ kind:a.kind, dir:a.dir, value:a.value, on:a.on, mode:a.mode, name:a.name||undefined, lastFired: a.lastFiredAt ? new Date(a.lastFiredAt).toISOString() : null })),
+          ...(h.error ? { priceError:h.error } : {}) })) });
     }
     case 'bot_status': {
       const b = botPublic(d);
@@ -6603,10 +6620,328 @@ app.get('/api/verse', async (req, res) => {
 });
 
 // ═══════════════════════════════════════════════════
+// MY SHARES (Dec 2026): real shares bought in Revolut, typed in by hand and only TRACKED.
+// Nothing here buys or sells, and no bot can see it. Prices: Yahoo Finance (free, no key,
+// the same source the bots use), kept in memory only — never saved in Upstash. d.shares is
+// saved only when he changes something or an alert fires / re-arms (lazily).
+// d.shares = { holdings:[{ id, symbol, name, exchange, currency, type, lots:[], sold:[], alerts:[], lastAlertDay }] }
+// ═══════════════════════════════════════════════════
+const SH_YH = 'https://query1.finance.yahoo.com';
+const SH_OPEN_MS = 5*60*1000, SH_CLOSED_MS = 60*60*1000;
+const _shQuotes = new Map(), _shHist = new Map(), _shSearch = new Map();
+const SH_KINDS = { mine:['up','down'], level:['up','down'], day:['up','down','either'], start:['up','down','either'], value:['up','down'] };
+async function shYahoo(path){
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+  try{
+    const r = await fetch(SH_YH + path, { signal: ctl.signal, headers:{ 'User-Agent':'Mozilla/5.0 (personal-organizer; share prices)', 'Accept':'application/json' } });
+    if(!r.ok) throw new Error(r.status === 404 ? 'That share was not found.' : 'The price service answered ' + r.status + '.');
+    return await r.json();
+  }catch(e){ throw new Error(e.name === 'AbortError' ? 'The price service took too long to answer.' : e.message); }
+  finally{ clearTimeout(t); }
+}
+const shSym = s => String(s||'').trim().toUpperCase().replace(/[^A-Z0-9.\-^=]/g,'').slice(0,20);
+function shQuoteFromChart(j){
+  const r = j && j.chart && j.chart.result && j.chart.result[0];
+  if(!r || !r.meta) throw new Error((j && j.chart && j.chart.error && j.chart.error.description) || 'No price for that share.');
+  const m = r.meta, reg = (m.currentTradingPeriod && m.currentTradingPeriod.regular) || {};
+  const price = +m.regularMarketPrice, prev = +(m.chartPreviousClose ?? m.previousClose);
+  if(!isFinite(price) || price <= 0) throw new Error('No price for that share right now.');
+  const now = Date.now()/1000;
+  return { price, prev: isFinite(prev) && prev > 0 ? prev : null, currency: m.currency || 'USD',
+    exchange: m.fullExchangeName || m.exchangeName || '', name: m.longName || m.shortName || m.symbol,
+    time: m.regularMarketTime ? m.regularMarketTime*1000 : Date.now(),
+    open: !!(reg.start && reg.end && now >= reg.start && now < reg.end), start: reg.start || null, tz: m.exchangeTimezoneName || '' };
+}
+// One quote per share: every 5 min while its market is open, else hourly (and once just after
+// the usual opening time), whoever asks — the page, the alert check or the connector.
+function shQuoteTtl(q){
+  if(q.open) return SH_OPEN_MS;
+  if(q.start){ let next = q.start*1000; while(next <= Date.now()) next += 24*3600*1000; return Math.min(SH_CLOSED_MS, Math.max(60*1000, next - Date.now() + 30*1000)); }
+  return SH_CLOSED_MS;
+}
+async function shQuote(sym){
+  const c = _shQuotes.get(sym);
+  if(c && c.q && Date.now() - c.at < shQuoteTtl(c.q)) return c.q;
+  if(c && !c.q && Date.now() - c.at < 5*60*1000) throw new Error(c.err);
+  try{
+    const q = shQuoteFromChart(await shYahoo('/v8/finance/chart/' + encodeURIComponent(sym) + '?range=1d&interval=5m'));
+    _shQuotes.set(sym, { at: Date.now(), q });
+    return q;
+  }catch(e){
+    if(c && c.q){ _shQuotes.set(sym, { at: Date.now() - shQuoteTtl(c.q) + 5*60*1000, q: c.q }); return { ...c.q, stale: true }; }  // keep the last good price, try again in 5 min
+    _shQuotes.set(sym, { at: Date.now(), err: e.message }); throw e;
+  }
+}
+async function shSearch(q){
+  const key = String(q||'').trim().toLowerCase().slice(0,60);
+  if(key.length < 1) return [];
+  const c = _shSearch.get(key); if(c && Date.now() - c.at < 10*60*1000) return c.list;
+  const j = await shYahoo('/v1/finance/search?q=' + encodeURIComponent(key) + '&quotesCount=8&newsCount=0&listsCount=0');
+  const list = ((j && j.quotes) || []).filter(x => x.symbol && ['EQUITY','ETF'].includes(x.quoteType))
+    .map(x => ({ symbol: x.symbol, name: x.longname || x.shortname || x.symbol, exchange: x.exchDisp || x.exchange || '', type: x.quoteType === 'ETF' ? 'fund' : 'share' }));
+  _shSearch.set(key, { at: Date.now(), list }); if(_shSearch.size > 50) _shSearch.delete(_shSearch.keys().next().value);
+  return list;
+}
+const SH_RANGES = { '1d':['1d','5m',10], '1w':['5d','30m',30], '1m':['1mo','1d',60], '1y':['1y','1d',60] };
+async function shHistory(sym, range, since){
+  let path, ttl;
+  if(SH_RANGES[range]){ const [r, i, m] = SH_RANGES[range]; path = '?range='+r+'&interval='+i; ttl = m*60*1000; }
+  else { const p1 = Math.floor((Date.parse(since+'T00:00:00Z') || Date.now()-365*86400000)/1000) - 3*86400;
+         path = '?period1='+p1+'&period2='+Math.floor(Date.now()/1000)+'&interval='+(Date.now()/1000 - p1 > 3*365*86400 ? '1wk' : '1d'); ttl = 60*60*1000; }
+  const key = sym+'|'+path.replace(/period2=\d+/,'');
+  const c = _shHist.get(key); if(c && Date.now() - c.at < ttl) return c.pts;
+  const j = await shYahoo('/v8/finance/chart/' + encodeURIComponent(sym) + path);
+  const r = j && j.chart && j.chart.result && j.chart.result[0];
+  const ts = (r && r.timestamp) || [], cl = (r && r.indicators && r.indicators.quote && r.indicators.quote[0] && r.indicators.quote[0].close) || [];
+  const pts = []; ts.forEach((t, i) => { const v = cl[i]; if(v != null && isFinite(v) && v > 0) pts.push({ t, v: +v }); });
+  _shHist.set(key, { at: Date.now(), pts }); if(_shHist.size > 40) _shHist.delete(_shHist.keys().next().value);
+  return pts;
+}
+// € per one unit of the share's currency (BNR / ECB rates the app already has). GBp = pence.
+async function shEurPer(cur){
+  if(!cur || cur === 'EUR') return 1;
+  try{ const fx = await bnrRates(); const pence = cur === 'GBp' || cur === 'GBX';
+       const v = fxConvert(fx, 1, pence ? 'GBP' : String(cur).toUpperCase(), 'EUR'); return v == null ? null : (pence ? v/100 : v); }
+  catch(e){ return null; }
+}
+const shR = (v, n) => v == null || !isFinite(v) ? null : Math.round(v * Math.pow(10, n == null ? 2 : n)) / Math.pow(10, n == null ? 2 : n);
+// The maths, in the share's own currency. Average price = price paid only (as Revolut shows it);
+// fees are taken off the gain/loss. Fees in € become the share's currency at today's rate.
+function shCalc(h, q, eurPer){
+  const lots = h.lots || [], sold = h.sold || [];
+  const feeCur = x => !x.fees ? 0 : (x.feesCur && x.feesCur !== h.currency ? (eurPer ? x.fees / eurPer : 0) : x.fees);
+  const bought = lots.reduce((s, x) => s + x.shares, 0), soldN = sold.reduce((s, x) => s + x.shares, 0);
+  const held = Math.max(0, bought - soldN);
+  const avg = bought ? lots.reduce((s, x) => s + x.shares * x.price, 0) / bought : null;
+  const buyFees = lots.reduce((s, x) => s + feeCur(x), 0), sellFees = sold.reduce((s, x) => s + feeCur(x), 0);
+  const openFees = bought ? buyFees * held / bought : 0;
+  const realised = sold.length ? sold.reduce((s, x) => s + x.shares * (x.price - avg), 0) - sellFees - (bought ? buyFees * soldN / bought : 0) : 0;
+  const out = { held: shR(held, 6), avg: shR(avg, 4), bought: shR(bought, 6), cost: shR(held * (avg||0) + openFees), fees: shR(buyFees + sellFees), realised: shR(realised), eurPer };
+  if(q){
+    const value = held * q.price, gain = value - held * (avg||0) - openFees;
+    Object.assign(out, { price: q.price, prev: q.prev, dayPct: q.prev ? shR((q.price / q.prev - 1) * 100) : null, dayAbs: q.prev ? shR(held * (q.price - q.prev)) : null,
+      value: shR(value), gain: shR(gain), gainPct: (held * (avg||0) + openFees) > 0 ? shR(gain / (held * (avg||0) + openFees) * 100) : null,
+      fromAvgPct: avg ? shR((q.price / avg - 1) * 100) : null, open: q.open, time: q.time, stale: !!q.stale });
+    if(eurPer){ out.valueEur = shR(value * eurPer); out.gainEur = shR(gain * eurPer); out.dayEur = out.dayAbs == null ? null : shR(out.dayAbs * eurPer); }
+  }
+  if(eurPer) out.realisedEur = shR(realised * eurPer);
+  return out;
+}
+const SH_SIGN = { USD:'$', EUR:'€', GBP:'£', GBp:'p', CHF:'CHF ', JPY:'¥', CAD:'C$' };
+function shMoney(v, cur){ if(v == null) return '–'; const s = SH_SIGN[cur]; const n = Math.abs(v) >= 1000 ? v.toLocaleString('en-GB',{maximumFractionDigits:0}) : v.toFixed(2);
+  return cur === 'GBp' ? n + 'p' : s ? s + n : n + ' ' + cur; }
+const shPctTxt = v => { const a = Math.abs(v); return (a >= 10 ? Math.round(a) : Math.round(a*10)/10) + '%'; };
+// Is this alert's condition met (hit) or well clear of it again (rearm)?
+function shAlertCheck(a, h, c){
+  const pctKind = ['mine','day','start'].includes(a.kind), mg = a.margin == null ? 2 : a.margin;
+  let x;
+  if(a.kind === 'mine') x = c.fromAvgPct;
+  else if(a.kind === 'level') x = c.price;
+  else if(a.kind === 'day') x = c.dayPct;
+  else if(a.kind === 'start') x = a.startPrice ? (c.price / a.startPrice - 1) * 100 : null;
+  else if(a.kind === 'value') x = c.held > 0 ? c.valueEur : null;
+  if(x == null || !isFinite(x)) return { x: null, hit: false, rearm: false };
+  const v = a.value;
+  if(pctKind){
+    if(a.dir === 'up') return { x, hit: x >= v, rearm: x < v - mg };
+    if(a.dir === 'down') return { x, hit: x <= -v, rearm: x > -v + mg };
+    return { x, hit: Math.abs(x) >= v, rearm: Math.abs(x) < v - mg };
+  }
+  if(a.dir === 'up') return { x, hit: x >= v, rearm: x < v * (1 - mg/100) };
+  return { x, hit: x <= v, rearm: x > v * (1 + mg/100) };
+}
+function shAlertText(a, h, c, x){
+  const nm = h.name || h.symbol, cur = h.currency, P = v => shMoney(v, cur), up = a.kind === 'level' || a.kind === 'value' ? a.dir === 'up' : x >= 0;
+  let title;
+  if(a.kind === 'mine') title = nm + ' is ' + (up ? 'up ' : 'down ') + shPctTxt(x) + ' from your price (' + P(c.avg) + ' → ' + P(c.price) + ')';
+  else if(a.kind === 'level') title = nm + ' went ' + (up ? 'above ' : 'below ') + P(a.value) + ' (now ' + P(c.price) + ')';
+  else if(a.kind === 'day') title = nm + (up ? ' rose ' : ' fell ') + shPctTxt(x) + ' today (' + P(c.prev) + ' → ' + P(c.price) + ')';
+  else if(a.kind === 'start') title = nm + ' is ' + (up ? 'up ' : 'down ') + shPctTxt(x) + ' since you set this alert (' + P(a.startPrice) + ' → ' + P(c.price) + ')';
+  else title = 'Your ' + nm + ' shares are worth ' + shMoney(c.valueEur, 'EUR') + (up ? ' (more than ' : ' (less than ') + shMoney(a.value, 'EUR') + ')';
+  const held = c.held > 0 ? 'Your ' + (+c.held).toLocaleString('en-GB',{maximumFractionDigits:6}) + ' share' + (c.held === 1 ? '' : 's') + ': ' + (c.valueEur != null ? shMoney(c.valueEur, 'EUR') : P(c.value)) + '.' : '';
+  return { title, body: [held, a.name ? '“' + a.name + '”' : ''].filter(Boolean).join(' ') };
+}
+function shRecordBell(d, h, alertId, t){
+  const evId = 'sh-' + alertId + '-' + Date.now().toString(36);
+  const a = recordAlert(d, { ev:{ id:evId, _type:'task' }, key:evId, ds:getToday(), mins:0 }, t.title.slice(0,120), t.body.slice(0,300));
+  a.type = 'bot'; a.kind = 'shares'; a.tab = 'shares'; a.item = h.id;
+  return a;
+}
+async function shPush(a){
+  return sendWebPush(a.title, a.body, { bot:1, kind:'shares', tab:'shares', item:a.item, date:a.date, id:a.evId, tag:'shares-'+a.item, alertId:a.id, badge: alertsCount(readData()) }, { ttl: 6*3600, urgency:'high' });
+}
+// Every minute: only holdings with an alert switched on; quotes come from the memory cache.
+let _shChecking = false;
+async function sharesCheck(){
+  if(_shChecking) return { fired: 0 };
+  _shChecking = true;
+  try{
+    const hs = ((peekData().shares || {}).holdings || []).filter(h => (h.alerts||[]).some(a => a.on));
+    if(!hs.length) return { fired: 0 };
+    const plan = [];
+    for(const h of hs){
+      let q; try{ q = await shQuote(h.symbol); }catch(e){ continue; }
+      if(q.stale) continue;                                     // never alert on an old price
+      const c = shCalc(h, q, await shEurPer(h.currency));
+      for(const a of h.alerts){
+        if(!a.on) continue;
+        const r = shAlertCheck(a, h, c);
+        if(a.armed === false){ if(r.rearm) plan.push({ hid: h.id, aid: a.id, rearm: true }); continue; }
+        if(!r.hit) continue;
+        if(a.marketOnly !== false && !q.open) continue;
+        if(a.oncePerDay !== false && h.lastAlertDay === getToday()) continue;
+        if(plan.some(p => p.hid === h.id && p.fire && a.oncePerDay !== false)) continue;
+        plan.push({ hid: h.id, aid: a.id, fire: true, text: shAlertText(a, h, c, r.x) });
+      }
+    }
+    if(!plan.length) return { fired: 0 };
+    const d = readData(), made = [];
+    for(const p of plan){
+      const h = ((d.shares||{}).holdings||[]).find(x => x.id === p.hid), a = h && (h.alerts||[]).find(x => x.id === p.aid);
+      if(!a) continue;
+      if(p.rearm){ a.armed = true; continue; }
+      a.lastFiredAt = Date.now(); h.lastAlertDay = getToday();
+      if(a.mode === 'once') a.on = false; else a.armed = false;
+      made.push(shRecordBell(d, h, a.id, p.text));
+    }
+    writeData(d, { lazy: !made.length });
+    for(const a of made){ try{ await shPush(a); }catch(e){ console.log('Shares alert push failed:', e.message); } }
+    return { fired: made.length };
+  } finally { _shChecking = false; }
+}
+let _sharesCron = cron.schedule('* * * * *', async () => {
+  try{ await sharesCheck(); }catch(e){ console.log('Shares check failed:', e.message); }
+});
+// What the page and the connector see.
+async function sharesView(d){
+  const hs = (d.shares && d.shares.holdings) || [];
+  const out = [], tot = { valueEur: 0, gainEur: 0, dayEur: 0, realisedEur: 0, missing: 0 };
+  await Promise.all(hs.map(async h => {
+    let q = null, err = null; try{ q = await shQuote(h.symbol); }catch(e){ err = friendlyError(e); }
+    const eurPer = await shEurPer(h.currency), c = shCalc(h, q, eurPer);
+    if(c.held > 0){ if(c.valueEur != null){ tot.valueEur += c.valueEur; tot.gainEur += c.gainEur; tot.dayEur += c.dayEur || 0; } else tot.missing++; }
+    if(c.realisedEur != null) tot.realisedEur += c.realisedEur;
+    out.push({ id: h.id, symbol: h.symbol, name: h.name, exchange: h.exchange, currency: h.currency, type: h.type || 'share',
+      lots: h.lots || [], sold: h.sold || [], alerts: (h.alerts || []).map(a => ({ ...a })), lastAlertDay: h.lastAlertDay || null, calc: c, error: err });
+  }));
+  out.sort((a, b) => hs.findIndex(x => x.id === a.id) - hs.findIndex(x => x.id === b.id));
+  for(const k of ['valueEur','gainEur','dayEur','realisedEur']) tot[k] = shR(tot[k]);
+  const fx = _fxCache && _fxCache.data ? { date: _fxCache.data.date, source: _fxCache.data.source } : null;
+  return { holdings: out, totals: tot, fx, at: Date.now() };
+}
+app.get('/api/shares', async (req, res) => {
+  try{ res.json(await sharesView(peekData())); }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
+});
+app.get('/api/shares/search', async (req, res) => {
+  try{ res.json({ results: await shSearch(req.query.q) }); }catch(e){ res.status(502).json({ error: friendlyError(e) }); }
+});
+app.get('/api/shares/chart', async (req, res) => {
+  try{
+    const h = (((peekData().shares || {}).holdings) || []).find(x => x.id === req.query.id);
+    if(!h) return res.status(404).json({ error: 'That share is not in your list.' });
+    const range = ['1d','1w','1m','1y','all'].includes(req.query.range) ? req.query.range : '1m';
+    const first = (h.lots || []).map(x => x.date).sort()[0];
+    res.json({ range, points: await shHistory(h.symbol, range, first), currency: h.currency });
+  }catch(e){ res.status(502).json({ error: friendlyError(e) }); }
+});
+// Changes: one route per kind of change. Every change saves at once (his own edit).
+const shNum = (v, min, max) => { const n = typeof v === 'string' ? parseFloat(v.replace(',', '.')) : +v; return isFinite(n) && n >= min && n <= max ? n : null; };
+const shId = p => p + crypto.randomBytes(5).toString('hex');
+function shDate(v){ const s = String(v||''); if(!/^\d{4}-\d{2}-\d{2}$/.test(s) || isNaN(Date.parse(s+'T12:00:00Z'))) return null; return s > getToday() ? null : s; }
+function shLotIn(b, h, sale){
+  const shares = shNum(b.shares, 0.000001, 1e7), price = shNum(b.price, 0.000001, 1e7), date = shDate(b.date);
+  if(shares == null) return { error: 'How many shares? Type a number above 0, e.g. 2.5.' };
+  if(price == null) return { error: 'Type the price per share' + (sale ? ' you sold at' : ' you paid') + ', e.g. 182.40.' };
+  if(!date) return { error: 'Choose the date' + (sale ? ' you sold' : ' you bought') + ' (not in the future).' };
+  const fees = b.fees === '' || b.fees == null ? 0 : shNum(b.fees, 0, 1e6);
+  if(fees == null) return { error: 'Fees must be a number (0 if none).' };
+  const feesCur = b.feesCur === 'EUR' ? 'EUR' : h.currency;
+  return { lot: { id: b.id && /^[a-z0-9]{4,20}$/.test(b.id) ? b.id : shId(sale ? 's' : 'l'), shares, price, date, fees, feesCur, note: String(b.note||'').trim().slice(0,200) } };
+}
+function shHeldOk(h){ const bought = (h.lots||[]).reduce((s,x)=>s+x.shares,0), sold = (h.sold||[]).reduce((s,x)=>s+x.shares,0); return sold <= bought + 1e-9; }
+async function shAlertIn(b, h){
+  const kind = String(b.kind||''); if(!SH_KINDS[kind]) return { error: 'Choose what the alert watches.' };
+  const dir = SH_KINDS[kind].includes(b.dir) ? b.dir : null; if(!dir) return { error: 'Choose up, down' + (SH_KINDS[kind].includes('either') ? ' or either way' : '') + '.' };
+  const pct = ['mine','day','start'].includes(kind);
+  const value = shNum(b.value, pct ? 0.1 : 0.0001, pct ? 1000 : 1e9);
+  if(value == null) return { error: pct ? 'Type the % (e.g. 5).' : kind === 'value' ? 'Type the amount in € (e.g. 1000).' : 'Type the price (e.g. 200).' };
+  const margin = b.margin === '' || b.margin == null ? 2 : shNum(b.margin, 0, 50);
+  if(margin == null) return { error: 'The margin must be between 0 and 50.' };
+  const old = (h.alerts||[]).find(x => x.id === b.id);
+  const a = { id: old ? old.id : shId('a'), kind, dir, value, margin, mode: b.mode === 'once' ? 'once' : 'repeat',
+    oncePerDay: b.oncePerDay !== false, marketOnly: b.marketOnly !== false, on: b.on !== false, name: String(b.name||'').trim().slice(0,40),
+    armed: true, lastFiredAt: old ? old.lastFiredAt || null : null, createdAt: old ? old.createdAt || Date.now() : Date.now() };
+  if(kind === 'start'){
+    if(old && old.kind === 'start' && old.startPrice && !b.resetStart) a.startPrice = old.startPrice;
+    else { try{ const q = await shQuote(h.symbol); if(q.stale) throw new Error(); a.startPrice = q.price; }
+           catch(e){ return { error: 'The price isn’t loaded yet, so there’s no starting point. Try again in a minute.' }; } }
+  }
+  // An edit that keeps the same rule keeps its "fired" state, so it doesn't fire again at once.
+  if(old && old.kind === a.kind && old.dir === a.dir && old.value === a.value && old.armed === false && a.on) a.armed = false;
+  return { alert: a };
+}
+app.post('/api/shares/:op', async (req, res) => {
+  try{
+    const op = req.params.op, b = req.body || {};
+    if(op === 'test'){
+      const d = readData(), h = ((d.shares||{}).holdings||[]).find(x => x.id === b.hid) || ((d.shares||{}).holdings||[])[0];
+      if(!h) return res.status(400).json({ error: 'Add a share first.' });
+      let q = null; try{ q = await shQuote(h.symbol); }catch(e){}
+      const c = shCalc(h, q, await shEurPer(h.currency));
+      const t = { title: 'Test: ' + (h.name || h.symbol) + (c.price != null ? ' is at ' + shMoney(c.price, h.currency) : ''), body: 'This is how a My shares alert looks. Tap it to open My shares.' };
+      const a = shRecordBell(d, h, 'test', t); writeData(d);
+      const n = await shPush(a);
+      return res.json({ ok: true, sent: n, title: t.title });
+    }
+    const d = readData(); d.shares = d.shares || { holdings: [] }; d.shares.holdings = d.shares.holdings || [];
+    const H = d.shares.holdings;
+    if(op === 'holding'){
+      const symbol = shSym(b.symbol); if(!symbol) return res.status(400).json({ error: 'Choose a share from the search.' });
+      let h = H.find(x => x.symbol === symbol);
+      if(!h){
+        let q = null; try{ q = await shQuote(symbol); }catch(e){ return res.status(400).json({ error: 'No price found for ' + symbol + '. Check the name and try again.' }); }
+        if(H.length >= 40) return res.status(400).json({ error: 'That’s the most this list can hold (40).' });
+        h = { id: shId('h'), symbol, name: String(b.name || q.name || symbol).slice(0,80), exchange: String(b.exchange || q.exchange || '').slice(0,40),
+              currency: q.currency || 'USD', type: b.type === 'fund' ? 'fund' : 'share', lots: [], sold: [], alerts: [], createdAt: Date.now() };
+        H.push(h);
+      }
+      writeData(d); return res.json({ ok: true, hid: h.id, ...(await sharesView(d)) });
+    }
+    const h = H.find(x => x.id === b.hid);
+    if(!h) return res.status(404).json({ error: 'That share is not in your list any more.' });
+    if(op === 'delete-holding'){ d.shares.holdings = H.filter(x => x !== h); }
+    else if(op === 'lot' || op === 'sell'){
+      const key = op === 'lot' ? 'lots' : 'sold', r = shLotIn(b.item || {}, h, op === 'sell'), heldBefore = shCalc(h, null).held;
+      if(r.error) return res.status(400).json({ error: r.error });
+      const list = h[key] = h[key] || [], i = list.findIndex(x => x.id === r.lot.id);
+      if(i >= 0) list[i] = r.lot; else list.push(r.lot);
+      list.sort((x, y) => x.date.localeCompare(y.date));
+      if(!shHeldOk(h)) return res.status(400).json({ error: op === 'sell' ? 'You hold ' + heldBefore + ' shares, so you can’t sell more than that.' : 'You already sold more shares than that.' });
+    }
+    else if(op === 'delete-lot' || op === 'delete-sell'){
+      const key = op === 'delete-lot' ? 'lots' : 'sold';
+      h[key] = (h[key]||[]).filter(x => x.id !== b.id);
+      if(!shHeldOk(h)) return res.status(400).json({ error: 'Remove the sale first: those shares were sold.' });
+    }
+    else if(op === 'alert'){
+      const r = await shAlertIn(b.item || {}, h); if(r.error) return res.status(400).json({ error: r.error });
+      h.alerts = h.alerts || []; const i = h.alerts.findIndex(x => x.id === r.alert.id);
+      if(i < 0 && h.alerts.length >= 30) return res.status(400).json({ error: 'That’s enough alerts for one share (30).' });
+      if(i >= 0) h.alerts[i] = r.alert; else h.alerts.push(r.alert);
+    }
+    else if(op === 'alert-on'){ const a = (h.alerts||[]).find(x => x.id === b.id); if(a){ a.on = !!b.on; if(a.on) a.armed = true; } }
+    else if(op === 'delete-alert'){ h.alerts = (h.alerts||[]).filter(x => x.id !== b.id); }
+    else return res.status(404).json({ error: 'Unknown change.' });
+    writeData(d);
+    res.json({ ok: true, ...(await sharesView(d)) });
+  }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
+});
+
+// ═══════════════════════════════════════════════════
 // NOTIFICATION SETTINGS (Dec 2026): kinds he can turn off, quiet hours, morning summary.
 // Stored in settings.notify = { off:{kind:true}, quiet, quietFrom, quietTo, digest, digestAt }.
 // ═══════════════════════════════════════════════════
-const NOTIFY_KINDS = ['reminder','bot','botinfo','concert','plug','dev','air'];
+const NOTIFY_KINDS = ['reminder','bot','botinfo','concert','plug','dev','air','shares'];
 function notifyCfg(d){
   const n = (d && d.settings && d.settings.notify) || {};
   const hm = (v, def) => /^\d{2}:\d{2}$/.test(String(v||'')) ? v : def;

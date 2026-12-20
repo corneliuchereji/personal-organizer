@@ -150,3 +150,7 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   only on bad days (AQI over 60 or pollen high), can be turned off in Settings (`sendAirAlert`). Test with fake answers:
   `node tests/air-pollen.js` (own copy on :8792). At night the weather words say "Clear" / "Partly cloudy", never
   "Sunny" (`wmoLabel` with `is_day`).
+- My shares 20 Dec 2026 (build 2026-12-20-my-shares): real shares bought in Revolut, typed in, tracked only, in the
+  bot widget (tab "My shares" + Overview card). Yahoo Finance prices in memory only, `d.shares` server-owned, alerts he
+  sets (5 kinds) on the server cron, push kind `shares`; MCP `shares_status` read-only (HANDOFF §5,
+  `node tests/real-shares.js`, own copy on :8793).

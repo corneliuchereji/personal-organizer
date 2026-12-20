@@ -3,6 +3,7 @@ node_modules
 tests/.run/
 tests/.run-wx/
 tests/.run-air/
+tests/.run-shares/
 tests/shots/
 tests/node_modules
 pushes.log
