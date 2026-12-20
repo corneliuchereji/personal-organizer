@@ -154,3 +154,7 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   bot widget (tab "My shares" + Overview card). Yahoo Finance prices in memory only, `d.shares` server-owned, alerts he
   sets (5 kinds) on the server cron, push kind `shares`; MCP `shares_status` read-only (HANDOFF §5,
   `node tests/real-shares.js`, own copy on :8793).
+- Search box and share total 20 Dec 2026 (build 2026-12-20-search-and-total): the Widgets search box keeps only what he
+  types (`_wsQ`); a browser's autofill (it put the saved sign-in name "organizer" there on Windows) is undone
+  (`tests/widget-search.js`). The My shares purchase/sale form has "Total you paid" beside "Price per share":
+  either one works out the other (`msLink`); the server still stores the price per share.

@@ -247,6 +247,15 @@ async function only(item){   // replace every alert with this one
         check(/Up 12% or more from my price \(\$116\.48\)/.test(prev), name + ': alert form preview "' + prev + '"');
         await p.screenshot({ path: path.join(OUT, 'shares-form-' + name + '.png') });
         await p.evaluate(() => msEdit('lot')); await p.waitForTimeout(300);
+        // He may know only what he paid in total: the price per share is worked out, and back.
+        await p.fill('#msSharesIn', '4'); await p.fill('#msTotalIn', '500'); await p.waitForTimeout(100);
+        const lk1 = await p.evaluate(() => [document.getElementById('msPriceIn').value, _msForm.price]);
+        await p.fill('#msPriceIn', '110'); await p.waitForTimeout(100);
+        const lk2 = await p.evaluate(() => document.getElementById('msTotalIn').value);
+        await p.fill('#msSharesIn', '2'); await p.waitForTimeout(100);
+        const lk3 = await p.evaluate(() => document.getElementById('msTotalIn').value);
+        check(lk1[0] === '125' && lk1[1] === '125' && lk2 === '440' && lk3 === '220', name + ': total ↔ price per share: ' + lk1[0] + ', ' + lk2 + ', ' + lk3);
+        await p.fill('#msPriceIn', ''); await p.fill('#msSharesIn', '4'); await p.fill('#msTotalIn', '500'); await p.waitForTimeout(100);
         await p.screenshot({ path: path.join(OUT, 'shares-lot-' + name + '.png') });
       }
       if (name === 'a') {

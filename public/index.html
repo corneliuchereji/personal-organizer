@@ -6845,6 +6845,21 @@ function msEdit(type, id){
   btRender();
 }
 function msSet(k,v){ if(_msForm) _msForm[k]=v; if(_msForm&&_msForm.type==='alert'&&['value','dir','kind'].includes(k)){ const p=document.getElementById('msPrev'); if(p) p.innerHTML=msAlertPreview(); } }
+// Price per share and total are two ways to say the same thing: whichever he types, work out the other.
+const msNumIn=v=>{ const n=parseFloat(String(v==null?'':v).replace(/\s/g,'').replace(',','.')); return isFinite(n)&&n>0?n:null; };
+const msRound=(n,d)=>String(Math.round(n*Math.pow(10,d))/Math.pow(10,d));
+function msTotalOf(f){ const sh=msNumIn(f.shares), pr=msNumIn(f.price); return sh&&pr?msRound(sh*pr,2):''; }
+function msLink(from){
+  const f=_msForm; if(!f) return;
+  const sh=msNumIn(f.shares), pr=msNumIn(f.price), tot=msNumIn(f.total);
+  const put=(id,v)=>{ const el=document.getElementById(id); if(el&&document.activeElement!==el) el.value=v; };
+  if(from==='total'){ if(sh&&tot){ f.price=msRound(tot/sh,4); put('msPriceIn',f.price); } f.lastTyped='total'; }
+  else if(from==='price'){ f.total=sh&&pr?msRound(sh*pr,2):''; put('msTotalIn',f.total); f.lastTyped='price'; }
+  else if(from==='shares'){
+    if(f.lastTyped==='total'&&sh&&tot){ f.price=msRound(tot/sh,4); put('msPriceIn',f.price); }
+    else { f.total=sh&&pr?msRound(sh*pr,2):''; put('msTotalIn',f.total); }
+  }
+}
 function msPick(k,v){ if(!_msForm) return; _msForm[k]=v;
   if(k==='kind'){ const ok=MS_DIRS[v]; if(!ok.includes(_msForm.dir)) _msForm.dir=ok[0]; }
   btRender(); }
@@ -6873,8 +6888,10 @@ function msFormHtml(){
     const sale=f.type==='sell', edit=!!f.id;
     return '<div class="bte-form"><div class="bte-sec"><b>'+(sale?(edit?'Edit a sale':'I sold shares'):(edit?'Edit a purchase':'Add a purchase'))+' · '+escHtml(h.name)+'</b>'+
       (sale?'<div class="ms-sub">You hold '+msNum(h.calc.held)+' shares.</div>':'')+
-      '<label class="ms-f"><span>Number of shares</span><input type="text" inputmode="decimal" class="bte-in" placeholder="e.g. 2.5" value="'+val(f.shares)+'" oninput="msSet(\'shares\',this.value)" aria-label="Number of shares"></label>'+
-      '<label class="ms-f"><span>Price per share ('+escHtml(cur)+')</span><input type="text" inputmode="decimal" class="bte-in" placeholder="'+(h.calc.price?btFmtP(h.calc.price):'e.g. 182.40')+'" value="'+val(f.price)+'" oninput="msSet(\'price\',this.value)" aria-label="Price per share"></label>'+
+      '<label class="ms-f"><span>Number of shares</span><input type="text" inputmode="decimal" class="bte-in" placeholder="e.g. 2.5" value="'+val(f.shares)+'" oninput="msSet(\'shares\',this.value);msLink(\'shares\')" aria-label="Number of shares" id="msSharesIn"></label>'+
+      '<label class="ms-f"><span>Price per share ('+escHtml(cur)+')</span><input type="text" inputmode="decimal" class="bte-in" placeholder="'+(h.calc.price?btFmtP(h.calc.price):'e.g. 182.40')+'" value="'+val(f.price)+'" oninput="msSet(\'price\',this.value);msLink(\'price\')" aria-label="Price per share" id="msPriceIn"></label>'+
+      '<label class="ms-f"><span>'+(sale?'Total you got':'Total you paid')+' for the shares ('+escHtml(cur)+')</span><input type="text" inputmode="decimal" class="bte-in" id="msTotalIn" placeholder="e.g. 500" value="'+val(f.total!=null&&f.total!==''?f.total:msTotalOf(f))+'" oninput="msSet(\'total\',this.value);msLink(\'total\')" aria-label="Total for the shares"></label>'+
+      '<div class="ms-sub">Fill in the price per share or the total, whichever you have. The other one is worked out. Fees go below.</div>'+
       '<label class="ms-f"><span>Date '+(sale?'sold':'bought')+'</span><input type="date" class="bte-in" max="'+new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)+'" value="'+val(f.date)+'" oninput="msSet(\'date\',this.value)" aria-label="Date"></label>'+
       '<div class="ms-f"><span>Fees (optional)</span><div class="bte-line"><input type="text" inputmode="decimal" class="bte-in grow" placeholder="0" value="'+val(f.fees)+'" oninput="msSet(\'fees\',this.value)" aria-label="Fees">'+
         (cur!=='EUR'?'<div class="bte-seg ms-seg">'+[['EUR','€'],[cur,MS_SIGN[cur]?MS_SIGN[cur].trim():cur]].map(o=>'<button class="'+((f.feesCur||'EUR')===o[0]?'on':'')+'" onclick="msPick(\'feesCur\',\''+o[0]+'\')">'+escHtml(o[1])+'</button>').join('')+'</div>':'')+'</div></div>'+
@@ -11468,16 +11485,19 @@ document.addEventListener('pointerdown', e=>{
     card.classList.remove('drag'); if(_wsEdit && over!==from && over>=0){ const [x]=_wsEdit.ids.splice(from,1); _wsEdit.ids.splice(over,0,x); } renderWScreen(); };
   document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
 });
+// The search keeps only what he typed (_wsQ). A browser that saved the sign-in name
+// ("organizer") on a computer used to drop it into this box by itself (Dec 2026).
+let _wsQ='';
 function renderWScreen(){
   const el=document.getElementById('wscreen'); if(!el) return;
-  const q=(el.querySelector('#wsQ')||{}).value||'';
+  const q=_wsQ;
   const list=wSorted(getWidgets()), tools=list.filter(w=>w.action), links=list.filter(w=>!w.action);
   const tint=w=>WIDGET_TINT[w.action]||'#8CA8FF';
   const peeks=wsCards(list);
   const pIc=w=>w.action==='notes' && _nt.st && _nt.st.pinSet ? '<i class="ti ti-lock" aria-label="Locked"></i> ' : '';
   const E=_wsEdit;
   el.innerHTML='<h1 class="scr-h">Widgets</h1>'+
-    '<label class="ws-search"><i class="ti ti-search"></i><input id="wsQ" type="search" placeholder="Search widgets and tasks" autocomplete="off" aria-label="Search widgets and tasks"></label>'+
+    '<label class="ws-search"><i class="ti ti-search"></i><input id="wsQ" type="search" name="widget-search" placeholder="Search widgets and tasks" autocomplete="off" autocorrect="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore aria-label="Search widgets and tasks"></label>'+
     '<div id="wsFound"></div>'+
     '<div class="ws-cbar">'+(E
       ? '<button class="btn sm" onclick="wsCardsReset()"><i class="ti ti-refresh"></i> Reset to automatic</button><button class="btn sm acc" id="wsDone" onclick="wsCardsDone()"><i class="ti ti-check"></i> Done</button>'
@@ -11498,7 +11518,12 @@ function renderWScreen(){
       '<span class="ic"><i class="ti '+(w.icon||'ti-apps')+'"></i>'+widgetCount(w)+'</span>'+escHtml(w.name)+'</button>').join('')+'</div>'+
     (links.length?'<div class="scr-sect"><h2>Links</h2></div><div class="ws-links">'+links.map(w=>'<button type="button" class="ws-found ws-link" data-n="'+escHtml((w.name||'').toLowerCase())+'" onclick="openWidget(\''+w.id+'\')"><i class="ti '+(w.icon||'ti-external-link')+'"></i><span style="flex:1"><b>'+escHtml(w.name)+'</b>'+(w.desc?'<small>'+escHtml(w.desc)+'</small>':'')+'</span><i class="ti ti-arrow-up-right"></i></button>').join('')+'</div>':'')+
     (!list.length?'<div class="ws-empty">No widgets yet. Tap Manage to add some.</div>':'');
-  const inp=el.querySelector('#wsQ'); inp.value=q; inp.addEventListener('input', wsFilter); if(q) wsFilter();
+  const inp=el.querySelector('#wsQ'); inp.value=q;
+  // Typing, pasting and dictation arrive as InputEvent; a browser's autofill doesn't. Emptying is always fine.
+  inp.addEventListener('input', e=>{ if(inp.value && !(e instanceof InputEvent)){ inp.value=_wsQ; return; } _wsQ=inp.value; wsFilter(); });
+  // Some browsers fill in without telling: put back what he typed.
+  setTimeout(()=>{ if(inp.isConnected && inp.value!==_wsQ && document.activeElement!==inp){ inp.value=_wsQ; wsFilter(); } }, 600);
+  if(q) wsFilter();
 }
 function wsFilter(){
   const el=document.getElementById('wscreen'), q=(el.querySelector('#wsQ').value||'').trim().toLowerCase();
@@ -11544,7 +11569,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-20-my-shares';
+const APP_BUILD='2026-12-20-search-and-total';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
