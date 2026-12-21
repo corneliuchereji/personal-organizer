@@ -8020,7 +8020,9 @@ function rmPadOpen(){
 function rmPadClose(){
   if(!_pad) return;
   _pad.alive=false;
-  try{ if(_pad.drag) rmPadSend('u l'); }catch(e){}
+  // Always let go of the left button: a hold on "Left" that iPhone cut short never sent its release.
+  try{ if(_pad.drag || _pad.ldown) rmPadSend('u l'); }catch(e){}
+  if(_pad.mu) window.removeEventListener('mouseup', _pad.mu);
   try{ _pad.ws && _pad.ws.close(); }catch(e){}
   clearInterval(_pad.ping); clearTimeout(_pad.retryT); cancelAnimationFrame(_pad.raf);
   const o=document.getElementById('rmPad'); if(o) o.remove();
@@ -8081,6 +8083,9 @@ async function rmPadTrust(){
 }
 function rmPadSend(msg){
   if(!_pad || !_pad.ws || _pad.ws.readyState!==1) return false;
+  // Nothing reaches the laptop unless the touchpad is the screen in front of him.
+  if(!document.getElementById('rmPad') || (document.hidden && msg!=='u l')) return false;
+  if(msg==='d l') _pad.ldown=true; else if(msg==='u l' || msg==='c l') _pad.ldown=false;
   try{ _pad.ws.send(msg); return true; }catch(e){ return false; }
 }
 function rmKey(k){ rmPadSend('k '+k); if(navigator.vibrate) navigator.vibrate(8); }
@@ -8158,7 +8163,8 @@ function rmPadWire(){
   let md=false;
   A.addEventListener('mousedown', e=>{ md=true; moved=0; lx=e.clientX; ly=e.clientY; t0=performance.now(); });
   A.addEventListener('mousemove', e=>{ if(!md) return; const dx=e.clientX-lx, dy=e.clientY-ly; lx=e.clientX; ly=e.clientY; moved+=Math.abs(dx)+Math.abs(dy); _pad.ax+=dx*1.5; _pad.ay+=dy*1.5; rmQueue(); });
-  window.addEventListener('mouseup', ()=>{ if(md && moved<6 && performance.now()-t0<300) rmPadSend('c l'); md=false; });
+  _pad.mu=()=>{ if(md && moved<6 && performance.now()-t0<300) rmPadSend('c l'); md=false; };
+  window.addEventListener('mouseup', _pad.mu);
   // One-finger scroll strip on the right edge.
   let sly=0;
   SC.addEventListener('touchstart', e=>{ e.preventDefault(); sly=e.touches[0].clientY; SC.classList.add('on'); }, {passive:false});
@@ -8169,6 +8175,7 @@ function rmPadWire(){
   const press=(el,down,up)=>{
     el.addEventListener('touchstart', e=>{ e.preventDefault(); el.classList.add('on'); rmPadSend(down); if(navigator.vibrate) navigator.vibrate(8); }, {passive:false});
     el.addEventListener('touchend', e=>{ e.preventDefault(); el.classList.remove('on'); if(up) rmPadSend(up); }, {passive:false});
+    el.addEventListener('touchcancel', ()=>{ el.classList.remove('on'); if(up) rmPadSend(up); });
     el.addEventListener('click', ()=>{ if(!('ontouchstart' in window)){ rmPadSend(down); if(up) rmPadSend(up); } });
   };
   press(L,'d l','u l');
@@ -8195,6 +8202,7 @@ function rmPadWire(){
   K.addEventListener('blur', ()=>{ const o=document.getElementById('rmPad'); if(o) o.classList.remove('kb'); });
 }
 document.addEventListener('visibilitychange', ()=>{
+  if(_pad && document.hidden){ if(_pad.drag || _pad.ldown){ rmPadSend('u l'); _pad.drag=false; const A=document.getElementById('padArea'); if(A) A.classList.remove('dragging'); } return; }
   if(!_pad || document.hidden) return;
   if(!_pad.ws || _pad.ws.readyState>1){ clearTimeout(_pad.retryT); rmPadConnect(); }
 });
@@ -8763,6 +8771,7 @@ async function ntApi(url, body){
 async function openNotes(){
   closeModal();
   let o=document.getElementById('ntWrap');
+  if(typeof _pad!=='undefined' && _pad) rmPadClose();
   if(!o){ o=document.createElement('div'); o.id='ntWrap'; o.className='nt-wrap'; document.body.appendChild(o); lockPageScroll(); }
   try{ _nt.st=await (await fetch('/api/notes/status',{headers:{'X-Notes-Token':_nt.tok||''}})).json(); }catch(e){ _nt.st={ error:'Couldn’t reach the server.' }; }
   if(_nt.tok && _nt.st.unlocked){ await ntLoad(); ntShowList(); } else { _nt.tok=null; ntShowLock(); }
@@ -9372,6 +9381,7 @@ function bwFonts(){
 function openVerse(){
   closeModal();
   let o=document.getElementById('bwWrap');
+  if(typeof _pad!=='undefined' && _pad) rmPadClose();
   if(!o){ o=document.createElement('div'); o.id='bwWrap'; o.className='nt-wrap bw-wrap'; document.body.appendChild(o); lockPageScroll(); }
   bwRender();
   bwFonts().then(()=>bwDraw());
@@ -9539,6 +9549,7 @@ function gmTime(s){ s=Math.max(0,Math.round(s)); return Math.floor(s/60)+':'+Str
 function openGames(){
   closeModal();
   let o=document.getElementById('gmWrap');
+  if(typeof _pad!=='undefined' && _pad) rmPadClose();
   if(!o){ o=document.createElement('div'); o.id='gmWrap'; o.className='nt-wrap gm-wrap'; document.body.appendChild(o); lockPageScroll(); }
   gmHome();
   gmLoadRec().then(()=>{ if(_gm.view==='home') gmHome(); });
@@ -10544,6 +10555,7 @@ async function dvLoad(){ try{ _dv.data=await (await fetch('/api/dev')).json(); }
 async function openDev(){
   closeModal();
   let o=document.getElementById('dvWrap');
+  if(typeof _pad!=='undefined' && _pad) rmPadClose();
   if(!o){ o=document.createElement('div'); o.id='dvWrap'; o.className='nt-wrap dv-wrap'; document.body.appendChild(o); lockPageScroll(); }
   o.innerHTML='<div class="nt-top"><button class="pad-x" onclick="dvClose()" aria-label="Close"><i class="ti ti-x"></i></button><b>Dev tracker</b></div><div class="nt-center"><div class="cc-empty"><i class="ti ti-loader-2 spin"></i> Loading…</div></div>';
   await dvLoad(); dvRender();
@@ -11635,7 +11647,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-21-bot-tables';
+const APP_BUILD='2026-12-21-touchpad-release';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and

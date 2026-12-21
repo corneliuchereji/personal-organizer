@@ -160,3 +160,8 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   either one works out the other (`msLink`); the server still stores the price per share.
 - Tables in the bot widget 21 Dec 2026 (build 2026-12-21-bot-tables): My shares, Items and Entries show tables with a
   Total row instead of boxes and cards, at his request (`txTbl`, HANDOFF §5; `tests/bot-tables.js`, `tests/real-shares.js`).
+- Touchpad lets go 21 Dec 2026 (build 2026-12-21-touchpad-release): after closing the Screen remote touchpad his laptop
+  got a click. A held left button is now always let go: the server sends "u l" when a phone that held it disconnects;
+  the page sends it on close, on iPhone touchcancel, when the app goes to the background, and when Games/Notes/other
+  full screens open (they close the touchpad first). Nothing is sent unless the touchpad is on screen
+  (`tests/touchpad-release.js`, own copy on :8794 with a fake laptop).

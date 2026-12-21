@@ -1265,7 +1265,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-21-bot-tables';
+const BUILD_VERSION = '2026-12-21-touchpad-release';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
@@ -4202,9 +4202,12 @@ function attachRemoteSockets(httpServer){
           }
           if(m === 'ping'){ try{ ws.send('pong'); }catch(e){} return; }
           if(!RM_INPUT_RE.test(m)) return;
+          // Remember a held left button, so it is let go even if the phone vanishes (Dec 2026).
+          if(m === 'd l') ws.held = true; else if(m === 'u l' || m === 'c l') ws.held = false;
           if(rmLaptopOpen()){ try{ _rmLaptop.send(m); }catch(e){} }
         });
-        ws.on('close', () => { clearTimeout(t); _rmPhones.delete(ws); });
+        ws.on('close', () => { clearTimeout(t); _rmPhones.delete(ws);
+          if(ws.held && rmLaptopOpen()){ try{ _rmLaptop.send('u l'); }catch(e){} } ws.held = false; });
       }
     });
   });
