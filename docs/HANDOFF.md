@@ -219,6 +219,10 @@ made in this project.
   Alerts (`sharesCheck`, cron every minute): kinds mine / level / day / start / value, once or every time with a
   re-arm margin, at most one a day per share, only while the market is open; push kind `shares` + bell (type bot,
   tab shares). Saves only on his edits and when an alert fires or re-arms (lazy). Test: `node tests/real-shares.js`.
+- **Tables, not boxes (Dec 2026, his choice):** in this widget My shares (list and one share), Items (fund numbers,
+  the items list, one item's buys/cycles/sales, older items) and Entries are tables made by `txTbl` (CSS `.tx`), each
+  with a Total row; the boxes they replaced are gone. Four columns so they fit a 340 px phone; the extra facts (shares,
+  price, date, state) are a small second line. Rows open the share/item/entry. Test: `node tests/bot-tables.js`.
 
 ---
 

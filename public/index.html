@@ -1894,9 +1894,37 @@ html[data-look="b"] .ms-up{color:#15803d!important}html[data-look="b"] .ms-dn{co
 .bt-params{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
 .bt-params span{font-size:12px;padding:3px 8px;border-radius:8px;background:rgba(var(--hi),.05);border:1px solid var(--border)}
 .bt-params small{color:var(--txt3)}
+/* Tables in the bot widget (Dec 2026): purchases, items, entries. Wide ones slide sideways, first column stays. */
+.tx-w{overflow-x:auto;margin:8px 0 6px;border:1px solid var(--border);border-radius:var(--r);background:var(--pop);-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.tx{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums;color:var(--txt)}
+.tx th{font-size:12px;font-weight:600;color:var(--txt3);text-align:right;padding:9px 8px 7px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--pop)}
+.tx td{text-align:right;padding:8px 8px;border-bottom:1px solid var(--border);white-space:nowrap;vertical-align:top;background:var(--pop);line-height:1.3}
+.tx td small{display:block;font-size:12px;color:var(--txt3);margin-top:2px;font-weight:400;white-space:normal}
+.tx td b{font-weight:650}
+.tx th:first-child,.tx td:first-child{text-align:left;position:sticky;left:0;z-index:1;box-shadow:1px 0 0 var(--border)}
+.tx td:first-child{white-space:normal;min-width:64px;max-width:150px;overflow-wrap:break-word}
+.tx tbody tr:last-child td{border-bottom:0}
+.tx tr.go{cursor:pointer}
+.tx tr.go td{height:44px}
+.tx tr.go:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tx tr.go:active td{background:var(--field)}
+.tx tr.open td{background:var(--field)}
+.tx tr.tot td{font-weight:700;background:var(--field)}
+.tx tr.sum td{white-space:normal;font-weight:400;text-align:left;line-height:1.5}
+.tx tr.det td{white-space:normal;text-align:left;position:static;box-shadow:none;background:var(--field)}
+.tx td.up{color:var(--green)}.tx td.down{color:var(--red)}
+.tx td.up small,.tx td.down small{color:inherit;opacity:.85}
+.tx b.up{color:var(--green)}.tx b.down{color:var(--red)}
+html[data-look="b"] .tx td.up,html[data-look="b"] .tx b.up{color:#15803d}
+html[data-look="b"] .tx td.down,html[data-look="b"] .tx b.down{color:#b91c1c}
+.bt-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:5px;vertical-align:1px}
+@media (hover:hover) and (pointer:fine){ .tx tr.go:hover td{background:var(--field)} }
+.tx .nw{white-space:nowrap}
+.tx-ev td:nth-child(2),.tx-ev th:nth-child(2){text-align:left;white-space:normal}
+@media (max-width:400px){ .tx td,.tx th{padding-left:5px;padding-right:5px} .tx{font-size:12.5px} .tx td:first-child{min-width:58px} }
 .bt-tblw{overflow-x:auto;margin:6px 0}
 .bt-tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
-.bt-tbl th{font-size:11px;font-weight:600;color:var(--txt3);text-align:right;padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap}
+.bt-tbl th{font-size:12px;font-weight:600;color:var(--txt3);text-align:right;padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap}
 .bt-tbl td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--border);white-space:nowrap}
 .bt-tbl th:first-child,.bt-tbl td:first-child{text-align:left;white-space:normal}
 .bt-tbl tr.best td{background:rgba(74,222,128,.07)}.bt-tbl tr.worst td{background:rgba(248,113,113,.07)}
@@ -6428,38 +6456,49 @@ function btFundBar(f){
 function btFundNums(f){
   const c=f.counts||{};
   const st=[['open','open'],['partlySold','partly sold'],['sold','sold'],['worthless','worthless'],['unsellable','unsellable']].filter(k=>c[k[0]]).map(k=>c[k[0]]+' '+k[1]).join(' · ');
-  return '<div class="bt-grid three">'+
-    '<div class="bt-tile"><small>Available</small><b>'+btMoney(f.available)+'</b></div>'+
-    '<div class="bt-tile"><small>In items</small><b>'+btMoney(f.inItems)+'</b><em class="btf-em">value '+btMoney(f.valueNow)+'</em></div>'+
-    '<div class="bt-tile"><small>Set aside</small><b>'+btMoney(f.setAside)+'</b></div>'+
-    '<div class="bt-tile '+btCls(f.pnlRealized)+'"><small>Realized</small><b>'+btSigned(f.pnlRealized)+'</b></div>'+
-    '<div class="bt-tile '+btCls(f.pnlUnrealized)+'"><small>Unrealized</small><b>'+btSigned(f.pnlUnrealized)+'</b></div>'+
-    '<div class="bt-tile '+btCls(f.pnlTotal)+'"><small>Total P&amp;L</small><b>'+btSigned(f.pnlTotal)+'</b><em class="btf-em">'+(f.pnlPct!=null?btPct(f.pnlPct):'')+'</em></div></div>'+
+  const r=(k,v,cls)=>({ c:[k,v], k:['',cls||''] });
+  return txTbl(['Items fund','Amount'],[
+      r('Available',btMoney(f.available)),
+      r('In items<small>what they cost</small>',btMoney(f.inItems)+'<small>value '+btMoney(f.valueNow)+'</small>'),
+      r('Set aside',btMoney(f.setAside)),
+      r('Realized',btSigned(f.pnlRealized),btCls(f.pnlRealized)),
+      r('Unrealized',btSigned(f.pnlUnrealized),btCls(f.pnlUnrealized)),
+      { tot:true, c:['Total P&amp;L',btSigned(f.pnlTotal)+(f.pnlPct!=null?'<small>'+btPctS(f.pnlPct)+'</small>':'')], k:['',btCls(f.pnlTotal)] }])+
     '<div class="btf-foot">'+(st?escHtml(st)+' · ':'')+(f.cycles||0)+' cycle'+(f.cycles===1?'':'s')+' done'+(f.lost?' · '+btMoney(f.lost)+' lost':'')+'</div>';
 }
-// A small price line for an item card (plain SVG; the full chart is in the detail).
-function btSpark(series){
-  const p=(series||[]).map(x=>x.price).filter(v=>v!=null&&v>0); if(p.length<2) return '';
-  const lg=p.map(v=>Math.log(v)), mn=Math.min(...lg), mx=Math.max(...lg), r=mx-mn||1, W=100, H=26;
-  const d=lg.map((v,i)=>(i/(lg.length-1)*W).toFixed(1)+','+(H-(v-mn)/r*(H-2)-1).toFixed(1)).join(' ');
-  const up=p[p.length-1]>=p[0];
-  return '<svg class="btf-spark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+d+'" fill="none" stroke="'+(up?'#4ade80':'#f87171')+'" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>';
+// Items as one table (Dec 2026): when bought, cost, value now, set aside, P&L; tap a row for the item.
+function btDayY(v){ const t=Date.parse(v); return isNaN(t)?'–':new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'}); }
+function btSplitTable(list){
+  if(!list.length) return '';
+  let tc=0, tv=0, ta=0, tp=0;
+  const rows=list.map(i=>{ const pnl=btItemPnl(i), m=BT_SPLIT_ST[i.state]||[i.state,'#94a3b8'];
+    tc+=i.cost||0; tv+=i.valueNow||0; ta+=i.setAside||0; tp+=pnl||0;
+    return { go:'btItemOpen(\''+escHtml(i.id)+'\')', c:['<b>'+escHtml(i.symbol||i.id)+'</b><small><i class="bt-dot" style="--c:'+m[1]+'"></i>'+escHtml(m[0])+(i.origin==='converted'?' · converted':'')+'</small><small>'+(i.buy&&i.buy.time?'bought '+btDayY(i.buy.time):'not bought')+'</small>',
+      btMoney(i.cost)+(i.buy&&i.buy.qty!=null?'<small>'+btQty(i.buy.qty)+' units</small>':''),
+      btMoney(i.valueNow)+'<small>+ '+btMoney(i.setAside||0)+' aside</small>',
+      btSigned(pnl)+(i.cost?'<small>'+btPctS(pnl/i.cost)+'</small>':'')], k:['','','',btCls(pnl)] }; });
+  rows.push({ tot:true, c:['Total<small>'+list.length+' item'+(list.length===1?'':'s')+'</small>',btMoney(tc),btMoney(tv)+'<small>+ '+btMoney(ta)+' aside</small>',btSigned(tp)+(tc?'<small>'+btPctS(tp/tc)+'</small>':'')], k:['','','',btCls(tp)] });
+  return txTbl(['Item','Cost','Value now','P&amp;L'], rows);
 }
-function btPartLine(i,p){
-  if(p.id==='A') return '<div class="btf-part"><b>A</b><span>2× ladder · '+btMoney(p.amount)+' · cycle '+(p.cycles||0)+
-    (p.state!=='open'?' · '+escHtml(p.state):(p.nextTrigger&&p.nextTrigger.price!=null?' · next cycle at '+btPrice(p.nextTrigger.price):''))+'</span></div>';
-  return '<div class="btf-part"><b>B</b><span>€1 target · '+btMoney(p.amount)+' · '+
-    (p.state==='sold'&&p.sell?'sold at '+btPrice(p.sell.price)+' → '+btMoney(p.sell.value):p.state!=='open'?escHtml(p.state):(p.multipleToTarget!=null?'price must rise '+btMult(p.multipleToTarget):'waiting for €1'))+'</span></div>';
-}
-function btSplitCard(i){
-  const pnl=btItemPnl(i), pct=i.cost?pnl/i.cost:null;
-  return '<button class="bte-card btf-card'+(i.state==='unsellable'||i.state==='worthless'?' err':'')+'" onclick="btItemOpen(\''+escHtml(i.id)+'\')">'+
-    '<div class="bte-row"><span class="bte-sym">'+escHtml(i.symbol||i.id)+'</span>'+(i.network?'<span class="bte-chip" style="--c:#a78bfa">'+escHtml(i.network)+'</span>':'')+btStChip(i.state)+
-      (i.origin==='converted'?'<span class="bte-chip" style="--c:#94a3b8">converted'+(i.switchedAt?' on '+btDay(i.switchedAt):'')+' · was '+btMoney(i.cost)+'</span>':'')+'</div>'+
-    (i.name?'<div class="bte-name">'+escHtml(i.name)+'</div>':'')+
-    '<div class="bte-nums"><div><small>Cost</small><b>'+btMoney(i.cost)+'</b></div><div><small>Value now · set aside</small><b>'+btMoney(i.valueNow)+'<br>'+btMoney(i.setAside||0)+'</b></div>'+
-      '<div><small>P&amp;L</small><b class="'+btCls(pnl)+'">'+btSigned(pnl)+(pct!=null?'<br>'+btPct(pct):'')+'</b></div></div>'+
-    (i.parts||[]).map(p=>btPartLine(i,p)).join('')+btSpark(i.series)+'</button>';
+function btPctS(v){ if(v==null||!isFinite(v)) return ''; const a=Math.abs(v*100); return (v>0?'+':v<0?'−':'')+(a>=100?Math.round(a).toLocaleString('en-GB'):a.toFixed(1))+'%'; }
+const btNw=x=>'<span class="nw">'+x+'</span>';
+function btPriceN(v){ return btPrice(v).replace(/ €$/,'\u00a0€'); }
+function btQty(q){ return (+q).toLocaleString('en-GB',{maximumFractionDigits:q<1?6:2}); }
+// Older items (and bots without the fund): tap a row to open its details under it.
+function btItemTable(list){
+  let tc=0, tv=0, tp=0;
+  const st=s=>{ const x=BT_STATES.find(k=>k[0]===s)||[s,s,'#94a3b8']; return '<i class="bt-dot" style="--c:'+x[2]+'"></i>'+escHtml(x[1]); };
+  const rows=[];
+  for(const i of list){ const open=_btItemOpen===i.id, cost=i.buy&&i.buy.cost;
+    tc+=cost||0; tv+=i.valueNow||0; tp+=i.pnl||0;
+    rows.push({ go:'_btItemOpen='+(open?'null':'\''+escHtml(i.id)+'\'')+';btRender()', cls:open?'open':'', c:['<b>'+escHtml(i.symbol||i.name||i.id)+'</b><small>'+st(i.state)+'</small><small>'+(i.buy&&i.buy.time?'bought '+btDayY(i.buy.time):'not bought')+'</small>',
+      btMoney(cost)+(i.buy&&i.buy.qty!=null?'<small>'+btQty(i.buy.qty)+' units</small>':''), btMoney(i.valueNow)+'<small>'+btPriceN(i.priceNow)+'</small>',
+      btSigned(i.pnl)+(i.pnlPct!=null?'<small>'+btPctS(i.pnlPct)+'</small>':'')], k:['','','',btCls(i.pnl)] });
+    if(open) rows.push({ cls:'det', span:4, c:['<b>'+escHtml(i.name||i.symbol||i.id)+'</b>'+((i.targets||[]).length?'<div class="bt-tg">'+i.targets.map(t=>'<span class="'+(t.reached?'hit':'')+'">'+(t.reached?'<i class="ti ti-check"></i>':'')+escHtml(t.label)+'</span>').join('')+'</div>':'')+btItemDetail(i)] });
+  }
+  if(!list.length) return '<div class="cc-empty">No items here.</div>';
+  rows.push({ tot:true, c:['Total<small>'+list.length+' item'+(list.length===1?'':'s')+'</small>',btMoney(tc),btMoney(tv),btSigned(tp)], k:['','','',btCls(tp)] });
+  return txTbl(['Item','Cost','Value now','P&amp;L'], rows);
 }
 // ── Items tab ──
 function btItemsTab(bots){
@@ -6476,20 +6515,13 @@ function btItemsTab(bots){
   const head=fund?'<div class="slabel bt-sl"><i class="ti ti-pig-money"></i> Items fund <span class="bt-modes" style="margin-left:auto">'+btOrigin('live')+'<span class="bt-mode">Paper money</span></span></div>'+btFundNums(fund)+btFundBar(fund):'';
   const rm=fund&&fund.removed&&fund.removed.count?'<details class="btf-rm"><summary>'+fund.removed.count+' items removed'+(fund.removed.at?' on '+btDay(fund.removed.at):'')+': <b class="'+btCls(fund.removed.pnlRealized)+'">'+btSigned(fund.removed.pnlRealized)+'</b> realized</summary><div>'+fund.removed.names.map(escHtml).join(' · ')+'</div></details>':'';
   return head+chips+
-    '<div class="bte-list">'+list.filter(btSplit).map(btSplitCard).join('')+'</div>'+
+    btSplitTable(list.filter(btSplit))+
     (legacy.length?'<div class="slabel bt-sl"><i class="ti ti-history"></i> Older items</div>'+btLegacyList(legacy):'')+
     (!list.length?'<div class="cc-empty">No items here.</div>':'')+rm+
     '<div class="bt-hypnote"><i class="ti ti-info-circle"></i> Paper money only. Most new tokens lose most of their value. Reaching €1 from a fraction of a cent is extremely rare.</div>';
 }
 // Older (legacy) items keep today's card layout.
-function btLegacyList(list){
-  const st=s=>{ const x=BT_STATES.find(k=>k[0]===s)||[s,s,'#94a3b8']; return '<span class="bt-ist" style="--c:'+x[2]+'">'+escHtml(x[1])+'</span>'; };
-  return '<div class="bt-items">'+list.map(i=>{ const open=_btItemOpen===i.id;
-    return '<div class="bt-item'+(open?' open':'')+'"><button class="bt-irow" onclick="_btItemOpen='+(open?'null':'\''+escHtml(i.id)+'\'')+';btRender()">'+
-      '<span class="bt-in"><b>'+escHtml(i.name||i.symbol||i.id)+'</b><small>'+escHtml(i.symbol||'')+(i.source?' · '+escHtml(i.source):'')+'</small></span>'+st(i.state)+
-      '<span class="bt-ip"><small>'+(i.buy&&i.buy.price!=null?btPrice(i.buy.price)+' → ':'')+btPrice(i.priceNow)+'</small><b class="'+btCls(i.pnl)+'">'+(i.pnlPct!=null?btPct(i.pnlPct):btSigned(i.pnl))+'</b></span></button>'+
-      (open?btItemDetail(i):'')+'</div>'; }).join('')+'</div>';
-}
+function btLegacyList(list){ return btItemTable(list); }
 function btItemOpen(id){ _btItemPage=id; btRender(); const m=document.querySelector('#modal .mbody, #modal .mb, #btBody'); const sc=document.getElementById('btBody'); if(sc&&sc.parentElement) sc.parentElement.scrollTop=0; }
 // ── One item, full screen inside the widget ──
 function btItemPageHtml(i, split){
@@ -6503,7 +6535,6 @@ function btItemPageHtml(i, split){
     if(p.id==='A') rows.push(['Cycles done',String(p.cycles||0)],['Next cycle',p.nextTrigger?btMoney(p.nextTrigger.value)+' · price '+btPrice(p.nextTrigger.price):'–'],['Set aside',btMoney(p.setAside||0)]);
     else rows.push(['Target','€1 per unit'],['Distance',p.multipleToTarget!=null?'price must rise '+btMult(p.multipleToTarget):'–'],['Sale',p.sell?btDay(p.sell.time)+' at '+btPrice(p.sell.price)+' → '+btMoney(p.sell.value):'not yet']);
     return '<div class="btf-pc"><b>Part '+p.id+' · '+(p.id==='A'?'2× ladder':'€1 target')+'</b>'+rows.map(r=>'<div><small>'+r[0]+'</small><span>'+r[1]+'</span></div>').join('')+'</div>'; };
-  const tps=(i.takeProfits||[]).slice().reverse();
   return '<button class="sh-chip bte-back" onclick="_btItemPage=null;btRender()"><i class="ti ti-arrow-left"></i> All items</button>'+
     '<div class="btf-h"><div class="bte-row"><span class="bte-sym">'+escHtml(i.symbol||i.id)+'</span>'+(i.network?'<span class="bte-chip" style="--c:#a78bfa">'+escHtml(i.network)+'</span>':'')+btStChip(i.state)+btOrigin(i.dataOrigin)+'<span class="bt-mode">Paper money</span></div>'+
       (i.name?'<div class="bte-name">'+escHtml(i.name)+'</div>':'')+
@@ -6514,14 +6545,22 @@ function btItemPageHtml(i, split){
     '<div class="btf-key"><span><i style="background:#4ade80"></i>first buy</span><span><i style="background:#eab308"></i>part A cycle</span><span><i style="background:#f87171"></i>part B sold / write-off</span>'+(i.origin==='converted'?'<span><i style="background:#94a3b8"></i>switch</span>':'')+'<span><i class="dash"></i>next A trigger · buy price</span></div>'+
     (far?'<div class="btf-foot">€1 is '+btMult(pB.multipleToTarget)+' away — too far to draw.</div>':'')+
     '<div class="btf-pcs">'+card(pA)+card(pB)+'</div>'+
-    '<div class="slabel bt-sl"><i class="ti ti-repeat"></i> Cycle history</div>'+
-    (tps.length?'<div class="btf-tp">'+tps.map(t=>'<div class="btf-tpr"><b>'+t.part+(t.part==='A'?' · cycle '+t.cycle:' · sold')+'</b><span>'+btDay(t.time)+' '+(Date.parse(t.time)?new Date(Date.parse(t.time)).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'')+'</span>'+
-      '<span>sold at '+btPrice(t.price)+' → '+btMoney(t.value)+'</span><span>set aside <b>'+btMoney(t.setAside)+'</b></span>'+(t.rebuy?'<span>rebought at '+btPrice(t.rebuy.price)+'</span>':'')+'</div>').join('')+'</div>':'<div class="cc-empty">No cycles yet.</div>')+
-    '<div class="slabel bt-sl"><i class="ti ti-sum"></i> Totals</div>'+
-    '<div class="bt-grid three"><div class="bt-tile"><small>Original cost</small><b>'+btMoney(i.cost)+'</b></div><div class="bt-tile"><small>Set aside</small><b>'+btMoney(i.setAside||0)+'</b></div><div class="bt-tile"><small>Value now</small><b>'+btMoney(i.valueNow)+'</b></div>'+
-      '<div class="bt-tile '+btCls(pnl)+'"><small>Total (aside + now)</small><b>'+btMoney(total)+'</b></div><div class="bt-tile"><small>Multiple</small><b>'+(i.cost?(total/i.cost).toFixed(2)+'×':'–')+'</b></div><div class="bt-tile"><small>Costs paid</small><b>'+btMoney(fees)+'</b></div></div>'+
+    '<div class="slabel bt-sl"><i class="ti ti-arrows-exchange"></i> Transactions</div>'+btItemTxTable(i, pnl, total, fees)+
     '<div class="bt-hypnote"><i class="ti ti-alert-triangle"></i> Paper money only. Most new tokens lose most of their value. Reaching €1 from a fraction of a cent is extremely rare.'+
       (split.length?' <b>'+reached+' of '+split.length+'</b> split items ('+Math.round(reached/split.length*100)+'%) have reached 2× at least once.':'')+'</div>';
+}
+// One item's buys, cycles and sales as a table, newest first, with the totals under them (Dec 2026).
+function btItemTxTable(i, pnl, total, fees){
+  const tm=v=>{ const t=Date.parse(v); return isNaN(t)?'':'<small>'+new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'</small>'; };
+  const ev=[];
+  if(i.buy) ev.push({ t:i.buy.time, c:[btNw(btDayY(i.buy.time))+tm(i.buy.time),'Bought'+(i.buy.qty!=null?'<small>'+btQty(i.buy.qty)+' units</small>':''),btMoney(i.buy.cost)+'<small>at '+btPriceN(i.buy.price)+'</small>'+(i.buy.fee?'<small>fee '+btMoney(i.buy.fee)+'</small>':''),'–'] });
+  for(const t of i.takeProfits||[]) ev.push({ t:t.time, c:[btNw(btDayY(t.time))+tm(t.time),(t.part==='A'?'A · cycle '+t.cycle:'Part '+t.part+' · sold')+(t.rebuy?'<small>sold, rebought'+(t.rebuy.cost!=null?' '+btMoney(t.rebuy.cost):'')+'</small>':''),btMoney(t.value)+'<small>at '+btPriceN(t.price)+'</small>'+(t.fee?'<small>fee '+btMoney(t.fee)+'</small>':''),btMoney(t.setAside)] });
+  for(const p of i.parts||[]) if(p.sell&&!(i.takeProfits||[]).some(t=>t.part===p.id&&t.part!=='A')) ev.push({ t:p.sell.time, c:[btNw(btDayY(p.sell.time))+tm(p.sell.time),'Part '+p.id+' · sold',btMoney(p.sell.value)+'<small>at '+btPriceN(p.sell.price)+'</small>','–'] });
+  ev.sort((a,b)=>(Date.parse(b.t)||0)-(Date.parse(a.t)||0));
+  const rows=ev.map(e=>({ c:e.c }));
+  rows.push({ tot:true, c:['Now','Value now',btMoney(i.valueNow)+'<small>at '+btPriceN(i.priceNow)+'</small>',btMoney(i.setAside||0)] });
+  rows.push({ tot:true, cls:'sum', span:3, c:['Result','Aside + now <b>'+btMoney(total)+'</b>'+(i.cost?' · '+(total/i.cost).toFixed(2)+'×':'')+' · cost '+btMoney(i.cost)+' · costs paid '+btMoney(fees)+'<br>P&amp;L <b class="'+btCls(pnl)+'">'+btSigned(pnl)+(i.cost?' ('+btPctS(pnl/i.cost)+')':'')+'</b>'] });
+  return txTbl(['Date','What','Amount','Set aside'], rows, 'tx-ev')+(ev.length<2?'<div class="btf-foot">No cycles yet.</div>':'');
 }
 function btItemRange(r){ _btRange=r; document.querySelectorAll('.btf-range button').forEach((b,k)=>b.classList.toggle('on',['1d','1w','all'][k]===r)); const c=_btCharts[0]; if(c) btApplyRange(c, r); }
 function btApplyRange(chart, r){
@@ -6721,6 +6760,16 @@ function msSummaryHtml(){
     '<span class="ms-sum-n"><em>'+msMoney(t.valueEur,'EUR')+'</em><em class="'+msCls(t.dayEur)+'">Today '+msSigned(t.dayEur,'EUR')+'</em><em class="'+msCls(t.gainEur)+'">Gain/loss '+msSigned(t.gainEur,'EUR')+'</em></span>'+
     '<small>'+held.length+' share'+(held.length===1?'':'s')+' held</small></span><i class="ti ti-chevron-right"></i></button>';
 }
+// A table for the bot widget (Dec 2026): rows can be tapped (go = the code to run), the Total row is bold.
+// Each cell may have a <small> second line. Wide tables slide sideways; the first column stays put.
+function txTbl(heads, rows, cls){
+  const key=go=>' tabindex="0" role="button" onclick="'+go+'" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();'+go+'}"';
+  return '<div class="tx-w"><table class="tx'+(cls?' '+cls:'')+'"><thead><tr>'+heads.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map(r=>{ const cls=[r.go?'go':'',r.tot?'tot':'',r.cls||''].filter(Boolean).join(' ');
+      return '<tr'+(cls?' class="'+cls+'"':'')+(r.go?key(r.go):'')+'>'+
+        r.c.map((x,i)=>'<td'+(r.k&&r.k[i]?' class="'+r.k[i]+'"':'')+(r.span&&i===r.c.length-1?' colspan="'+r.span+'"':'')+'>'+x+'</td>').join('')+'</tr>'; }).join('')+
+    '</tbody></table></div>';
+}
 function msTabHtml(){
   const note=_msNote?'<div class="ms-note">'+_msNote+'</div>':'';
   if(!_ms) return MS_REAL+'<div class="cc-empty"><i class="ti ti-loader-2"></i> Loading…</div>';
@@ -6732,14 +6781,20 @@ function msTabHtml(){
   let out=MS_REAL+note+(_ms.error?'<div class="ms-note"><span class="err"><i class="ti ti-alert-circle"></i> '+escHtml(_ms.error)+'</span></div>':'');
   if(!hs.length) return out+'<div class="ms-empty"><i class="ti ti-briefcase"></i><b>No shares yet</b><p>Add a share you bought in Revolut: search for the company, then type how many shares, the price you paid and the date. The app follows the price and tells you when it moves the way you choose.</p>'+
     '<button class="btn acc" onclick="msNew()"><i class="ti ti-plus"></i> Add a share</button></div>';
-  out+='<div class="ms-tot"><div><small>Value now</small><b>'+msMoney(t.valueEur,'EUR')+'</b></div><div><small>Today</small><b class="'+msCls(t.dayEur)+'">'+msSigned(t.dayEur,'EUR')+'</b></div><div><small>Gain/loss</small><b class="'+msCls(t.gainEur)+'">'+msSigned(t.gainEur,'EUR')+'</b></div></div>'+
+  // One row per share, in €; the Total row does what the three boxes did.
+  let tP=0, tV=0, tG=0, tD=0, any=false;
+  const rows=hs.map(h=>{ const c=h.calc, r=c.eurPer||(h.currency==='EUR'?1:null), first=(h.lots||[]).map(x=>x.date).sort()[0];
+    const paid=r!=null&&c.cost!=null?c.cost*r:null, val=c.valueEur!=null?c.valueEur:(r!=null&&c.value!=null?c.value*r:null), g=c.gainEur!=null?c.gainEur:(r!=null&&c.gain!=null?c.gain*r:null);
+    if(c.held>0&&paid!=null&&val!=null){ any=true; tP+=paid; tV+=val; tG+=g||0; tD+=c.dayEur!=null?c.dayEur:(c.dayAbs!=null&&r!=null?c.dayAbs*r:0); }
+    const n=(h.lots||[]).length;
+    return { go:'msGo(\''+h.id+'\')', c:['<b>'+escHtml(h.name)+'</b><small>'+(c.held>0?msNum(c.held)+' share'+(c.held===1?'':'s'):'all sold')+'</small>'+(first?'<small>since '+msDayS(first)+(n>1?' · '+n+' buys':'')+'</small>':''),
+      c.held>0?msMoney(paid,'EUR'):'–',
+      c.price==null?'<small>'+(h.error?'no price now':'…')+'</small>':(c.held>0?msMoney(val,'EUR'):msMoney(c.price,h.currency))+'<small class="'+btCls(c.dayPct)+'">'+msPct(c.dayPct)+' today</small>',
+      c.held>0&&g!=null?msSigned(g,'EUR')+'<small>'+msPct(c.gainPct)+'</small>':'–'], k:['','','',btCls(g)] }; });
+  if(any) rows.push({ tot:true, c:['Total',msMoney(tP,'EUR'),msMoney(tV,'EUR')+'<small class="'+btCls(tD)+'">'+msSigned(tD,'EUR')+' today</small>',msSigned(tG,'EUR')+(tP?'<small>'+msPct(tG/tP*100)+'</small>':'')], k:['','','',btCls(tG)] });
+  out+=txTbl(['Share','Paid','Value now','Gain/loss'], rows)+
     (t.realisedEur?'<div class="ms-sub">From shares already sold: <b class="'+msCls(t.realisedEur)+'">'+msSigned(t.realisedEur,'EUR')+'</b></div>':'')+
-    (t.missing?'<div class="ms-sub">'+t.missing+' share'+(t.missing===1?'':'s')+' left out of the € totals: no price or exchange rate right now.</div>':'');
-  out+='<div class="ms-list">'+hs.map(h=>{ const c=h.calc;
-    return '<button class="ms-row" onclick="msGo(\''+h.id+'\')"><span class="ms-row-l"><b>'+escHtml(h.name)+'</b><small>'+escHtml(h.symbol)+(h.exchange?' · '+escHtml(h.exchange):'')+' · '+(c.held>0?msNum(c.held)+' share'+(c.held===1?'':'s'):'all sold')+'</small></span>'+
-      '<span class="ms-row-r">'+(c.price!=null?'<b>'+(c.held>0?msMoney(c.valueEur!=null?c.valueEur:c.value, c.valueEur!=null?'EUR':h.currency):msMoney(c.price,h.currency))+'</b>'+
-        '<small class="'+msCls(c.dayPct)+'">'+msPct(c.dayPct)+' today</small>'+(c.held>0?'<small class="'+msCls(c.gain)+'">'+msPct(c.gainPct)+' overall</small>':''):'<small>'+(h.error?'No price right now':'…')+'</small>')+'</span></button>';
-  }).join('')+'</div>'+
+    (t.missing?'<div class="ms-sub">'+t.missing+' share'+(t.missing===1?'':'s')+' left out of the € totals: no price or exchange rate right now.</div>':'')+
   '<div class="bte-acts"><button class="btn acc" onclick="msNew()"><i class="ti ti-plus"></i> Add a share</button></div>'+
   '<div class="bte-src">Prices: Yahoo Finance, about every 5 minutes while the market is open. € at the '+escHtml((_ms.fx&&_ms.fx.source)||'BNR')+' rate'+(_ms.fx&&_ms.fx.date?' of '+escHtml(msDay(_ms.fx.date)):'')+'. Not advice.</div>';
   return out;
@@ -6761,10 +6816,32 @@ function msAlertDesc(a,h){
   if(a.kind==='start') return 'Moves '+ud+' '+v+'% from '+msMoney(a.startPrice,cur)+(a.createdAt?' (price on '+new Date(a.createdAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+')':'');
   return 'My shares are worth '+(d==='up'?'more':'less')+' than '+msMoney(v,'EUR');
 }
+// One table for a share (Dec 2026, he asked for tables instead of boxes): every purchase and sale
+// with what it cost and what it is worth now; the Total row does the job the boxes did.
+const msDayS=ds=>new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'});
+function msTxTable(h){
+  const c=h.calc, cur=h.currency, eur=c.eurPer&&cur!=='EUR', lots=h.lots||[], sold=h.sold||[];
+  const feeIn=x=>!x.fees?0:(x.feesCur&&x.feesCur!==cur?(c.eurPer?x.fees/c.eurPer:0):x.fees);
+  const bought=lots.reduce((a,x)=>a+x.shares,0), buyFees=lots.reduce((a,x)=>a+feeIn(x),0);
+  const sh=n=>msNum(n)+' share'+(+n===1?'':'s');
+  const at=x=>'<small>'+msNum(x.shares)+' × '+msMoney(x.price,cur)+'</small>'+(x.fees?'<small>fee '+msMoney(x.fees,x.feesCur||cur)+'</small>':'');
+  const rows=[...lots.map(x=>({x,sale:false})),...sold.map(x=>({x,sale:true}))]
+    .sort((a,b)=>String(b.x.date).localeCompare(String(a.x.date))).map(({x,sale})=>{
+      const amt=x.shares*x.price, go='msEdit(\''+(sale?'sell':'lot')+'\',\''+x.id+'\')';
+      if(sale){ const g=c.avg!=null?x.shares*(x.price-c.avg)-feeIn(x)-(bought?buyFees*x.shares/bought:0):null;
+        return { go, c:[msDayS(x.date)+'<small>Sold</small>',msMoney(amt,cur)+at(x),'–<small>sold</small>',msSigned(g,cur)+(g!=null&&c.avg?'<small>'+msPct(g/(x.shares*c.avg)*100)+'</small>':'')], k:['','','',btCls(g)] }; }
+      const paid=amt+feeIn(x), val=c.price!=null?x.shares*c.price:null, g=val!=null?val-paid:null;
+      return { go, c:[msDayS(x.date)+'<small>Bought</small>',msMoney(amt,cur)+at(x),msMoney(val,cur)+(eur&&val!=null?'<small>'+msMoney(val*c.eurPer,'EUR')+'</small>':''),msSigned(g,cur)+(g!=null&&paid?'<small>'+msPct(g/paid*100)+'</small>':'')], k:['','','',btCls(g)] };
+    });
+  if(!rows.length) return '<div class="ms-sub">No purchases yet. Add the first one below.</div>';
+  rows.push({ tot:true, c:['Total<small>'+sh(c.held)+' held</small>',msMoney(c.cost,cur)+(c.avg!=null?'<small>avg '+msMoney(c.avg,cur)+'</small>':''),msMoney(c.value,cur)+(eur&&c.valueEur!=null?'<small>'+msMoney(c.valueEur,'EUR')+'</small>':''),
+    msSigned(c.gain,cur)+'<small>'+msPct(c.gainPct)+'</small>'+(eur&&c.gainEur!=null?'<small>'+msSigned(c.gainEur,'EUR')+'</small>':'')], k:['','','',btCls(c.gain)] });
+  if(sold.length) rows.push({ tot:true, c:['From sales<small>already sold</small>','','',msSigned(c.realised,cur)+(eur&&c.realisedEur!=null?'<small>'+msSigned(c.realisedEur,'EUR')+'</small>':'')], k:['','','',btCls(c.realised)] });
+  return txTbl(['Date','Amount','Value now','Gain/loss'], rows)+
+    '<div class="ms-sub">Tap a row to change it. Gain/loss is after fees (fees paid: '+msMoney(c.fees,cur)+')'+(eur?'; € at today’s rate':'')+'.</div>';
+}
 function msHoldingHtml(h){
   const c=h.calc, cur=h.currency, eur=c.eurPer&&cur!=='EUR';
-  const lot=(x,sale)=>'<div class="ms-lot"><span><b>'+msNum(x.shares)+' × '+msMoney(x.price,cur)+'</b><small>'+(sale?'Sold ':'Bought ')+escHtml(msDay(x.date))+(x.fees?' · fees '+msMoney(x.fees,x.feesCur||cur):'')+(x.note?' · '+escHtml(x.note):'')+'</small></span>'+
-    '<button class="ms-ib" aria-label="Edit" onclick="msEdit(\''+(sale?'sell':'lot')+'\',\''+x.id+'\')"><i class="ti ti-pencil"></i></button></div>';
   const alerts=(h.alerts||[]).map(a=>'<div class="ms-al'+(a.on?'':' off')+'"><span><b>'+escHtml(a.name||MS_KIND[a.kind])+'</b><small>'+escHtml(msAlertDesc(a,h))+'</small>'+
       '<small>'+(a.mode==='once'?'Once':'Every time')+(a.marketOnly!==false?' · market hours':'')+(a.oncePerDay!==false?' · once a day':'')+
       (a.lastFiredAt?' · last sent '+escHtml(msWhen(a.lastFiredAt)):'')+(a.on&&a.armed===false?' · waits until the price moves back':'')+'</small></span>'+
@@ -6774,25 +6851,14 @@ function msHoldingHtml(h){
     '<div class="ms-head"><b>'+escHtml(h.name)+'</b><small>'+escHtml(h.symbol)+(h.exchange?' · '+escHtml(h.exchange):'')+' · '+(h.type==='fund'?'Fund':'Share')+' · '+escHtml(cur)+'</small></div>'+
     msMarketLine(h)+
     (c.price!=null?'<div class="ms-px"><b>'+msMoney(c.price,cur)+'</b><span class="'+msCls(c.dayPct)+'">'+msPct(c.dayPct)+' today'+(c.dayAbs!=null&&c.held>0?' · '+msSigned(c.dayAbs,cur)+' on yours':'')+'</span></div>':'')+
-    '<div class="ms-nums">'+
-      '<div><small>Shares held</small><b>'+msNum(c.held)+'</b></div>'+
-      '<div><small>Average price</small><b>'+msMoney(c.avg,cur)+'</b></div>'+
-      '<div><small>Value</small><b>'+msMoney(c.value,cur)+'</b>'+(eur&&c.valueEur!=null?'<em>'+msMoney(c.valueEur,'EUR')+'</em>':'')+'</div>'+
-      '<div><small>Gain/loss</small><b class="'+msCls(c.gain)+'">'+msSigned(c.gain,cur)+'</b><em class="'+msCls(c.gain)+'">'+msPct(c.gainPct)+(eur&&c.gainEur!=null?' · '+msSigned(c.gainEur,'EUR'):'')+'</em></div>'+
-      '<div><small>Fees paid</small><b>'+msMoney(c.fees,cur)+'</b></div>'+
-      ((h.sold||[]).length?'<div><small>From shares sold</small><b class="'+msCls(c.realised)+'">'+msSigned(c.realised,cur)+'</b>'+(eur&&c.realisedEur!=null?'<em>'+msSigned(c.realisedEur,'EUR')+'</em>':'')+'</div>':'')+
-    '</div>'+
-    '<div class="ms-sub">Gain/loss is after fees'+(eur?'; € at today’s rate':'')+'.</div>'+
+    '<div class="slabel"><i class="ti ti-arrows-exchange"></i> Transactions</div>'+msTxTable(h)+
+    '<div class="bte-acts"><button class="btn acc" onclick="msEdit(\'lot\')"><i class="ti ti-plus"></i> Add a purchase</button>'+(c.held>0?'<button class="btn" onclick="msEdit(\'sell\')"><i class="ti ti-cash"></i> I sold shares</button>':'')+'</div>'+
     '<div class="ms-rng" role="tablist">'+[['1d','1D'],['1w','1W'],['1m','1M'],['1y','1Y'],['all','Since bought']].map(r=>'<button role="tab" class="'+(_msRange===r[0]?'on':'')+'" onclick="msRangeSet(\''+r[0]+'\')">'+r[1]+'</button>').join('')+'</div>'+
     '<div id="msChart" class="ms-chart"><div class="bt-nochart"><i class="ti ti-loader-2"></i> Loading the chart…</div></div>'+
     '<div class="slabel"><i class="ti ti-bell-ringing"></i> Alerts</div>'+
     (alerts?'<div class="ms-als">'+alerts+'</div>':'<div class="ms-sub">No alerts yet. Add one, or start with a ready one:</div>')+
     '<div class="bte-tpl ms-pre"><button onclick="msPreset(\'mine\')"><i class="ti ti-plus"></i> −5% / +10% from my price</button><button onclick="msPreset(\'day\')"><i class="ti ti-plus"></i> ±5% in a day</button></div>'+
     '<div class="bte-acts"><button class="btn" onclick="msEdit(\'alert\')"><i class="ti ti-bell-plus"></i> Add an alert</button><button class="btn" onclick="msTest(this)"><i class="ti ti-send"></i> Send a test alert</button></div>'+
-    '<div class="slabel"><i class="ti ti-shopping-bag"></i> Bought</div>'+
-    ((h.lots||[]).length?'<div class="ms-lots">'+h.lots.map(x=>lot(x,false)).join('')+'</div>':'<div class="ms-sub">Nothing yet.</div>')+
-    ((h.sold||[]).length?'<div class="slabel"><i class="ti ti-cash"></i> Sold</div><div class="ms-lots">'+h.sold.map(x=>lot(x,true)).join('')+'</div>':'')+
-    '<div class="bte-acts"><button class="btn acc" onclick="msEdit(\'lot\')"><i class="ti ti-plus"></i> Add a purchase</button>'+(c.held>0?'<button class="btn" onclick="msEdit(\'sell\')"><i class="ti ti-cash"></i> I sold shares</button>':'')+'</div>'+
     '<div class="bte-acts"><button class="btn red" onclick="msRemove()"><i class="ti ti-trash"></i> Remove this share</button></div>';
 }
 function msGo(id){ _msOpen=id; _msForm=null; _msNote=''; btRender(); const b=document.getElementById('btBody'); if(b&&b.parentElement) b.parentElement.scrollTop=0; }
@@ -7047,6 +7113,17 @@ function btEnCardHtml(x, inDetail){
   const fired=(r.firedRule||r.closedReason)?'<div class="bte-msg"><i class="ti ti-flag"></i> '+escHtml([r.firedRule&&('Rule: '+r.firedRule), r.closedReason].filter(Boolean).join(' · '))+'</div>':'';
   return head+nums+btEnRuleChips(x)+msg+fired;
 }
+// Entries as one table (Dec 2026): when bought, amount, value now, P&L; tap a row for the entry.
+function btEnTable(list, T){
+  const rows=list.map(x=>{ const r=x.rep||{}, st=btEnState(x), m=BT_EN_ST[st]||[st,'#94a3b8'], b=r.buy;
+    return { go:'_btEnOpen=\''+escHtml(x.id)+'\';btRender()', c:['<b>'+escHtml(x.symbol||'?')+'</b><small><i class="bt-dot" style="--c:'+m[1]+'"></i>'+escHtml(m[0])+'</small><small>'+(b?'bought '+btDayY(b.time):'not bought yet')+'</small>',
+      btMoney(x.amount!=null?x.amount:r.amount)+(b?'<small>at '+btPriceN(b.price)+'</small>':''),
+      b?btMoney(r.valueNow)+'<small>'+btPriceN(r.priceNow)+'</small>':btPriceN(r.priceNow)+'<small>price now</small>',
+      b?btSigned(r.pnl)+(r.pnlPct!=null?'<small>'+btPctS(r.pnlPct)+'</small>':''):'–'], k:['','','',b?btCls(r.pnl):''] }; });
+  const tp=(T.realized||0)+(T.unrealized||0);
+  rows.push({ tot:true, c:['Total<small>bought entries</small>',btMoney(T.invested||0),'',btSigned(tp)+'<small>realized '+btSigned(T.realized||0)+'</small><small>open '+btSigned(T.unrealized||0)+'</small>'], k:['','','',btCls(tp)] });
+  return txTbl(['Entry','Amount','Value now','P&amp;L'], rows);
+}
 function btEntriesHtml(){
   if(_btEnForm) return btEnFormHtml();
   const E=_btEn;
@@ -7060,10 +7137,9 @@ function btEntriesHtml(){
   const shown=list.filter(ok).sort((a,b)=>String(b.created||'').localeCompare(String(a.created||'')));
   const chips='<div class="bt-chips">'+[['active','Active'],['closed','Closed'],['all','All']].map(v=>'<button class="'+(f===v[0]?'on':'')+'" onclick="_btEnF=\''+v[0]+'\';btRender()">'+v[1]+' <b>'+list.filter(x=>v[0]==='all'||(v[0]==='active'?BT_EN_ACTIVE.includes(btEnState(x)):BT_EN_DONE.includes(btEnState(x)))).length+'</b></button>').join('')+'</div>';
   return '<div class="bte-top"><span class="grow"></span><button class="btn acc sm" onclick="btEnNew()"><i class="ti ti-plus"></i> New entry</button></div>'+
-    (list.length?'<div class="bte-sum">'+(cnt||'')+'<br>Invested in bought entries <b>'+btMoney(T.invested||0)+'</b> · P&amp;L realized <b class="'+btCls(T.realized)+'">'+btSigned(T.realized||0)+'</b> · unrealized <b class="'+btCls(T.unrealized)+'">'+btSigned(T.unrealized||0)+'</b>'+
-      (E.reportedAt?'<br><small>Bot’s last word on entries: '+btAgo(E.reportedAt)+'</small>':'')+'</div>'+chips:'')+
-    '<div class="bte-list">'+(shown.length?shown.map(x=>'<button class="bte-card'+(btEnState(x)==='error'?' err':'')+'" onclick="_btEnOpen=\''+escHtml(x.id)+'\';btRender()">'+btEnCardHtml(x)+'</button>').join('')
-      :'<div class="bt-empty"><i class="ti ti-list-check"></i><div><b>'+(list.length?'Nothing here':'No entries yet')+'</b><p>An entry is your own plan for the bot: what to buy, how much, when to buy, and when to sell. Paper money only.</p></div></div>')+'</div>'+
+    (list.length?'<div class="bte-sum">'+(cnt||'')+(E.reportedAt?'<br><small>Bot’s last word on entries: '+btAgo(E.reportedAt)+'</small>':'')+'</div>'+chips:'')+
+    (shown.length?btEnTable(shown,T)
+      :'<div class="bt-empty"><i class="ti ti-list-check"></i><div><b>'+(list.length?'Nothing here':'No entries yet')+'</b><p>An entry is your own plan for the bot: what to buy, how much, when to buy, and when to sell. Paper money only.</p></div></div>')+
     '<div class="bt-hypnote"><i class="ti ti-info-circle"></i> Paper money only — nothing real is bought. Very cheap assets rarely reach 10× — most lose value.</div>';
 }
 function btEnDetailHtml(x){
@@ -7425,18 +7501,8 @@ function btItemsHtml(cur){
   // Honesty: how many items reached each target, so one winner can't hide many losers.
   const labels=[...new Set(items.flatMap(i=>(i.targets||[]).map(t=>t.label)).filter(Boolean))];
   const share=labels.length?'<div class="bt-share"><b class="bt-shh"><i class="ti ti-target-arrow"></i> Targets reached</b>'+labels.map(l=>{ const w=items.filter(i=>(i.targets||[]).some(t=>t.label===l)), r=w.filter(i=>i.targets.some(t=>t.label===l&&t.reached)); return '<span><b>'+escHtml(l)+'</b> reached by '+r.length+' of '+w.length+' ('+(w.length?Math.round(r.length/w.length*100):0)+'%)</span>'; }).join('')+'</div>':'';
-  const tot=items.reduce((a,i)=>({ cost:a.cost+((i.buy&&i.buy.cost)||0), val:a.val+(i.valueNow||0), pnl:a.pnl+(i.pnl||0) }),{cost:0,val:0,pnl:0});
   const list=items.filter(i=>btItemOk(i,f));
-  const st=s=>{ const x=BT_STATES.find(k=>k[0]===s)||[s,s,'#94a3b8']; return '<span class="bt-ist" style="--c:'+x[2]+'">'+escHtml(x[1])+'</span>'; };
-  return '<div class="bt-grid three">'+'<div class="bt-tile"><small>Cost</small><b>'+btMoney(tot.cost)+'</b></div><div class="bt-tile"><small>Value now</small><b>'+btMoney(tot.val)+'</b></div><div class="bt-tile '+btCls(tot.pnl)+'"><small>P&amp;L</small><b>'+btSigned(tot.pnl)+'</b></div></div>'+
-    chips+share+
-    '<div class="bt-items">'+(list.length?list.map(i=>{ const open=_btItemOpen===i.id;
-      return '<div class="bt-item'+(open?' open':'')+'"><button class="bt-irow" onclick="_btItemOpen='+(open?'null':'\''+escHtml(i.id)+'\'')+';btRender()">'+
-        '<span class="bt-in"><b>'+escHtml(i.name||i.symbol||i.id)+'</b><small>'+escHtml(i.symbol||'')+(i.source?' · '+escHtml(i.source):'')+'</small></span>'+
-        st(i.state)+
-        '<span class="bt-ip"><small>'+(i.buy&&i.buy.price!=null?btPrice(i.buy.price)+' → ':'')+btPrice(i.priceNow)+'</small><b class="'+btCls(i.pnl)+'">'+(i.pnlPct!=null?btPct(i.pnlPct):btSigned(i.pnl))+'</b></span></button>'+
-        ((i.targets||[]).length?'<div class="bt-tg">'+i.targets.map(t=>'<span class="'+(t.reached?'hit':'')+'">'+(t.reached?'<i class="ti ti-check"></i>':'')+escHtml(t.label)+'</span>').join('')+'</div>':'')+
-        (open?btItemDetail(i):'')+'</div>'; }).join(''):'<div class="cc-empty">No items here.</div>')+'</div>'+
+  return chips+share+btItemTable(list)+
     '<div class="bt-hypnote"><i class="ti ti-info-circle"></i> Items not offered on Revolut X are <b>simulation only</b> — they can’t be bought with the current setup. Very cheap or newly listed coins usually lose most of their value; big multiples like 50,000× are extremely rare.</div>';
 }
 function btItemDetail(i){
@@ -11569,7 +11635,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-20-search-and-total';
+const APP_BUILD='2026-12-21-bot-tables';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and

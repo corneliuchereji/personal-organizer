@@ -229,13 +229,17 @@ async function only(item){   // replace every alert with this one
       check(sum && /My shares/.test(sum) && /€202\.40/.test(sum), name + ': overview card "' + sum + '"');
       if (name === 'a') { await p.evaluate(() => document.querySelector('.ms-sum').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); await p.screenshot({ path: path.join(OUT, 'shares-overview-a.png') }); }
       await p.evaluate(() => btMainSet('shares')); await p.waitForTimeout(800);
-      const list = await p.evaluate(() => ({ real: !!document.querySelector('.ms-real'), rows: document.querySelectorAll('.ms-row').length, tot: document.querySelector('.ms-tot').innerText.replace(/\s+/g, ' '), fits: document.documentElement.scrollWidth <= innerWidth + 1 }));
-      check(list.real && list.rows === 1 && /€202\.40/.test(list.tot) && list.fits, name + ': list "' + list.tot + '"' + (list.fits ? '' : ' (too wide)'));
+      const list = await p.evaluate(() => ({ real: !!document.querySelector('.ms-real'), fit: [...document.querySelectorAll('.tx-w')].every(w => w.scrollWidth <= w.clientWidth + 1), rows: document.querySelectorAll('.tx tr.go').length, tot: document.querySelector('.tx tr.tot').innerText.replace(/\s+/g, ' '), fits: document.documentElement.scrollWidth <= innerWidth + 1 }));
+      check(list.real && list.fit && list.rows === 1 && /€202\.40/.test(list.tot) && list.fits, name + ': list "' + list.tot + '"' + (list.fits ? '' : ' (too wide)'));
       await p.screenshot({ path: path.join(OUT, 'shares-list-' + name + '.png') });
-      await p.click('.ms-row'); await p.waitForTimeout(1800);
+      await p.click('.tx tr.go'); await p.waitForTimeout(1800);
       const pg = await p.evaluate(() => ({ chart: !!document.querySelector('#msChart canvas'), als: document.querySelectorAll('.ms-al').length, mkt: document.querySelector('.ms-mkt').innerText,
         fits: document.documentElement.scrollWidth <= innerWidth + 1, small: [...document.querySelectorAll('#btBody *')].filter(e => !e.closest('.btd-nav,#msChart,.bt-honest') && e.children.length === 0 && e.innerText && e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 12).map(e => e.className + ':' + e.innerText.slice(0, 12)).slice(0, 4),
         taps: [...document.querySelectorAll('#btBody .ms-ib,#btBody .ms-sw,#btBody .ms-rng button')].filter(e => e.getBoundingClientRect().height < 36).length }));
+      // The share page is a table of purchases and sales with a Total row (no boxes).
+      const tb = await p.evaluate(() => ({ boxes: document.querySelectorAll('.ms-nums').length, rows: document.querySelectorAll('.tx tr.go').length, tot: (document.querySelector('.tx tr.tot') || {}).innerText || '', heads: [...document.querySelectorAll('.tx th')].map(t => t.innerText).join('|'),
+        fit: [...document.querySelectorAll('.tx-w')].every(w => w.scrollWidth <= w.clientWidth + 1), tall: [...document.querySelectorAll('.tx tr.go')].every(r => r.getBoundingClientRect().height >= 44) }));
+      check(!tb.boxes && tb.rows >= 2 && /Total/.test(tb.tot) && tb.heads === 'Date|Amount|Value now|Gain/loss' && tb.fit && tb.tall, name + ': transactions table, ' + tb.rows + ' rows, total "' + tb.tot.replace(/\s+/g, ' ') + '"');
       check(pg.chart && pg.als === 2 && /Market open/.test(pg.mkt) && pg.fits && !pg.small.length && pg.taps === 0, name + ': share page with chart, 2 alerts, "' + pg.mkt + '"' + (pg.small.length ? ' small text: ' + pg.small.join(', ') : '') + (pg.fits ? '' : ' (too wide)'));
       await p.screenshot({ path: path.join(OUT, 'shares-page-' + name + '.png') });
       if (name === 'a' || name === 'b' || name === 'c-desk') {
@@ -273,7 +277,7 @@ async function only(item){   // replace every alert with this one
     await p.goto(URL); await p.waitForTimeout(1200);
     check(await p.evaluate(() => NOTIFY_KIND_LIST.some(k => k[0] === 'shares')), 'Settings lists "My shares price alerts" to turn off');
     await p.evaluate(async () => { _bt = { connected: false }; _btMain = 'shares'; showModal('Trading bot', '<div id="btBody"></div>', ''); await msLoad(); btRender(); });
-    check(await p.evaluate(() => !!document.querySelector('.ms-real') && document.querySelectorAll('.ms-row').length === 1), 'no bot connected: My shares still opens');
+    check(await p.evaluate(() => !!document.querySelector('.ms-real') && document.querySelectorAll('.tx tr.go').length === 1), 'no bot connected: My shares still opens');
     await ctx.close();
   } catch (e) { check(false, 'error: ' + e.stack); }
   check(errs === 0, 'no page errors');

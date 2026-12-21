@@ -158,3 +158,5 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   types (`_wsQ`); a browser's autofill (it put the saved sign-in name "organizer" there on Windows) is undone
   (`tests/widget-search.js`). The My shares purchase/sale form has "Total you paid" beside "Price per share":
   either one works out the other (`msLink`); the server still stores the price per share.
+- Tables in the bot widget 21 Dec 2026 (build 2026-12-21-bot-tables): My shares, Items and Entries show tables with a
+  Total row instead of boxes and cards, at his request (`txTbl`, HANDOFF §5; `tests/bot-tables.js`, `tests/real-shares.js`).
