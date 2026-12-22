@@ -8005,7 +8005,7 @@ function rmPadOpen(){
     '</div>'+
     '<div class="pad-keys" id="padKeys">'+RM_KEYS.map(k=>'<button onclick="rmKey(\''+k[0]+'\')">'+k[1]+'</button>').join('')+'</div>'+
     '<div class="pad-main">'+
-      '<div class="pad-area" id="padArea"><div class="pad-hint" id="padHint">Move with one finger · tap to click<br>Two fingers: scroll · two-finger tap: right-click<br>Press and hold to drag</div></div>'+
+      '<div class="pad-area" id="padArea"><div class="pad-hint" id="padHint">Move with one finger · tap to click<br>Two fingers: scroll · tap: right-click<br>Drag: press and hold, then move<br>or hold Left and move another finger</div></div>'+
       '<div class="pad-scroll" id="padScroll" aria-label="Scroll"><i class="ti ti-chevron-up"></i><i class="ti ti-arrows-vertical"></i><i class="ti ti-chevron-down"></i></div>'+
     '</div>'+
     '<div class="pad-btns"><button id="padL">Left</button><button id="padR">Right</button></div>'+
@@ -8085,6 +8085,7 @@ function rmPadSend(msg){
   if(!_pad || !_pad.ws || _pad.ws.readyState!==1) return false;
   // Nothing reaches the laptop unless the touchpad is the screen in front of him.
   if(!document.getElementById('rmPad') || (document.hidden && msg!=='u l')) return false;
+  if(/^[duc] /.test(msg) && _pad.raf){ cancelAnimationFrame(_pad.raf); rmFlush(); } // the pointer arrives before the button changes
   if(msg==='d l') _pad.ldown=true; else if(msg==='u l' || msg==='c l') _pad.ldown=false;
   try{ _pad.ws.send(msg); return true; }catch(e){ return false; }
 }
@@ -8111,23 +8112,27 @@ function rmFlush(){
 function rmQueue(){ if(_pad && !_pad.raf) _pad.raf=requestAnimationFrame(rmFlush); }
 function rmPadWire(){
   const A=document.getElementById('padArea'), SC=document.getElementById('padScroll'), hint=document.getElementById('padHint');
+  // Only fingers on the touch area count (targetTouches): the finger holding Left must not turn a drag into a scroll.
+  let withL=false; // Left was held during this touch, so lifting is never a click
   let t0=0, n=0, maxN=0, moved=0, lx=0, ly=0, lt=0, hold=null;
-  const pt=(e)=>{ let x=0,y=0; const T=e.touches; for(let i=0;i<T.length;i++){ x+=T[i].clientX; y+=T[i].clientY; } return [x/T.length, y/T.length]; };
+  const pt=(e)=>{ let x=0,y=0; const T=e.targetTouches; for(let i=0;i<T.length;i++){ x+=T[i].clientX; y+=T[i].clientY; } return [x/T.length, y/T.length]; };
   A.addEventListener('touchstart', e=>{
     e.preventDefault();
     if(hint) hint.style.opacity='0';
-    n=e.touches.length; maxN=Math.max(maxN,n);
-    if(e.touches.length===e.changedTouches.length){ t0=performance.now(); moved=0; maxN=n; }
+    n=e.targetTouches.length; maxN=Math.max(maxN,n);
+    if(e.targetTouches.length===e.changedTouches.length){ t0=performance.now(); moved=0; maxN=n; withL=false; }
+    if(_pad.ldown && !_pad.drag) withL=true;
     [lx,ly]=pt(e); lt=performance.now();
     clearTimeout(hold);
     if(n===1 && !_pad.drag){
-      hold=setTimeout(()=>{ if(moved<10 && _pad){ _pad.drag=true; rmPadSend('d l'); A.classList.add('dragging'); if(navigator.vibrate) navigator.vibrate(20); } }, 480);
+      hold=setTimeout(()=>{ if(moved<10 && _pad && !_pad.ldown){ _pad.drag=true; rmPadSend('d l'); A.classList.add('dragging'); if(navigator.vibrate) navigator.vibrate(20); } }, 480);
     }
   }, {passive:false});
   A.addEventListener('touchmove', e=>{
     e.preventDefault();
     if(!_pad) return;
-    if(e.touches.length!==n){ n=e.touches.length; [lx,ly]=pt(e); lt=performance.now(); return; }
+    if(e.targetTouches.length!==n){ n=e.targetTouches.length; [lx,ly]=pt(e); lt=performance.now(); return; }
+    if(_pad.ldown && !_pad.drag) withL=true;
     const [x,y]=pt(e), now=performance.now();
     const dx=x-lx, dy=y-ly, dt=Math.max(1,now-lt);
     lx=x; ly=y; lt=now;
@@ -8148,10 +8153,10 @@ function rmPadWire(){
     e.preventDefault();
     clearTimeout(hold);
     if(!_pad) return;
-    if(e.touches.length>0){ n=e.touches.length; [lx,ly]=pt(e); lt=performance.now(); return; }
+    if(e.targetTouches.length>0){ n=e.targetTouches.length; [lx,ly]=pt(e); lt=performance.now(); return; }
     const dur=performance.now()-t0;
     if(_pad.drag){ _pad.drag=false; rmPadSend('u l'); A.classList.remove('dragging'); }
-    else if(dur<260 && moved<12){
+    else if(dur<260 && moved<12 && !withL && !_pad.ldown){
       rmPadSend(maxN>=2 ? 'c r' : 'c l');
       A.classList.add('tap'); setTimeout(()=>A.classList.remove('tap'),120);
     }
@@ -8167,8 +8172,8 @@ function rmPadWire(){
   window.addEventListener('mouseup', _pad.mu);
   // One-finger scroll strip on the right edge.
   let sly=0;
-  SC.addEventListener('touchstart', e=>{ e.preventDefault(); sly=e.touches[0].clientY; SC.classList.add('on'); }, {passive:false});
-  SC.addEventListener('touchmove', e=>{ e.preventDefault(); const y=e.touches[0].clientY; _pad.sy+=(y-sly)*8; sly=y; rmQueue(); }, {passive:false});
+  SC.addEventListener('touchstart', e=>{ e.preventDefault(); sly=e.targetTouches[0].clientY; SC.classList.add('on'); }, {passive:false});
+  SC.addEventListener('touchmove', e=>{ e.preventDefault(); const y=e.targetTouches[0].clientY; _pad.sy+=(y-sly)*8; sly=y; rmQueue(); }, {passive:false});
   SC.addEventListener('touchend', ()=>SC.classList.remove('on'));
   // Buttons: Left supports hold-to-drag too.
   const L=document.getElementById('padL'), R=document.getElementById('padR');
@@ -11647,7 +11652,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-21-touchpad-release';
+const APP_BUILD='2026-12-22-touchpad-drag';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and

@@ -165,3 +165,6 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   the page sends it on close, on iPhone touchcancel, when the app goes to the background, and when Games/Notes/other
   full screens open (they close the touchpad first). Nothing is sent unless the touchpad is on screen
   (`tests/touchpad-release.js`, own copy on :8794 with a fake laptop).
+- Touchpad drag 22 Dec 2026 (build 2026-12-22-touchpad-drag): holding Left with one finger and moving another on the
+  touch area drags (it scrolled before: the area counted every finger on the screen; use `targetTouches`). Taps while
+  Left is held don't drop it; pending movement is sent before a button changes (`tests/touchpad-drag.js`, own copy on :8795).
