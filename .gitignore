@@ -11,3 +11,5 @@ pushes.log
 package-lock.json
 tests/.run-pad/
 tests/.run-drag/
+tests/.run-kb/
+tests/.run-nw/

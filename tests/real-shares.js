@@ -275,7 +275,7 @@ async function only(item){   // replace every alert with this one
     // Not connected: My shares still opens.
     const ctx = await b.newContext({ timezoneId: 'Europe/Bucharest', serviceWorkers: 'block' }); const p = await ctx.newPage();
     await p.goto(URL); await p.waitForTimeout(1200);
-    check(await p.evaluate(() => NOTIFY_KIND_LIST.some(k => k[0] === 'shares')), 'Settings lists "My shares price alerts" to turn off');
+    check(await p.evaluate(() => NOTIFY_GROUPS.some(g => g[1].some(k => k[0] === 'shares'))), 'Settings lists "My shares price alerts" to turn off');
     await p.evaluate(async () => { _bt = { connected: false }; _btMain = 'shares'; showModal('Trading bot', '<div id="btBody"></div>', ''); await msLoad(); btRender(); });
     check(await p.evaluate(() => !!document.querySelector('.ms-real') && document.querySelectorAll('.tx tr.go').length === 1), 'no bot connected: My shares still opens');
     await ctx.close();

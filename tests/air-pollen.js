@@ -148,7 +148,7 @@ const yield_ = [];
     // The new kind is listed on the page.
     const c = await b.newContext({ timezoneId: 'Europe/Bucharest', serviceWorkers: 'block' }); const p = await c.newPage();
     await p.goto(URL); await p.waitForTimeout(1500);
-    check(await p.evaluate(() => NOTIFY_KIND_LIST.some(k => k[0] === 'air')), 'Settings lists "Air quality and pollen" to turn off');
+    check(await p.evaluate(() => NOTIFY_GROUPS.some(g => g[1].some(k => k[0] === 'air'))), 'Settings lists "Air quality and pollen" to turn off');
     await c.close();
   } catch (e) { check(false, 'error: ' + e.stack); }
   check(errs === 0, 'no page errors');

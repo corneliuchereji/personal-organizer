@@ -2140,8 +2140,21 @@ html[data-look="b"] .tx td.down,html[data-look="b"] .tx b.down{color:#b91c1c}
 .pad-btns button{height:64px;border-radius:20px;border:1px solid rgba(var(--hi),.10);background:rgba(var(--hi),.07);color:var(--txt);
   font-family:inherit;font-size:15px;font-weight:650;touch-action:none}
 .pad-btns button.on{background:rgba(245,158,11,.28);border-color:rgba(245,158,11,.6)}
-.pad-kb{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;pointer-events:none}
-.pad-wrap.kb .pad-btns{display:none}
+.pad-bar{flex:none;display:flex;flex-direction:column;gap:6px}
+.pad-bar[hidden]{display:none}
+.pad-bar .r{display:flex;gap:6px;align-items:flex-end}
+/* The box must be selectable: a page part that can't be selected can also refuse typing on iPhone. */
+.pad-kb{flex:1;min-width:0;min-height:44px;max-height:92px;resize:none;border-radius:var(--r);border:1px solid var(--border);background:var(--field);color:var(--txt);
+  font-family:inherit;font-size:16px;line-height:1.35;padding:10px 12px;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.pad-bar button{flex:none;min-height:44px;border-radius:var(--r);border:1px solid var(--border);background:rgba(var(--hi),.06);color:var(--txt);font:inherit;font-size:13px;font-weight:600;padding:0 11px;touch-action:manipulation}
+.pad-bar button.on,.pad-bar button.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pad-bar button:disabled{opacity:.45}
+.pad-bar button[hidden]{display:none}
+.pad-say{flex:1;min-width:0;align-self:center;font-size:12px;line-height:1.3;color:var(--txt2)}
+.pad-say.bad{color:var(--txt);font-weight:650}
+.pad-wrap.kb{gap:6px;padding-bottom:8px}
+.pad-wrap.kb .pad-btns button{height:44px;border-radius:var(--r)}
+.pad-wrap.kb .pad-hint{font-size:12px;line-height:1.45;padding:6px 10px}
 .pad-lock{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(6,10,28,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .pad-lock[hidden]{display:none}
 .pad-lock-box{width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px;padding:22px;border-radius:24px;background:var(--glass-solid,#1B2350);border:1px solid var(--border2)}
@@ -2575,6 +2588,30 @@ html[data-look="d"] #nextUp .nu-chips span{background:#000;color:#fff}
 .qa-msg:empty{display:none}
 .nf-sub{font-size:12px;color:var(--txt3);line-height:1.5;margin:2px 0 8px}
 .nf-sub[hidden],.nf-times[hidden]{display:none}
+.nf-grp{font-size:13px;font-weight:650;color:var(--txt2);margin:14px 0 4px}
+.nf-list{border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.nf-row + .nf-row{border-top:1px solid var(--border)}
+.nf-row.open{background:rgba(var(--hi),.03)}
+.nf-head{display:flex;align-items:stretch}
+.nf-ck{flex:none;border:none;padding:0;width:48px;min-height:52px;align-items:center;justify-content:center;position:relative}
+.nf-ck .vbox{margin:0}
+.nf-name{flex:1;min-width:0;min-height:52px;display:flex;align-items:center;gap:8px;text-align:left;background:none;border:0;padding:6px 12px 6px 0;color:var(--txt);font:inherit;cursor:pointer}
+.nf-name span{flex:1;min-width:0}
+.nf-name b{display:block;font-size:14px;font-weight:600}
+.nf-name small{display:block;font-size:12px;color:var(--txt2)}
+.nf-name i{flex:none;color:var(--txt3);font-size:16px;transition:transform 160ms ease}
+.nf-row.open .nf-name i{transform:rotate(180deg)}
+.nf-det{padding:0 12px 12px}
+.nf-lbl{font-size:12px;color:var(--txt2);margin:8px 0 4px}
+.nf-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:2px 0 8px}
+.nf-seg button,.nf-days button{min-height:44px;border:1px solid var(--border);border-radius:var(--r);background:rgba(var(--hi),.03);color:var(--txt);font:inherit;font-size:13px;line-height:1.25;padding:4px 6px;cursor:pointer;touch-action:manipulation}
+.nf-seg button.on,.nf-days button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.nf-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:4px 0 2px}
+.nf-days button{padding:0;font-size:12px;min-width:0}
+.nf-try{display:flex;align-items:center;gap:10px}
+.nf-try .btn{flex:none;min-height:44px;margin:0}
+.nf-plan{flex:1;font-size:12px;line-height:1.45;color:var(--txt2)}
+@media (prefers-reduced-motion:reduce){.nf-name i{transition:none}}
 .nf-times{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:2px 0 6px}
 .nf-time{margin:0;flex:1 1 130px;min-width:130px}
 .nf-time input{min-height:44px;width:100%;padding-right:6px}
@@ -4219,8 +4256,10 @@ function scheduleReminder(ev){
       // push. When this device already receives the server's push, showing
       // it as well made a second copy that the phone kept and a watch could
       // re-deliver later (e.g. the next morning on reconnect).
-      pushActiveHere().then(hasPush=>{
+      pushActiveHere().then(async hasPush=>{
         if(hasPush) return;
+        // His notification settings count here too (off, or not at this time).
+        try{ const n=await (await fetch('/api/notify?start='+evMs,{cache:'no-store'})).json(), p=n.plan[ev.sport?'match':'task']; if(p && p.act!=='now') return; }catch(e){}
         requestNotifPermission(ok=>{
           if(!ok) return;
           const label=remLabelLong(minBefore);
@@ -4521,10 +4560,10 @@ function openSettings(){
     '<button class="btn" style="width:100%;justify-content:center" onclick="openFollowManager()"><i class="ti ti-star"></i> Manage followed teams & competitions</button>'+
     '<div class="slabel" style="margin-top:14px"><i class="ti ti-book"></i> Bible reading plan</div>'+
     '<div id="biblePlanInfo" style="font-size:11px;color:var(--txt2);margin-bottom:8px">Checking\u2026</div>'+
-    '<div style="display:flex;gap:6px;margin-bottom:6px">'+
-      '<div class="field" style="flex:1;margin:0"><label>Verses a day</label><input id="bibVerses" type="number" min="5" max="300" value="50"></div>'+
-      '<div class="field" style="flex:1;margin:0"><label>Start</label><input id="bibStart" type="date"></div>'+
-      '<div class="field" style="flex:1;margin:0"><label>Time</label><input id="bibTime" type="time" value="06:00" step="300"></div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">'+
+      '<div class="field" style="flex:1 1 120px;min-width:0;margin:0"><label>Verses a day</label><input id="bibVerses" type="number" min="5" max="300" value="50"></div>'+
+      '<div class="field" style="flex:1 1 120px;min-width:0;margin:0"><label>Start</label><input id="bibStart" type="date"></div>'+
+      '<div class="field" style="flex:1 1 120px;min-width:0;margin:0"><label>Time</label><input id="bibTime" type="time" value="06:00" step="300"></div>'+
     '</div>'+
     '<div style="display:flex;gap:6px">'+
       '<button class="btn sm acc" style="flex:1;justify-content:center" onclick="makeBiblePlan()"><i class="ti ti-calendar-plus"></i> Create plan</button>'+
@@ -8010,10 +8049,13 @@ function rmPadOpen(){
     '</div>'+
     '<div class="pad-btns"><button id="padL">Left</button><button id="padR">Right</button></div>'+
     '<div class="pad-lock" id="padLock" hidden></div>'+
-    '<input id="padKb" class="pad-kb" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Type on the laptop">';
+    '<div class="pad-bar" id="padBar" hidden><div class="r"><textarea id="padKb" class="pad-kb" rows="1" autocomplete="off" enterkeyhint="send" aria-label="Type on the laptop" placeholder="Type here"></textarea>'+
+      '<button class="go" id="padSend" onclick="rmKbSend()">Send</button></div>'+
+      '<div class="r"><button id="padLive" onclick="rmKbMode(\'live\')">Live</button><button id="padWhole" onclick="rmKbMode(\'send\')">Whole text</button>'+
+      '<span class="pad-say" id="padSay" aria-live="polite"></span><button id="padEnter" onclick="rmKbEnter()">+ Enter</button></div></div>';
   document.body.appendChild(o);
   lockPageScroll();
-  _pad={ ws:null, ax:0, ay:0, sx:0, sy:0, raf:0, alive:true, retry:0, laptop:false };
+  _pad={ kbSent:'', acks:[], ws:null, ax:0, ay:0, sx:0, sy:0, raf:0, alive:true, retry:0, laptop:false };
   rmPadWire();
   rmPadConnect();
 }
@@ -8023,6 +8065,8 @@ function rmPadClose(){
   // Always let go of the left button: a hold on "Left" that iPhone cut short never sent its release.
   try{ if(_pad.drag || _pad.ldown) rmPadSend('u l'); }catch(e){}
   if(_pad.mu) window.removeEventListener('mouseup', _pad.mu);
+  if(_pad.fit && window.visualViewport){ visualViewport.removeEventListener('resize',_pad.fit); visualViewport.removeEventListener('scroll',_pad.fit); }
+  rmAcksLost();
   try{ _pad.ws && _pad.ws.close(); }catch(e){}
   clearInterval(_pad.ping); clearTimeout(_pad.retryT); cancelAnimationFrame(_pad.raf);
   const o=document.getElementById('rmPad'); if(o) o.remove();
@@ -8045,17 +8089,19 @@ function rmPadConnect(){
   _pad.ws=ws;
   ws.onopen=()=>{ ws.send('auth '+tok); _pad.retry=0; };
   ws.onmessage=e=>{
-    if(e.data==='laptop on'){ _pad.laptop=true; rmPadStatus('on', escHtml((_rm&&_rm.host)||'Laptop')+' connected'); }
-    else if(e.data==='laptop off'){ _pad.laptop=false; rmPadStatus('off','Laptop offline — is it on?'); }
+    if(!_pad || _pad.ws!==ws) return;
+    if(e.data==='laptop on'){ _pad.laptop=true; rmPadStatus('on', escHtml((_rm&&_rm.host)||'Laptop')+' connected'); rmKbDraw(); }
+    else if(e.data==='pong'){ const f=_pad.acks.shift(); if(f) f(_pad.laptop); }
+    else if(e.data==='laptop off'){ _pad.laptop=false; rmPadStatus('off','Laptop offline — is it on?'); rmKbDraw(); }
   };
   ws.onclose=e=>{
-    if(!_pad || !_pad.alive) return;
+    if(!_pad || !_pad.alive || _pad.ws!==ws) return;
     if(e.code===4401){ rmSetTok(''); rmPadAskTrust('This phone needs to be trusted again.'); return; }
-    rmPadStatus('off','Reconnecting…');
+    rmPadStatus('off','Reconnecting…'); _pad.laptop=false; rmAcksLost(); rmKbDraw();
     _pad.retryT=setTimeout(rmPadConnect, Math.min(8000, 800*(++_pad.retry)));
   };
   clearInterval(_pad.ping);
-  _pad.ping=setInterval(()=>{ try{ if(ws.readyState===1) ws.send('ping'); }catch(e){} }, 20000);
+  _pad.ping=setInterval(()=>{ rmPing(null); }, 20000);
 }
 function rmPadAskTrust(msg){
   const L=document.getElementById('padLock'); if(!L) return;
@@ -8086,18 +8132,133 @@ function rmPadSend(msg){
   // Nothing reaches the laptop unless the touchpad is the screen in front of him.
   if(!document.getElementById('rmPad') || (document.hidden && msg!=='u l')) return false;
   if(/^[duc] /.test(msg) && _pad.raf){ cancelAnimationFrame(_pad.raf); rmFlush(); } // the pointer arrives before the button changes
+  // A click or a key moves the writing place on the laptop, so what's in the Live box is no longer "just typed".
+  if(/^(c |d |dbl|k (?!back|vol|mute|play|f11))/.test(msg)) rmKbCommit();
   if(msg==='d l') _pad.ldown=true; else if(msg==='u l' || msg==='c l') _pad.ldown=false;
   try{ _pad.ws.send(msg); return true; }catch(e){ return false; }
 }
-function rmKey(k){ rmPadSend('k '+k); if(navigator.vibrate) navigator.vibrate(8); }
+function rmKey(k){
+  const K=document.getElementById('padKb');
+  if(k==='back' && K && _pad && _pad.kbSent && rmKbLive()){ K.value=[...K.value].slice(0,-1).join(''); rmKbSync(); }   // keep the box and the laptop the same
+  else rmPadSend('k '+k);
+  if(navigator.vibrate) navigator.vibrate(8); }
 function rmSensCycle(){
   const v=rmSens()%5+1; try{ localStorage.setItem(RM_SENS_KEY,String(v)); }catch(e){}
   const b=document.getElementById('padSens'); if(b) b.textContent=v;
 }
+// ── Typing on the laptop ──
+// The box shows what he types. "Live": after every change the box is compared with what was already
+// sent, and only the difference goes (Backspaces, then letters), so it doesn't matter how the text got
+// there: letters, swipe, a suggested word, dictation, paste. "Send": the whole text goes on Send.
+// What he types is never stored or logged (it could be a password).
+const RM_KBMODE_KEY='org:rmKbMode', RM_KBENTER_KEY='org:rmKbEnter';
+function rmKbLive(){ try{ return localStorage.getItem(RM_KBMODE_KEY)!=='send'; }catch(e){ return !(_pad&&_pad.kbWhole); } }
+function rmKbEnterOn(){ try{ return localStorage.getItem(RM_KBENTER_KEY)==='1'; }catch(e){ return !!(_pad&&_pad.kbEnter); } }
+function rmKbText(){ const K=document.getElementById('padKb'); return K ? K.value.replace(/\r/g,'').normalize('NFC') : ''; }
+function rmKbUp(){ return !!(_pad && _pad.laptop && _pad.ws && _pad.ws.readyState===1); }
 function rmKbToggle(){
-  const i=document.getElementById('padKb'); if(!i) return;
-  if(document.activeElement===i){ i.blur(); return; }
-  i.value='  '; i.focus();
+  const K=document.getElementById('padKb'), bar=document.getElementById('padBar'), W=document.getElementById('rmPad'); if(!K) return;
+  if(!bar.hidden && document.activeElement===K){ K.blur(); bar.hidden=true; W.classList.remove('kb'); return; }
+  bar.hidden=false; W.classList.add('kb');
+  const h=document.getElementById('padHint'); if(h){ h.innerHTML='Click first where you want to write on the laptop.<br>Programs run as administrator don’t accept typing from here.'; h.style.opacity=''; }
+  rmKbDraw(); K.focus();
+}
+function rmKbSay(t,bad){ if(_pad) _pad.kbSay=t?{t,bad:!!bad}:null; rmKbDraw(); }
+function rmKbDraw(){
+  const K=document.getElementById('padKb'); if(!K || !_pad) return;
+  const live=rmKbLive(), up=rmKbUp(), v=rmKbText(), wait=live ? v!==_pad.kbSent : !!v, g=id=>document.getElementById(id);
+  g('padLive').classList.toggle('on',live); g('padWhole').classList.toggle('on',!live);
+  g('padLive').setAttribute('aria-pressed',live); g('padWhole').setAttribute('aria-pressed',!live);
+  g('padEnter').hidden=live; g('padEnter').classList.toggle('on',rmKbEnterOn()); g('padEnter').setAttribute('aria-pressed',rmKbEnterOn());
+  g('padSend').hidden=live && !wait; g('padSend').disabled=!up || !v && !(live && wait) || !!_pad.kbBusy;
+  // Live sends exactly the letters he types; in Send mode the iPhone may correct and capitalise.
+  K.setAttribute('autocorrect',live?'off':'on'); K.setAttribute('autocapitalize',live?'off':'sentences'); K.spellcheck=!live;
+  const s=g('padSay'), say=!up && wait ? {t:'Not sent. The text stays here.',bad:1} : _pad.kbSay || {t:live?'Each letter goes at once':'Write, then tap Send'};
+  s.textContent=say.t; s.className='pad-say'+(say.bad?' bad':'');
+  K.style.height='auto'; K.style.height=Math.min(92,K.scrollHeight+2)+'px';
+}
+function rmKbMode(m){
+  if(!_pad) return;
+  const live=rmKbLive(); if((m==='live')===live) return;
+  if(live) rmKbCommit(); else if(rmKbText()){ rmKbSay('Send or delete the text first',true); return; }
+  _pad.kbWhole=m!=='live'; try{ localStorage.setItem(RM_KBMODE_KEY,m); }catch(e){}
+  _pad.kbSent=''; rmKbSay(''); const K=document.getElementById('padKb'); K.focus();
+}
+function rmKbEnter(){ const on=!rmKbEnterOn(); _pad.kbEnter=on; try{ localStorage.setItem(RM_KBENTER_KEY,on?'1':'0'); }catch(e){} rmKbDraw(); }
+// Pieces of at most 180 characters that never cut an emoji in two.
+function rmPieces(t){
+  const parts=window.Intl && Intl.Segmenter ? [...new Intl.Segmenter().segment(t)].map(x=>x.segment) : [...t], out=[]; let cur='';
+  for(let c of parts){ if(cur.length+c.length>180){ if(cur) out.push(cur); cur=''; } while(c.length>180){ const cps=[...c]; let h=''; while(cps.length && h.length+cps[0].length<=180) h+=cps.shift(); out.push(h); c=cps.join(''); } cur+=c; }
+  if(cur) out.push(cur); return out;
+}
+// Asks the server to answer once it has everything sent so far. fn(true) = it left for the laptop.
+function rmPing(fn){
+  if(!_pad || !_pad.ws || _pad.ws.readyState!==1){ if(fn) fn(false); return; }
+  try{ _pad.ws.send('ping'); _pad.acks.push(fn); }catch(e){ if(fn) fn(false); }
+}
+function rmAcksLost(){ if(!_pad) return; const a=_pad.acks; _pad.acks=[]; a.forEach(f=>{ if(f) f(false); }); }
+// After text went out: no answer in 4 s = the connection is dead, even if the phone hasn't noticed.
+function rmKbCheck(done){
+  const P=_pad, ws=P.ws; let over=false;
+  const fin=ok=>{ if(over || _pad!==P) return; over=true; clearTimeout(t); done(ok); };
+  const t=setTimeout(()=>{ if(over || _pad!==P) return; fin(false); if(P.ws===ws){ P.laptop=false; rmAcksLost(); try{ ws.close(); }catch(e){} rmPadConnect(); } },4000);
+  rmPing(fin);
+}
+const RM_KB_LOST='Connection lost. The last words may not have arrived, so check the laptop.';
+function rmKbSync(){
+  if(!_pad) return;
+  if(!rmKbUp()){ rmKbDraw(); return; }
+  const a=[..._pad.kbSent], b=[...rmKbText()]; let p=0; while(p<a.length && p<b.length && a[p]===b[p]) p++;
+  if(p===a.length && p===b.length){ rmKbDraw(); return; }
+  for(let i=a.length;i>p;i--){ if(!rmPadSend('k back')){ rmKbDraw(); return; } _pad.kbSent=a.slice(0,i-1).join(''); }
+  for(const c of rmPieces(b.slice(p).join(''))){ if(!rmPadSend('t '+c)){ rmKbDraw(); return; } _pad.kbSent+=c; }
+  _pad.kbSay=null; rmKbDraw();
+  if(!_pad.kbWatch){ _pad.kbWatch=setTimeout(()=>{ if(!_pad) return; _pad.kbWatch=0; rmKbCheck(ok=>{ if(!ok) rmKbSay(RM_KB_LOST,true); }); },250); }
+}
+// Live: what was sent leaves the box; anything not sent yet stays.
+function rmKbCommit(){
+  const K=document.getElementById('padKb'); if(!K || !_pad || !rmKbLive()) return;
+  const v=rmKbText(); if(!v && !_pad.kbSent) return;
+  const a=[..._pad.kbSent], b=[...v]; let p=0; while(p<a.length && p<b.length && a[p]===b[p]) p++;
+  K.value=b.slice(p).join(''); _pad.kbSent=''; rmKbDraw();
+}
+function rmKbSend(){
+  const K=document.getElementById('padKb'); if(!K || !_pad || _pad.kbBusy) return;
+  if(rmKbLive()){ rmKbSync(); K.focus(); return; }
+  const v=rmKbText(); if(!v) return;
+  if(!rmKbUp()){ rmKbDraw(); return; }
+  let ok=true; for(const c of rmPieces(v)) ok=ok && rmPadSend('t '+c);
+  if(ok && rmKbEnterOn()) ok=rmPadSend('k enter');
+  if(!ok){ rmKbSay(RM_KB_LOST,true); return; }
+  _pad.kbBusy=true; rmKbSay('Sending…');
+  // The text leaves the box only after the server confirms it has passed it on.
+  rmKbCheck(good=>{
+    _pad.kbBusy=false;
+    if(good){ const now=rmKbText(); if(now.startsWith(v)) K.value=now.slice(v.length); }
+    rmKbSay(good?'Sent from the phone':RM_KB_LOST,!good);
+  });
+  K.focus();
+}
+function rmKbWire(){
+  const K=document.getElementById('padKb'), W=document.getElementById('rmPad'), P=_pad;
+  K.addEventListener('input',()=>{ if(!_pad) return; if(rmKbLive()) rmKbSync(); else { if(_pad.kbSay && !_pad.kbBusy) _pad.kbSay=null; rmKbDraw(); } });
+  K.addEventListener('keydown',e=>{
+    if(e.isComposing || e.keyCode===229) return;
+    const live=rmKbLive();
+    if(e.key==='Enter'){
+      e.preventDefault();
+      if(!live){ rmKbSend(); return; }
+      rmKbSync(); if(rmKbUp() && rmKbText()===_pad.kbSent) rmPadSend('k enter'); else rmKbDraw();
+    }
+    else if(e.key==='Backspace' && live && !K.value){ e.preventDefault(); rmPadSend('k back'); }
+    else if(e.key==='Tab'){ e.preventDefault(); rmPadSend('k tab'); }
+    else if(e.key==='Escape'){ e.preventDefault(); rmPadSend('k esc'); }
+    else if(live && e.key.startsWith('Arrow')){ e.preventDefault(); rmPadSend('k '+e.key.slice(5).toLowerCase()); }
+  });
+  // Tapping a key, Send or Left must not close the phone's keyboard.
+  W.addEventListener('mousedown',e=>{ if(e.target!==K && !e.target.closest('.pad-lock') && document.activeElement===K) e.preventDefault(); });
+  // Fit the touchpad into the part of the screen the keyboard leaves free.
+  if(window.visualViewport){ const vv=visualViewport; P.fit=()=>{ W.style.top=vv.offsetTop+'px'; W.style.bottom='auto'; W.style.height=vv.height+'px'; }; vv.addEventListener('resize',P.fit); vv.addEventListener('scroll',P.fit); P.fit(); }
 }
 // Pointer moves are added up and sent once per screen frame, so a fast
 // swipe is a handful of messages rather than hundreds.
@@ -8185,26 +8346,7 @@ function rmPadWire(){
   };
   press(L,'d l','u l');
   press(R,'c r',null);
-  // Keyboard: keep two spaces in the hidden box so Backspace always has
-  // something to delete, and forward every keystroke instead of typing here.
-  const K=document.getElementById('padKb');
-  const keep=()=>{ K.value='  '; try{ K.setSelectionRange(2,2); }catch(e){} };
-  K.addEventListener('beforeinput', e=>{
-    const t=e.inputType;
-    if(t==='insertText' || t==='insertReplacementText' || t==='insertFromPaste'){ const d=e.data || (e.dataTransfer && e.dataTransfer.getData('text')) || ''; if(d) rmPadSend('t '+d.slice(0,200)); }
-    else if(t==='deleteContentBackward' || t==='deleteWordBackward'){ rmPadSend('k back'); }
-    else if(t==='insertLineBreak' || t==='insertParagraph'){ rmPadSend('k enter'); }
-    e.preventDefault(); keep();
-  });
-  K.addEventListener('input', keep);
-  K.addEventListener('keydown', e=>{
-    if(e.key==='Enter'){ e.preventDefault(); rmPadSend('k enter'); }
-    else if(e.key==='Tab'){ e.preventDefault(); rmPadSend('k tab'); }
-    else if(e.key==='Escape'){ e.preventDefault(); rmPadSend('k esc'); }
-    else if(e.key.startsWith('Arrow')){ e.preventDefault(); rmPadSend('k '+e.key.slice(5).toLowerCase()); }
-  });
-  K.addEventListener('focus', ()=>{ document.getElementById('rmPad').classList.add('kb'); keep(); });
-  K.addEventListener('blur', ()=>{ const o=document.getElementById('rmPad'); if(o) o.classList.remove('kb'); });
+  rmKbWire();
 }
 document.addEventListener('visibilitychange', ()=>{
   if(_pad && document.hidden){ if(_pad.drag || _pad.ldown){ rmPadSend('u l'); _pad.drag=false; const A=document.getElementById('padArea'); if(A) A.classList.remove('dragging'); } return; }
@@ -11624,7 +11766,7 @@ function wsFilter(){
 // A list of topics; each opens the same settings as before, showing just
 // that topic. "Everything" shows the whole page as it used to be.
 const SET_TOPICS=[
-  ['Everyday',[['ti-palette','Look on this device','Night, Paper, Lamp or Ink'],['ti-bell','Notifications on this device','Turn on, test, check delivery'],['ti-bell-ringing','What notifies you','Kinds, quiet hours, morning summary'],['ti-car','Travel & leave-by','Leave-by reminders, traffic, time to spare']]],
+  ['Everyday',[['ti-palette','Look on this device','Night, Paper, Lamp or Ink'],['ti-bell','Notifications on this device','Turn on, test, check delivery'],['ti-bell-ringing','What notifies you','Which ones, when, quiet hours, morning summary'],['ti-car','Travel & leave-by','Leave-by reminders, traffic, time to spare']]],
   ['Your calendar',[['ti-tags','Groups','Colours for your tasks'],['ti-ball-football','Sport follows','Teams and competitions you follow'],['ti-book','Bible reading plan','Verses a day, start date, time']]],
   ['This app',[['ti-user-shield','Sign-in & devices','Who is signed in, Face ID, sign out'],['ti-lock','Private','Keys, home address, Claude connector, backups, password'],['ti-refresh','App version & updates','Check for updates and refresh'],['ti-device-mobile','Install as an app','Home screen and desktop install']]]];
 function renderSScreen(){
@@ -11652,7 +11794,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-22-touchpad-drag';
+const APP_BUILD='2026-12-23-notify-when-keyboard';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
@@ -12069,50 +12211,137 @@ setInterval(()=>{ if(!document.hidden) loadAlerts(); }, 60000);
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) loadAlerts(); });
 
 // ─── WHAT NOTIFIES YOU (Dec 2026) ─────────────────────────
-// Kinds of notification he can turn off, quiet hours and a morning summary. The server decides
-// (server.js → notifyCfg), so it works for every device and while the app is closed.
-const NOTIFY_KIND_LIST=[
-  ['reminder','Calendar reminders','Your tasks and matches'],
-  ['bot','Trading bot alerts','Buys, sells, targets'],
-  ['botinfo','Trading bot news','Daily bot summary and test trades'],
-  ['concert','New concerts','Artists you follow'],
-  ['plug','Smart plugs','When a schedule switches a plug'],
-  ['dev','Dev tracker','Tasks done or tests failing'],
-  ['air','Air quality and pollen','At 08:00 on days with poor air or high pollen'],
-  ['shares','My shares price alerts','The alerts you set on your real shares'],
-];
-let _nf=null;
+// Which notifications he gets and when each may come, quiet hours and a morning summary. The server
+// decides (server.js → notifyCfg, notifyPlan), so it works for every device and while the app is closed.
+// [kind, title, what it is, where to find it when it doesn't buzz]
+const NOTIFY_GROUPS=[
+  ['Calendar',[
+    ['task','Task reminders','Your tasks and events','They always stay in the bell.'],
+    ['match','Match reminders','Matches in your calendar','They always stay in the bell.'],
+    ['leave','Leave now','When it’s time to set off','They always stay in the bell.']]],
+  ['Trading bot',[
+    ['btrade','Buys and sells','When a bot buys or sells','They always stay in the bell.'],
+    ['btarget','Targets reached','When a price target is hit','They always stay in the bell.'],
+    ['bwarn','Warnings','When a bot needs a look','They always stay in the bell.'],
+    ['bsummary','Daily summary','One message a day about the bots','The same numbers are in the Trading bot widget.'],
+    ['bsim','Test trades','When a test trade finishes','They are listed in the Trading bot widget, not in the bell.']]],
+  ['Everything else',[
+    ['shares','My shares price alerts','The alerts you set on your real shares','They always stay in the bell.'],
+    ['concert','New concerts','Artists you follow','New dates are in the Concerts widget, not in the bell.'],
+    ['plug','Smart plugs','When a schedule switches a plug','See the Smart plugs widget. They are not in the bell.'],
+    ['air','Air and pollen','Only on days with poor air or high pollen','The numbers are in the weather panel on Today, not in the bell.'],
+    ['dev','Dev tracker','Tasks done or tests failing','See the Dev tracker widget. They are not in the bell.']]]];
+const NF_DAYS=[[1,'Mon'],[2,'Tue'],[3,'Wed'],[4,'Thu'],[5,'Fri'],[6,'Sat'],[0,'Sun']];
+let _nf=null, _nfOpen='';
+const nfDaily=k=>k==='air'?'airAt':k==='bsummary'?'botAt':'';
+function nfDaysText(days){
+  if(days.length===7) return 'Every day';
+  const on=NF_DAYS.filter(d=>days.includes(d[0])), ix=NF_DAYS.map((d,i)=>days.includes(d[0])?i:-1).filter(i=>i>=0);
+  if(on.length>2 && ix[ix.length-1]-ix[0]===ix.length-1) return on[0][1]+'–'+on[on.length-1][1];
+  return on.map(d=>d[1]).join(', ');
+}
+function nfSays(k){
+  const x=_nf.kinds[k], dk=nfDaily(k);
+  if(x.off) return 'Off';
+  if(dk) return (k==='air'?'On bad days, at ':'Every day at ')+_nf[dk];
+  if(!x.win) return 'Any time';
+  return nfDaysText(x.days)+', '+(x.from===x.to?'all day':x.from+'–'+x.to);
+}
+function nfPlanText(k){
+  const p=(_nf.plan||{})[k]; if(!p) return '';
+  const early=['task','match','leave'].includes(k)?' If it starts before then, it comes at once.':'';
+  return p.act==='off' ? 'Now: not sent.' : p.act==='bell' ? 'Now: no buzz, only in the app.'
+    : p.act==='later' ? (nfDaily(k)?'Next: ':'Now: it would wait and come ')+p.when+'.'+(nfDaily(k)?'':early)
+    : p.act==='daily' ? 'Next: '+p.when+(k==='air'?', if the air is bad.':'.') : 'Now: it would come at once.';
+}
+function nfRowHtml(k,title,sub,where){
+  const x=_nf.kinds[k], dk=nfDaily(k), open=_nfOpen===k;
+  const seg=(items,cur,fn)=>'<div class="nf-seg" role="radiogroup">'+items.map(([v,l])=>'<button type="button" role="radio" aria-checked="'+(v===cur)+'" class="'+(v===cur?'on':'')+'" onclick="'+fn+'(\''+k+'\',\''+v+'\')">'+l+'</button>').join('')+'</div>';
+  const tm=(f,v,l)=>'<div class="field nf-time"><label for="nf_'+k+'_'+f+'">'+l+'</label><input type="time" id="nf_'+k+'_'+f+'" value="'+escHtml(v)+'" step="300" onchange="nfTime(\''+k+'\',\''+f+'\',this.value)"></div>';
+  let det='';
+  if(open){
+    det='<div class="nf-det" id="nfd_'+k+'"><div class="nf-sub">'+sub+'.</div>'+
+      (x.off?'':dk ? '<div class="nf-times">'+tm(dk,_nf[dk],'At')+'</div>'
+        : seg([['any','Any time'],['win','Only between']],x.win?'win':'any','nfWin')+
+          (x.win ? '<div class="nf-times">'+tm('from',x.from,'From')+tm('to',x.to,'To')+'</div>'+
+            '<div class="nf-days">'+NF_DAYS.map(([d,l])=>'<button type="button" aria-pressed="'+x.days.includes(d)+'" class="'+(x.days.includes(d)?'on':'')+'" onclick="nfDay(\''+k+'\','+d+')">'+l+'</button>').join('')+'</div>'+
+            '<div class="nf-lbl">Outside these times</div>'+seg([['later','Send later, together'],['bell','Only keep it in the app']],x.after,'nfAfter') : ''))+
+      '<div class="nf-sub">'+where+(k==='leave'&&S.leaveBy===false?' Leave-by reminders are switched off in Travel &amp; leave-by, so none are made.':'')+'</div>'+
+      '<div class="nf-try"><span class="nf-plan" id="nfp_'+k+'">'+escHtml(nfPlanText(k))+'</span>'+
+      '<button type="button" class="btn sm" onclick="nfTest(\''+k+'\',this)"><i class="ti ti-send"></i> Send a test</button></div></div>';
+  }
+  return '<div class="nf-row'+(open?' open':'')+'" id="nfr_'+k+'"><div class="nf-head">'+
+    '<label class="vopt nf-ck"><input type="checkbox" id="nfk_'+k+'"'+(x.off?'':' checked')+' onchange="nfOnOff(\''+k+'\',this.checked)" aria-label="'+title+'"><span class="vbox"></span></label>'+
+    '<button type="button" class="nf-name" aria-expanded="'+open+'" onclick="nfToggle(\''+k+'\')"><span><b>'+title+'</b><small id="nfs_'+k+'">'+escHtml(nfSays(k))+'</small></span><i class="ti ti-chevron-down"></i></button></div>'+det+'</div>';
+}
+function nfRow(k){ for(const [,rows] of NOTIFY_GROUPS){ const x=rows.find(y=>y[0]===k); if(x) return nfRowHtml(...x); } return ''; }
+function nfDraw(k){ const e=document.getElementById('nfr_'+k); if(e) e.outerHTML=nfRow(k); }
+function nfToggle(k){ const was=_nfOpen; _nfOpen=was===k?'':k; if(was) nfDraw(was); if(was!==k) nfDraw(k); const b=document.querySelector('#nfr_'+k+' .nf-name'); if(b) b.focus({preventScroll:true}); }
+function nfOnOff(k,on){ _nf.kinds[k].off=!on; if(_nfOpen===k) nfDraw(k); else document.getElementById('nfs_'+k).textContent=nfSays(k); saveNotify(k); }
+function nfWin(k,v){ _nf.kinds[k].win=v==='win'; nfDraw(k); saveNotify(k); }
+function nfAfter(k,v){ _nf.kinds[k].after=v; nfDraw(k); saveNotify(k); }
+function nfDay(k,d){
+  const x=_nf.kinds[k], has=x.days.includes(d);
+  if(has && x.days.length===1){ showToast('Keep at least one day, or switch it off'); return; }
+  x.days=has?x.days.filter(y=>y!==d):x.days.concat(d); nfDraw(k); saveNotify(k);
+}
+function nfTime(k,f,v){
+  if(!/^\d\d:\d\d$/.test(v)) return;
+  if(f==='from'||f==='to') _nf.kinds[k][f]=v; else _nf[f]=v;
+  document.getElementById('nfs_'+k).textContent=nfSays(k); saveNotify(k);
+}
+async function nfTest(k,btn){
+  btn.disabled=true;
+  try{ const r=await fetch('/api/notify/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:k})}); const j=await r.json(); if(!r.ok) throw new Error(j.error||'HTTP '+r.status);
+    showToast(j.sent?'Test sent':'No device has notifications on. Tap Enable above first.'); }
+  catch(e){ showToast(friendlyErr(e)); }
+  btn.disabled=false;
+}
 async function renderNotifyBox(){
   const el=document.getElementById('notifyBox'); if(!el) return;
-  try{ const r=await fetch('/api/notify',{cache:'no-store'}); _nf=await r.json(); if(!r.ok) throw new Error(_nf.error||'HTTP '+r.status); }
+  try{ const r=await fetch('/api/notify',{cache:'no-store'}); const j=await r.json(); if(!r.ok) throw new Error(j.error||'HTTP '+r.status); _nf=j; _nfOpen=''; }
   catch(e){ el.innerHTML='<div style="font-size:12px;color:var(--txt3)">'+escHtml(friendlyErr(e))+'</div>'; return; }
   const ck=(id,on,title,sub)=>'<label class="vopt" style="border:none;padding:6px 0"><input type="checkbox" id="'+id+'"'+(on?' checked':'')+' onchange="saveNotify()"><span class="vbox"></span><span><b>'+title+'</b><br><small>'+sub+'</small></span></label>';
   const tm=(id,v,lbl)=>'<div class="field nf-time"><label for="'+id+'">'+lbl+'</label><input type="time" id="'+id+'" value="'+escHtml(v)+'" step="300" onchange="saveNotify()"></div>';
   el.innerHTML=
-    NOTIFY_KIND_LIST.map(([k,t,sub])=>ck('nfk_'+k, !_nf.off[k], t, sub)).join('')+
-    '<div class="nf-sub">Turned-off kinds still appear in the bell, just without a buzz.</div>'+
+    '<div class="nf-sub">Tick what may buzz. Tap a name to choose when.</div>'+
+    NOTIFY_GROUPS.map(([g,rows])=>'<div class="nf-grp">'+g+'</div><div class="nf-list">'+rows.map(x=>nfRowHtml(...x)).join('')+'</div>').join('')+
+    '<div class="nf-grp">For all of them</div>'+
     ck('nfQuiet', _nf.quiet, 'Quiet hours', 'Nothing buzzes at night; you get one round-up when they end')+
     '<div class="nf-times" id="nfQuietTimes"'+(_nf.quiet?'':' hidden')+'>'+tm('nfFrom',_nf.qFrom,'From')+tm('nfTo',_nf.qTo,'To')+'</div>'+
-    '<div class="nf-sub"'+(_nf.quiet?'':' hidden')+' id="nfQuietNote">Reminders for things that start during the quiet hours still come through.'+(_nf.quietNow?' <b>Quiet now'+(_nf.held?' \u00b7 '+_nf.held+' held':'')+'.</b>':'')+'</div>'+
+    '<div class="nf-sub"'+(_nf.quiet?'':' hidden')+' id="nfQuietNote">Reminders for things that start during the quiet hours still come through.</div>'+
+    '<div class="nf-sub" id="nfHeld"></div>'+
     ck('nfDigest', _nf.digest, 'Morning summary', 'One notification with your day')+
     '<div class="nf-times" id="nfDigestTimes"'+(_nf.digest?'':' hidden')+'>'+tm('nfAt',_nf.digestAt,'At')+
       '<button type="button" class="btn sm" onclick="testDigest()"><i class="ti ti-send"></i> Send one now</button></div>'+
     '<div id="nfMsg" class="nf-sub" aria-live="polite"></div>';
+  nfLive();
 }
-let _nfT=null;
-function saveNotify(){
+// The lines that depend on the clock and the server's answer.
+function nfLive(){
+  const h=document.getElementById('nfHeld'); if(h){ const t=[_nf.quietNow?'Quiet now.':'', _nf.held?_nf.held+' waiting to be sent.':''].filter(Boolean).join(' '); h.textContent=t; h.hidden=!t; }
+  if(_nfOpen){ const p=document.getElementById('nfp_'+_nfOpen); if(p) p.textContent=nfPlanText(_nfOpen); }
+}
+let _nfT=null, _nfSeq=0, _nfSend={};
+function saveNotify(kind){
   const v=id=>(document.getElementById(id)||{}).value, c=id=>!!(document.getElementById(id)||{}).checked;
-  const off={}; NOTIFY_KIND_LIST.forEach(([k])=>{ if(!c('nfk_'+k)) off[k]=true; });
-  const body={ off, quiet:c('nfQuiet'), quietFrom:v('nfFrom'), quietTo:v('nfTo'), digest:c('nfDigest'), digestAt:v('nfAt') };
-  ['nfQuietTimes','nfQuietNote'].forEach(id=>{ const e=document.getElementById(id); if(e) e.hidden=!body.quiet; });
-  const dt=document.getElementById('nfDigestTimes'); if(dt) dt.hidden=!body.digest;
-  const msg=document.getElementById('nfMsg');
+  if(kind) _nfSend[kind]=1;
+  const quiet=c('nfQuiet'), digest=c('nfDigest');
+  ['nfQuietTimes','nfQuietNote'].forEach(id=>{ const e=document.getElementById(id); if(e) e.hidden=!quiet; });
+  const dt=document.getElementById('nfDigestTimes'); if(dt) dt.hidden=!digest;
+  const seq=++_nfSeq, body={ quiet, quietFrom:v('nfFrom'), quietTo:v('nfTo'), digest, digestAt:v('nfAt') };
   clearTimeout(_nfT); _nfT=setTimeout(async()=>{
+    // Only the kinds he touched are sent, so two open devices don't undo each other.
+    const ks=Object.keys(_nfSend); _nfSend={};
+    body.kinds={}; ks.forEach(k=>{ body.kinds[k]=_nf.kinds[k]; if(nfDaily(k)) body[nfDaily(k)]=_nf[nfDaily(k)]; });
+    const say=t=>{ const m=document.getElementById('nfMsg'); if(m) m.textContent=t; };
     try{
       const r=await fetch('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
       const j=await r.json(); if(!r.ok) throw new Error(j.error||'HTTP '+r.status);
-      _nf=j; if(msg) msg.textContent='Saved.';
-    }catch(e){ if(msg) msg.textContent=friendlyErr(e); }
+      if(seq!==_nfSeq) return;                                   // he changed something else meanwhile
+      _nf=j; nfLive(); say('Saved.');
+      if(ks.includes('bsummary') && typeof _bt!=='undefined' && _bt && _bt.summary) _bt.summary={ on:!j.kinds.bsummary.off, time:j.botAt };
+    }catch(e){ ks.forEach(k=>{ _nfSend[k]=1; }); say('Not saved. '+friendlyErr(e)); showToast('Not saved. '+friendlyErr(e)); }
   },400);
 }
 async function testDigest(){

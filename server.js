@@ -144,6 +144,7 @@ function publicView(d){
   delete out.dev;                                   // served by /api/dev
   delete out.bot;                                   // served by /api/bot
   delete out.shares;                                // served by /api/shares (real shares, tracked only)
+  delete out.notifyState;                           // the server's own notes: last sent, what is waiting
   delete out.auth;                                  // signed-in devices: /api/auth/devices
   if(d.travelCache){
     out.travelCache = {};
@@ -546,7 +547,14 @@ function peekData() {
 // Your own edits, alerts and the emergency stop still save at once.
 const LAZY_SAVE_MS = +process.env.LAZY_SAVE_MS || 15 * 60000;   // env only for tests
 let _writeDue = 0;
+// Notifications waiting for their time (quiet hours, or a kind's own hours). The list in memory is
+// the true one; every save carries it along (notifyState.held), so a restart doesn't lose them.
+let _heldPush = null;
+function heldPushes(){ if (!_heldPush) { const h = (peekData().notifyState||{}).held; _heldPush = Array.isArray(h) ? h : []; } return _heldPush; }
+function setHeldPushes(list){ _heldPush = list; writeData(readData(), { lazy:true }); }
 function writeData(data, opts) {
+  if (_heldPush) { const ns = { ...(data.notifyState||{}) }; if (_heldPush.length) ns.held = _heldPush; else delete ns.held;
+    if (data.notifyState || _heldPush.length) data.notifyState = ns; }
   // Every write gets a revision stamp. Clients send back the revision they
   // loaded, which lets the server spot a stale payload and merge instead of
   // blindly overwriting (see /api/data below).
@@ -1265,7 +1273,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-22-touchpad-drag';
+const BUILD_VERSION = '2026-12-23-notify-when-keyboard';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
@@ -1387,19 +1395,16 @@ async function sendWebPush(title, body, data, opts) {
   const d = readData();
   const subs = d.pushSubs || [];
   if (!subs.length) return 0;
-  // His notification settings (Settings → Notifications). A kind he turned off isn't sent; in
-  // quiet hours it is held and sent as one round-up when they end. Either way it counts as
-  // handled (and stays in the bell), so the reminder job doesn't retry it every minute.
+  // His notification settings (Settings → What notifies you): this kind is off, may come now, or
+  // waits (one round-up later). Whatever the answer it counts as handled, so the reminder job
+  // doesn't retry it every minute.
   if (!(opts && opts.always)) {
     const cfg = notifyCfg(d), kind = (opts && opts.kind) || pushKind(data || {});
-    if (cfg.off[kind]) { console.log('Push not sent (' + kind + ' turned off):', title); return subs.length; }
-    if (inQuiet(cfg)) {
-      const ttlEnd = Date.now() + 1000 * ((opts && opts.ttl) || 3600);
-      // A reminder for something that starts before the quiet hours end still comes through.
-      if (!(kind === 'reminder' && ttlEnd <= quietEndsMs(cfg))) {
-        holdPush(title, body, data, kind); console.log('Push held for quiet hours (' + kind + '):', title);
-        return subs.length;
-      }
+    const plan = notifyPlan(cfg, kind, Date.now(), Date.now() + 1000 * ((opts && opts.ttl) || 3600));
+    if (plan.act === 'off' || plan.act === 'bell') { console.log('Push not sent (' + kind + ', ' + plan.act + '):', title); return subs.length; }
+    if (plan.act === 'later') {
+      holdPush((opts && opts.heldTitle) || title, body, data, kind); console.log('Push held (' + kind + '):', title);
+      return subs.length;
     }
   }
   if (!_vapidReady) ensureVapid();
@@ -5108,9 +5113,8 @@ async function airFor(lat, lon){
   _airCache.set(key, { ...(hit || {}), pending });
   return pending;
 }
-// A morning push (08:00) when today's air is poor or worse, or a pollen is high. Kind "air"
+// One push a day (08:00 unless he picks another time) when today's air is poor or worse, or a pollen is high. Kind "air"
 // (Settings → What notifies you). At most once a day; only a day that sends writes data.
-const AIR_ALERT_AT = '08:00';
 function airAlertText(a, place){
   if(!a) return null;
   const bad = a.todayMax != null && a.todayMax > 60, high = a.pollen.filter(p => p.level >= 2);
@@ -5129,7 +5133,8 @@ async function sendAirAlert(force){
   const d = readData(), today = getToday();
   if(!force){
     const now = new Date(), hm = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
-    if(hm !== AIR_ALERT_AT || (d.notifyState && d.notifyState.airLast === today)) return 0;
+    const cfg = notifyCfg(d);
+    if(cfg.kinds.air.off || hm !== cfg.airAt || (d.notifyState && d.notifyState.airLast === today)) return 0;
   }
   const st = d.settings || {}, lat = +st.wxLat || 45.689, lon = +st.wxLon || 21.903;
   const t = airAlertText(await airFor(lat, lon), st.wxLocName || 'Lugoj');
@@ -5890,11 +5895,11 @@ app.post('/api/bot/report', async (req, res) => {
   bot.seen = [...seen].slice(-300);
   writeData(d, { lazy: fresh.length === 0 });
   for(const a of made){
-    try{ await sendWebPush(a.title, a.body, { bot:1, ...(a.tab ? { tab:a.tab } : {}), ...(a.item ? { item:a.item } : {}), date:a.date, id:a.evId, tag:'bot-'+a.evId, alertId:a.id, badge: alertsCount(d) }, { ttl: 24*3600, urgency: a.kind==='trade' ? 'normal' : 'high' }); }
+    try{ await sendWebPush(a.title, a.body, { bot:1, ...(a.tab ? { tab:a.tab } : {}), ...(a.item ? { item:a.item } : {}), date:a.date, id:a.evId, tag:'bot-'+a.evId, alertId:a.id, badge: alertsCount(d) }, { kind: BOT_EVENT_KIND[a.kind] || 'bwarn', ttl: 24*3600, urgency: a.kind==='trade' ? 'normal' : 'high' }); }
     catch(e){ console.log('Bot push failed:', e.message); }
   }
   for(const x of info){
-    try{ await sendWebPush(x.title, x.body, { bot:1, tag:'bot-sim-'+bid, noBadge:true, ...(x.item ? { tab:'items', item:x.item } : {}) }, { ttl: 12*3600 }); }catch(e){}
+    try{ await sendWebPush(x.title, x.body, { bot:1, tag:'bot-sim-'+bid, noBadge:true, ...(x.item ? { tab:'items', item:x.item } : {}) }, { kind:'bsim', ttl: 12*3600 }); }catch(e){}
   }
   res.json({ ok:true, bot:bid, contract, notified: made.length + info.length, logged: fresh.length,
     stored:{ simulations: one.sims||0, items: one.items||0, entries: one.entries||0 } });
@@ -6242,7 +6247,7 @@ async function sendBotSummary(force){
   }
   const t = botSummaryText(d); if(!t) return 0;
   if(!force){ const cur = readData(); cur.bot = cur.bot || {}; cur.bot.summary = { ...(cur.bot.summary||{}), last:getToday() }; writeData(cur); }
-  return sendWebPush(t.title, t.body, { bot:1, tag:'bot-summary', noBadge:true }, { ttl: 6*3600, ...(force ? { always:true } : {}) });
+  return sendWebPush(t.title, t.body, { bot:1, tag:'bot-summary', noBadge:true }, { kind:'bsummary', ttl: 6*3600, ...(force ? { always:true } : {}) });
 }
 app.post('/api/bot/summary/test', async (req, res) => {
   try{ const n = await sendBotSummary(true); res.json({ ok:true, sent:n }); }catch(e){ res.status(500).json({ error: friendlyError(e) }); }
@@ -6345,7 +6350,7 @@ async function sendSnoozedAlerts(){
     if(a.type==='bot'){
       if(alertState(d, a, now) !== 'active') continue;
       a.at = now;
-      try{ await sendWebPush('🔔 '+a.title, a.body||'', { bot:1, ...(a.tab ? { tab:a.tab } : {}), date:a.date, id:a.evId, tag:'bot-'+a.evId, alertId:a.id, badge: alertsCount(d) }, { ttl: 6*3600, urgency:'high' }); }
+      try{ await sendWebPush('🔔 '+a.title, a.body||'', { bot:1, ...(a.tab ? { tab:a.tab } : {}), date:a.date, id:a.evId, tag:'bot-'+a.evId, alertId:a.id, badge: alertsCount(d) }, { kind: a.kind==='shares' ? 'shares' : (BOT_EVENT_KIND[a.kind] || 'bwarn'), ttl: 6*3600, urgency:'high' }); }
       catch(e){ console.log('Snoozed bot alert failed:', e.message); }
       continue;
     }
@@ -6356,7 +6361,7 @@ async function sendSnoozedAlerts(){
     const when = isNaN(st) ? '' : mins > 0 ? 'Starts '+fmtTime(ev.time)+' (in '+reminderLabel(mins)+')' : (ev.time ? 'Started '+fmtTime(ev.time) : 'Today');
     a.at = now; a.title = '🔔 '+ev.name; a.body = when;
     const tag = 'rem-'+ev.id+'-'+a.date+(a.leave?'-leave':'');
-    try{ await sendWebPush(a.title, when + (a.date!==getToday() ? ' · '+a.date : ''), { date:a.date, id:ev.id, tag, alertId:a.id, badge: alertsCount(d) }, { ttl: 6*3600, urgency:'high' }); }
+    try{ await sendWebPush(a.title, when + (a.date!==getToday() ? ' · '+a.date : ''), { date:a.date, id:ev.id, tag, alertId:a.id, badge: alertsCount(d) }, { kind: a.leave ? 'leave' : a.type==='sport' ? 'match' : 'task', heldTitle: '🔔 '+ev.name+(ev.time ? ' · '+fmtTime(ev.time) : ''), ttl: mins > 0 ? mins*60 : 6*3600, urgency:'high' }); }
     catch(e){ console.log('Snoozed reminder failed:', e.message); }
   }
   const cur = readData(); cur.alerts = d.alerts; writeData(cur);
@@ -6941,24 +6946,85 @@ app.post('/api/shares/:op', async (req, res) => {
 });
 
 // ═══════════════════════════════════════════════════
-// NOTIFICATION SETTINGS (Dec 2026): kinds he can turn off, quiet hours, morning summary.
-// Stored in settings.notify = { off:{kind:true}, quiet, quietFrom, quietTo, digest, digestAt }.
+// NOTIFICATION SETTINGS (Dec 2026): which kinds, when each may come, quiet hours, morning summary.
+// settings.notify = { v:2, kinds:{ <kind>:{ off, win, from, to, days:[getDay], after:'later'|'bell' } },
+//   airAt, quiet, quietFrom, quietTo, digest, digestAt }. A kind that isn't listed is on, any time.
+// The bot summary's switch and time live in d.bot.summary (the Trading bot widget shows the same ones).
+// Until 23 Dec 2026 it was { off:{ <old kind>:true }, … }: OLD_NOTIFY says what each old kind became.
 // ═══════════════════════════════════════════════════
-const NOTIFY_KINDS = ['reminder','bot','botinfo','concert','plug','dev','air','shares'];
+const NOTIFY_KINDS = ['task','match','leave','btrade','btarget','bwarn','bsummary','bsim','shares','concert','plug','air','dev'];
+const OLD_NOTIFY = { reminder:['task','match','leave'], bot:['btrade','btarget','bwarn'], botinfo:['bsummary','bsim'], concert:['concert'], plug:['plug'], dev:['dev'], air:['air'], shares:['shares'] };
+const BOT_EVENT_KIND = { trade:'btrade', target:'btarget', alert:'bwarn', sim:'bsim' };   // the report's own "kind" field
 function notifyCfg(d){
-  const n = (d && d.settings && d.settings.notify) || {};
-  const hm = (v, def) => /^\d{2}:\d{2}$/.test(String(v||'')) ? v : def;
-  return { off: n.off || {}, quiet: !!n.quiet, qFrom: hm(n.quietFrom,'22:00'), qTo: hm(n.quietTo,'07:00'),
+  const n = (d && d.settings && d.settings.notify) || {}, sum = (d && d.bot && d.bot.summary) || {};
+  const hm = (v, def) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v||'')) ? v : def;
+  const oldOff = {}; if (n.v !== 2) for (const k in OLD_NOTIFY) if (n.off && n.off[k]) OLD_NOTIFY[k].forEach(x => { oldOff[x] = true; });
+  const kinds = {};
+  for (const k of NOTIFY_KINDS) {
+    const x = (n.v === 2 && n.kinds && n.kinds[k]) || {};
+    const days = Array.isArray(x.days) ? [0,1,2,3,4,5,6].filter(w => x.days.includes(w)) : [];
+    kinds[k] = { off: !!(x.off || oldOff[k]), win: !!x.win && k !== 'air' && k !== 'bsummary', from: hm(x.from,'08:00'), to: hm(x.to,'20:00'),
+                 days: days.length ? days : [0,1,2,3,4,5,6], after: x.after === 'bell' ? 'bell' : 'later' };
+  }
+  if (sum.on === false) kinds.bsummary.off = true;
+  // The old names too, for a page that was loaded before the change.
+  const off = {}; for (const k in OLD_NOTIFY) if (OLD_NOTIFY[k].every(x => kinds[x].off)) off[k] = true;
+  return { kinds, off, airAt: hm(n.airAt,'08:00'), botAt: hm(sum.time,'08:00'),
+           quiet: !!n.quiet, qFrom: hm(n.quietFrom,'22:00'), qTo: hm(n.quietTo,'07:00'),
            digest: !!n.digest, digestAt: hm(n.digestAt,'07:30') };
 }
+// Old settings (also from a restored backup) are rewritten once in the new shape.
+function migrateNotify(){
+  const n = (peekData().settings||{}).notify;
+  if (!n || n.v === 2) return;
+  const d = readData(), cfg = notifyCfg(d);
+  if (cfg.kinds.bsummary.off) { d.bot = d.bot || {}; d.bot.summary = { ...(d.bot.summary||{}), on:false }; }
+  saveNotifyCfg(d, cfg); writeData(d);
+}
+function saveNotifyCfg(d, cfg){
+  const kinds = {};
+  for (const k of NOTIFY_KINDS) {
+    const x = cfg.kinds[k], o = {};
+    if (x.off && k !== 'bsummary') o.off = true;
+    if (x.win || x.from !== '08:00' || x.to !== '20:00' || x.days.length < 7 || x.after === 'bell') Object.assign(o, { win:x.win, from:x.from, to:x.to, days:x.days, after:x.after });
+    if (Object.keys(o).length) kinds[k] = o;
+  }
+  d.settings = d.settings || {};
+  d.settings.notify = { v:2, kinds, airAt:cfg.airAt, quiet:cfg.quiet, quietFrom:cfg.qFrom, quietTo:cfg.qTo, digest:cfg.digest, digestAt:cfg.digestAt };
+}
+// Senders pass opts.kind; this is for the ones that don't.
 function pushKind(data){
   if (data.kind) return data.kind;
   if (data.dev) return 'dev';
   if (data.concert) return 'concert';
-  if (String(data.tag||'').startsWith('plug-')) return 'plug';
-  if (data.bot) return data.alertId ? 'bot' : 'botinfo';
-  if (data.alertId || data.date) return 'reminder';
+  const tag = String(data.tag||'');
+  if (tag.startsWith('plug-')) return 'plug';
+  if (data.bot) return data.alertId ? 'bwarn' : tag === 'bot-summary' ? 'bsummary' : 'bsim';
+  if (data.alertId || data.date) return tag.endsWith('-leave') ? 'leave' : 'task';
   return 'other';
+}
+// Is this moment inside the kind's own hours? Hours past midnight belong to the day they started.
+function inKindTime(x, t){
+  if (!x || !x.win) return true;
+  const n = t.getHours()*60 + t.getMinutes(), a = hmToMin(x.from), b = hmToMin(x.to), day = t.getDay();
+  if (a === b) return x.days.includes(day);
+  if (a < b) return x.days.includes(day) && n >= a && n < b;
+  return (n >= a && x.days.includes(day)) || (n < b && x.days.includes((day+6)%7));
+}
+// What happens to a notification of this kind at this moment: { act:'now'|'later'|'bell'|'off', at }.
+// "at" = when a waiting one goes out: the first minute that suits the kind's hours and the quiet hours.
+function notifyPlan(cfg, kind, nowMs, startMs){
+  const x = cfg.kinds[kind];
+  if (x && x.off) return { act:'off' };
+  const ok = ms => { const t = new Date(ms); return inKindTime(x, t) && !inQuiet(cfg, t); };
+  if (ok(nowMs)) return { act:'now' };
+  if (x && x.after === 'bell' && !inKindTime(x, new Date(nowMs))) return { act:'bell' };
+  // Step through real time, so the clock change in March and October comes out right.
+  let at = 0; const first = Math.floor(nowMs/60000)*60000 + 60000;
+  for (let i = 0; i < 8*1440 && !at; i++) if (ok(first + i*60000)) at = first + i*60000;
+  // A reminder for something that starts before then would be useless later: it comes now.
+  if (['task','match','leave'].includes(kind) && startMs && (!at || startMs <= at)) return { act:'now' };
+  return at ? { act:'later', at } : { act:'bell' };
 }
 const hmToMin = hm => { const [h, m] = String(hm).split(':').map(Number); return h*60 + (m||0); };
 function inQuiet(cfg, now){
@@ -6968,29 +7034,30 @@ function inQuiet(cfg, now){
   if (a === b) return false;
   return a < b ? (n >= a && n < b) : (n >= a || n < b);
 }
-function quietEndsMs(cfg, now){
-  now = now || new Date();
-  const b = hmToMin(cfg.qTo), end = new Date(now);
-  end.setHours(Math.floor(b/60), b%60, 0, 0);
-  if (end <= now) end.setDate(end.getDate()+1);
-  return end.getTime();
-}
-// Held pushes live in memory only (no extra database traffic). If the server restarts in the
-// night they are lost, but every reminder and bot alert is still in the bell.
-let _heldPush = [];
 function holdPush(title, body, data, kind){
   const tag = data && data.tag;
-  if (tag) _heldPush = _heldPush.filter(x => !(x.data && x.data.tag === tag));
-  _heldPush.push({ title, body, data: data || {}, kind, at: Date.now() });
-  if (_heldPush.length > 50) _heldPush = _heldPush.slice(-50);
+  const list = heldPushes().filter(x => !(tag && x.data && x.data.tag === tag));
+  list.push({ title:String(title).slice(0,160), body:String(body||'').slice(0,400), data: data || {}, kind, at: Date.now() });
+  setHeldPushes(list.slice(-50));
 }
+// Every minute: the ones whose time has come go out as one round-up.
 async function releaseHeldPushes(){
-  if (!_heldPush.length || inQuiet(notifyCfg(readData()))) return 0;
-  const held = _heldPush; _heldPush = [];
-  if (held.length === 1) { const h = held[0]; return sendWebPush(h.title, h.body, h.data, { always:true, ttl: 6*3600 }); }
-  const lines = held.slice(-5).reverse().map(h => '• ' + String(h.title).replace(/\s+/g,' ').slice(0, 70));
-  return sendWebPush(held.length + ' notifications while it was quiet',
-    lines.join('\n') + (held.length > 5 ? '\n…and ' + (held.length-5) + ' more in the bell' : ''),
+  if (!heldPushes().length) return 0;
+  const d = readData(), cfg = notifyCfg(d), now = Date.now(), go = [], keep = [];
+  for (const h of heldPushes()) {
+    const act = notifyPlan(cfg, h.kind, now).act;
+    if (act === 'later') { keep.push(h); continue; }
+    if (act !== 'now') continue;                                    // he turned the kind off meanwhile
+    const a = h.data && h.data.alertId && (d.alerts||[]).find(x => x.id === h.data.alertId);
+    if (a && alertState(d, a, now) !== 'active') continue;           // cleared, done or over meanwhile
+    go.push(h);
+  }
+  if (keep.length !== heldPushes().length) setHeldPushes(keep);
+  if (!go.length) return 0;
+  if (go.length === 1) { const h = go[0]; return sendWebPush(h.title, h.body, h.data, { always:true, ttl: 6*3600 }); }
+  const lines = go.slice(-5).reverse().map(h => '• ' + String(h.title).replace(/\s+/g,' ').slice(0, 70));
+  return sendWebPush(go.length + ' notifications that waited for you',
+    lines.join('\n') + (go.length > 5 ? '\n…and ' + (go.length-5) + ' more in the app' : ''),
     { tag:'quiet-roundup', noBadge:true }, { always:true, ttl: 6*3600 });
 }
 // The morning summary: today's events in one push. Tapping it opens today.
@@ -7020,26 +7087,68 @@ app.post('/api/notify/digest-test', async (req, res) => {
   try { const n = await sendDigest(true); res.json({ ok:true, sent:n, ...digestText(readData()) }); }
   catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
-app.get('/api/notify', (req, res) => {
-  const cfg = notifyCfg(readData());
-  res.json({ ...cfg, quietNow: inQuiet(cfg), held: _heldPush.length });
-});
+// The settings, plus what would happen to each kind right now (the once-a-day ones: at their next time).
+function notifyView(d, startMs){
+  const cfg = notifyCfg(d), now = Date.now(), plan = {}, last = d.notifyState || {};
+  for (const k of NOTIFY_KINDS) {
+    const daily = k === 'air' ? cfg.airAt : k === 'bsummary' ? cfg.botAt : null;
+    if (!daily) { plan[k] = notifyPlan(cfg, k, now, startMs); continue; }
+    const t = new Date(now), m = hmToMin(daily); t.setHours(Math.floor(m/60), m%60, 0, 0);
+    if (t <= now || (k === 'air' ? last.airLast : ((d.bot||{}).summary||{}).last) === getToday()) { t.setDate(t.getDate()+1); t.setHours(Math.floor(m/60), m%60, 0, 0); }
+    const p = notifyPlan(cfg, k, +t);
+    plan[k] = p.act === 'now' ? { act:'daily', at:+t } : p;
+  }
+  for (const k in plan) if (plan[k].at) {
+    const t = new Date(plan[k].at), days = Math.round((new Date(t).setHours(12,0,0,0) - new Date(now).setHours(12,0,0,0))/86400000);
+    plan[k].when = (days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'on ' + t.toLocaleDateString('en-GB', { weekday:'long' })) + ' at ' + String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0');
+  }
+  return { ...cfg, plan, quietNow: inQuiet(cfg), held: heldPushes().length };
+}
+app.get('/api/notify', (req, res) => { res.json(notifyView(peekData(), parseInt(req.query.start) || 0)); });
 // Saved on its own (not through /api/data), so an old copy of the page on another device
 // can't put back settings he has since changed.
 app.post('/api/notify', (req, res) => {
   try {
     const b = req.body || {}, d = readData(), cur = notifyCfg(d);
     const hm = (v, def) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v||'')) ? v : def;
-    const off = {}; for (const k of NOTIFY_KINDS) if (b.off && b.off[k]) off[k] = true;
-    d.settings = d.settings || {};
-    d.settings.notify = { off, quiet: !!b.quiet, quietFrom: hm(b.quietFrom, cur.qFrom), quietTo: hm(b.quietTo, cur.qTo),
-                          digest: !!b.digest, digestAt: hm(b.digestAt, cur.digestAt) };
+    const next = { ...cur, airAt: hm(b.airAt, cur.airAt), quiet: !!b.quiet, qFrom: hm(b.quietFrom, cur.qFrom), qTo: hm(b.quietTo, cur.qTo),
+                   digest: !!b.digest, digestAt: hm(b.digestAt, cur.digestAt) };
+    if (b.kinds && typeof b.kinds === 'object') {
+      for (const k of NOTIFY_KINDS) {
+        const x = b.kinds[k], c = next.kinds[k]; if (!x || typeof x !== 'object') continue;
+        if ('off' in x) c.off = !!x.off;
+        if ('win' in x) c.win = !!x.win;
+        c.from = hm(x.from, c.from); c.to = hm(x.to, c.to);
+        if (Array.isArray(x.days)) { const days = [0,1,2,3,4,5,6].filter(w => x.days.includes(w)); if (days.length) c.days = days; }
+        if (x.after === 'bell' || x.after === 'later') c.after = x.after;
+      }
+    } else if (b.off && typeof b.off === 'object') {
+      // A page loaded before the change sends the old names: only what he changed there counts.
+      for (const k in OLD_NOTIFY) if (!!b.off[k] !== !!cur.off[k]) OLD_NOTIFY[k].forEach(x => { next.kinds[x].off = !!b.off[k]; });
+    }
+    const sumOff = next.kinds.bsummary.off, botAt = hm(b.botAt, cur.botAt), sum = (d.bot||{}).summary || {};
+    if (sumOff !== (sum.on === false) || botAt !== hm(sum.time,'08:00')) { d.bot = d.bot || {}; d.bot.summary = { ...sum, on: !sumOff, time: botAt }; }
+    saveNotifyCfg(d, next);
     writeData(d);
-    const cfg = notifyCfg(d);
-    res.json({ ok:true, ...cfg, quietNow: inQuiet(cfg), held: _heldPush.length });
+    res.json({ ok:true, ...notifyView(d) });
+  } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
+});
+// "Send a test" for one kind: comes at once whatever the settings, so he sees what it looks like.
+const NOTIFY_SAMPLES = {
+  task:['⏰ In 15 minutes: Call the car service','12:00'], match:['⏰ In 1 hour: a match you follow','20:45'], leave:['🚗 Leave now — Dentist','20 min drive · starts 15:00'],
+  btrade:['Bought 0.001 BTC','An example of a buy or sell'], btarget:['Target 1 reached','An example of a target'], bwarn:['The bot needs a look','An example of a warning'],
+  bsummary:['Trading bots today','An example of the daily summary'], bsim:['Test trade finished','An example of a test trade'], shares:['Your shares are up 5%','An example of a price alert'],
+  concert:['🎤 New concert: an artist you follow','An example'], plug:['🔌 Lamp switched on','Your 18:00 schedule'], air:['Air quality poor today in Lugoj','An example of the air alert'], dev:['✅ Task done','An example from the Dev tracker'] };
+app.post('/api/notify/test', async (req, res) => {
+  try {
+    const k = String((req.body||{}).kind||''), t = NOTIFY_SAMPLES[k];
+    if (!t || !Object.prototype.hasOwnProperty.call(NOTIFY_SAMPLES, k)) return res.status(400).json({ error:'Unknown kind of notification.' });
+    const n = await sendWebPush('Test · ' + t[0], t[1], { tag:'ntest-'+k, noBadge:true }, { always:true, ttl: 600 });
+    res.json({ ok:true, sent:n, ...notifyView(peekData()) });
   } catch(e) { res.status(500).json({ error: friendlyError(e) }); }
 });
 let _notifyCron = cron.schedule('* * * * *', async () => {
+  try { migrateNotify(); } catch(e) { console.log('Notification settings:', e.message); }
   try { await releaseHeldPushes(); } catch(e) { console.log('Quiet round-up failed:', e.message); }
   try { await sendDigest(false); } catch(e) { console.log('Morning summary failed:', e.message); }
   try { await sendAirAlert(false); } catch(e) { console.log('Air alert failed:', e.message); }
@@ -7085,7 +7194,7 @@ let _reminderCron = cron.schedule('* * * * *', async () => {
           { date: item.ds, id: ev.id, tag: 'rem-'+ev.id+'-'+item.ds+(item.leave?'-leave':''),
             alertId: pendAlert.id, badge: alertsCount(pendData) },
           // Expire when the event starts — never deliver a stale reminder.
-          { ttl: secsToStart, urgency: 'high' }
+          { kind: item.leave ? 'leave' : ev._type==='sport' ? 'match' : 'task', heldTitle: '⏰ '+ev.name+' · '+when, ttl: secsToStart, urgency: 'high' }
         );
       } catch(e){ pushErr = e.message; }
 

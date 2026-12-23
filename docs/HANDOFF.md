@@ -145,15 +145,25 @@ nothing) and the form below is filled in; he checks it and taps Save. Understand
 weekdays (English and Romanian), 15.12, 15 December, "in 3 days", 3pm, 15:00, "at 9.30", morning/evening.
 Offline the words go into Name. Test: `tests/quick-add.js`.
 
-**What notifies you** (3 Dec 2026, Settings → What notifies you): `settings.notify` =
-`{off:{kind:true}, quiet, quietFrom, quietTo, digest, digestAt}`, saved only through `POST /api/notify`
-(not `/api/data`, so an old page copy can't undo it). Every push goes through `sendWebPush`, which
-gives it a kind (`pushKind`: reminder, bot, botinfo, concert, plug, dev). A kind turned off isn't
-sent but still goes in the bell. In quiet hours pushes are held **in memory** (no Upstash traffic) and
-sent as one round-up when they end; a calendar reminder for something starting before the quiet
-hours end still comes through. Tests he taps and the morning summary pass `{always:true}`. The
-morning summary (`sendDigest`, once a day, `notifyState.digestLast` in `KEEP_SERVER_SIDE`) lists
-today's events and opens Today. New push senders: set `data.kind` or rely on `pushKind`. Test: `tests/notify.js`.
+**What notifies you** (3 Dec 2026, which and when 23 Dec 2026; Settings → What notifies you): `settings.notify` =
+`{v:2, kinds:{<kind>:{off, win, from, to, days, after}}, airAt, quiet, quietFrom, quietTo, digest, digestAt}`, saved only
+through `POST /api/notify` (not `/api/data`, so an old page copy can't undo it; only the kinds sent are changed, and the
+old `off:{reminder,bot,botinfo…}` from a page loaded earlier still works). 13 kinds (`NOTIFY_KINDS`): task, match, leave,
+btrade, btarget, bwarn, bsummary, bsim, shares, concert, plug, air, dev. Bot messages are sorted by the report's own event
+`kind` (`BOT_EVENT_KIND`; the contract is unchanged). Old settings are rewritten once (`migrateNotify`, `OLD_NOTIFY`).
+Every push goes through `sendWebPush` → `notifyPlan`, which answers now / later / bell (only in the app) / off from the
+kind's hours and weekdays (hours past midnight belong to the day they started) and the quiet hours on top. "Later" ones
+wait in `notifyState.held` (server only; saved lazily with the next save and on shutdown, so a normal restart keeps them;
+a hard crash can lose the last 15 minutes) and go out as one round-up; ones cleared or done meanwhile are dropped. A
+reminder for something that starts before it could be sent comes at once. The bot summary's switch and time are
+`d.bot.summary` (same as in the bot widget); air has `airAt`. Tests he taps and the morning summary pass `{always:true}`.
+Only reminders, bot alerts and share alerts are in the bell. New push senders: pass `opts.kind`, add the kind to
+`NOTIFY_KINDS`, `NOTIFY_SAMPLES` and the page's `NOTIFY_GROUPS`. Tests: `tests/notify.js`, `tests/notify-when.js`.
+
+**Typing with Screen remote** (23 Dec 2026): a visible box above the phone's keyboard (`rmKb*`). Live: after every change
+the box is compared with what was sent (`_pad.kbSent`) and only the difference goes (Backspaces, then text), so letters,
+swipe, suggestions, dictation and paste all work the same way. Whole text: goes on Send, and leaves the box only when the
+server answers. Nothing typed is stored or logged. The laptop helper is unchanged. Test: `tests/touchpad-keyboard.js`.
 
 **Diagnostic pages** (`/api/…debug…`): only for a signed-in device, and every answer goes through
 `maskSecrets` (a middleware), which replaces any saved key/secret/password with "…" + its last 4.

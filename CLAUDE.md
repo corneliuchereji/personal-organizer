@@ -75,6 +75,8 @@ node tests/icons.js                     # every icon used is in the small icon f
 node tests/friendly-errors.js           # errors on screen are plain words
 node tests/quick-add.js                 # quick add in the + sheet
 node tests/notify.js                    # kinds off, quiet hours, morning summary (own copy, ~2 min)
+node tests/notify-when.js               # which notifications and when, settings page (own copy, ~1 min)
+node tests/touchpad-keyboard.js         # typing with Screen remote (own copy)
 node tests/secrets.js                   # debug pages never show a key; strong connector secret
 node --check server.js && node --check public/sw.js
 ```
@@ -168,3 +170,7 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
 - Touchpad drag 22 Dec 2026 (build 2026-12-22-touchpad-drag): holding Left with one finger and moving another on the
   touch area drags (it scrolled before: the area counted every finger on the screen; use `targetTouches`). Taps while
   Left is held don't drop it; pending movement is sent before a button changes (`tests/touchpad-drag.js`, own copy on :8795).
+- Notifications: which and when, and typing with Screen remote 23 Dec 2026 (build 2026-12-23-notify-when-keyboard): 13 kinds,
+  each with its own hours, weekdays and "later together / only in the app" (`notifyPlan`, HANDOFF). Screen remote has a visible
+  text box, Live or Whole text (`rmKb*`, HANDOFF). He said typing didn't work on his iPhone; the cause was not confirmed
+  (could not be reproduced in Chrome; suspects: the hidden box sat in a part that can't be selected, dictation was dropped).
