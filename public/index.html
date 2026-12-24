@@ -10059,8 +10059,8 @@ document.addEventListener('visibilitychange', ()=>{ if(document.hidden && _tb &&
 // ════════ PAPER FOOTBALL ════════
 // "Fotbal pe hârtie", the version he plays (Dec 2026, his drawing): one line at a time, to a neighbouring point,
 // straight or diagonal. If that point already has a line, or is on the wall, the ball bounces: the same player
-// goes on. Lines may cross; none runs along the wall. Old lines (from earlier turns) may be used again (s.open, what he
-// asked for on 24 Dec), but no line twice in one turn; or, as a choice, no line is ever drawn twice. Into the goal = a goal;
+// goes on. Lines may cross; none runs along the wall. No line is ever drawn twice, but every dot can be
+// used again (his rule). As a choice (s.open) lines from earlier turns may be used again, not twice in one turn. Into the goal = a goal;
 // no line left to draw = a goal for the other player. Field 14 × 22 squares, goals 4 wide.
 // Player 0 is at the bottom and scores at the top. This first part is only rules: tests/paper-football.js runs it.
 const PF_W=14, PF_H=22, PF_MID=11, PF_L=5, PF_R=9;                    // the posts are at x 5 and 9
@@ -10170,7 +10170,7 @@ const PF_PEN=['#2f7de1','#e5484d'];                 // two pens, blue and red, l
 const PF_SAVE='org:pfGame';
 let _pf=null;                                       // { s, log, mode, goals, score, turn0, path, aim, busy }
 function pfMode(){ const m=gmPrefs().pfMode; return PF_MODES[m]?m:'easy'; }
-function pfOldPref(){ return gmPrefs().pfOld!=='closed'; }          // may lines from earlier turns be used again?
+function pfOldPref(){ return gmPrefs().pfOld==='open'; }          // may lines from earlier turns be used again? Normally not (his choice)
 function pfGoalsPref(){ const n=gmPrefs().pfGoals; return [1,3,5].includes(n)?n:1; }
 function pfName(i){ return _pf.mode==='two'?(i?'Red':'Blue'):(i?'Computer':'You'); }
 // Kept at the start of each turn; v 2 = one line at a time (a game kept from the older rules is dropped).
@@ -10188,13 +10188,13 @@ function pfSetup(){
       '<div class="gm-q">Play against the computer</div><div class="gm-steps three">'+['easy','medium','hard'].map(btn).join('')+'</div>'+
       '<div class="gm-q">Or two people on this device</div><div class="gm-steps one">'+btn('two')+'</div>'+
       '<div class="gm-q">Goals to win <small>(a clean field after each goal)</small></div><div class="gm-steps three">'+[1,3,5].map(k=>'<button class="'+(k===n?'on':'')+'" onclick="pfPick(\'pfGoals\','+k+')">'+k+'</button>').join('')+'</div>'+
-      '<div class="gm-q">Lines from earlier turns</div><div class="gm-steps two">'+[['open','Can be used again'],['closed','Closed']].map(([k,l])=>'<button class="'+((k==='open')===old?'on':'')+'" onclick="pfPick(\'pfOld\',\''+k+'\')">'+l+'</button>').join('')+'</div>'+
+      '<div class="gm-q">Lines from earlier turns</div><div class="gm-steps two">'+[['closed','Closed'],['open','Can be used again']].map(([k,l])=>'<button class="'+((k==='open')===old?'on':'')+'" onclick="pfPick(\'pfOld\',\''+k+'\')">'+l+'</button>').join('')+'</div>'+
       '<button class="btn acc gm-go" onclick="pfStart()"><i class="ti ti-player-play"></i> '+(sv?'New game':'Start')+'</button>'+
       '<div class="gm-recs">'+['easy','medium','hard'].map(k=>'<span>'+PF_MODES[k]+' <b>'+((r[k]||{}).won||0)+'</b> won of <b>'+((r[k]||{}).played||0)+'</b></span>').join('')+'</div>'+
       '<div class="gm-help">Get the ball into the goal at the top. Tap or slide towards where the ball should go; let go to draw the line.<br>'+
         '• Draw one line, straight or diagonal, to the next point. Then it is the other player’s turn.<br>'+
         '• If the ball lands on a point that already has a line, or on the wall, it bounces: you draw again, as many times as it bounces. Rings show where it will bounce.<br>'+
-        (old?'• Lines may cross. You can go again over a line from an earlier turn, but not twice over the same line in one turn, and not along the wall.<br>':'• Lines may cross, but you can’t draw over a line or along the wall.<br>')+
+        (old?'• Lines may cross. You can go again over a line from an earlier turn, but not twice over the same line in one turn, and not along the wall.<br>':'• Every dot next to the ball is available, also the gray ones, and you may cross lines to get there. Only a dot already joined to the ball by a line is closed: reach it from another dot.<br>• You can’t draw over a line or along the wall.<br>')+
         '• If you have no line left to draw, the other player gets the goal.<br>'+
         'The first move changes sides every game. An unfinished game is kept on this device. On a keyboard: 1 to 9 as on the number pad, Backspace takes back a line while you are bouncing.</div>'+
     '</div>';
@@ -12329,7 +12329,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-24-paper-old-lines';
+const APP_BUILD='2026-12-24-paper-dots';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and

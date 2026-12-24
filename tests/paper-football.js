@@ -19,6 +19,9 @@ const walk = (s, l) => P(l).map(q => { if (!can(s, ...q)) return 'NOT ALLOWED ' 
   check(walk(field([6, 14], ...old), '5,13 4,12 5,12 5,11 4,11 5,10 4,10 4,11') === 'again again again again again again again again', 'his example on the left: eight bounces in a row, crossing a red line on the way');
   // His picture of 24 Dec: the two dots with an arrow (7,11 and 8,11) hang on lines from earlier turns.
   for (const open of [true, false]) { s = F.pfNew(0, open); walk(s, '8,10 8,11 9,10'); s.turn = 0; const w = walk(s, '8,10'); check(w === 'again' && can(s, 7, 11) === open && can(s, 8, 11) === open && !can(s, 9, 10), open ? 'his two dots are available; not back over the line of this turn' : 'choice "Closed": no line is ever used again'); }
+  // His path in the picture with A, B and C: along the upper dots, crossing a red line, no line used twice.
+  s = F.pfNew(0); walk(s, '7,10 8,11 8,10 9,11 9,10 9,9'); check(walk(s, '8,10') === 'again' && !can(s, 8, 11) && !can(s, 9, 11) && can(s, 7, 11) && can(s, 9, 10) && can(s, 7, 10), 'gray dots without a line to the ball are available');
+  check(walk(s, '7,11 8,11 9,11') === 'again again again', 'his path A, B, B: three bounces along the upper dots');
   s = field([1, 11]); check(walk(s, '0,12') === 'again' && !can(s, 0, 13) && !can(s, 0, 11) && F.pfTo(s).length === 2, 'the wall bounces; no line along it');
   s = field([6, 21]); check(walk(s, '5,22 6,23') === 'again goal0', 'post, then into the goal'); s = field([7, 21]); check(walk(s, '7,22 7,23') .startsWith('next'), 'the open goal line is an ordinary point, not a wall');
   s = field([7, 0]); s.turn = 0; check(walk(s, '7,-1') === 'own1', 'into your own goal counts for the other player');
@@ -89,6 +92,7 @@ const URL = 'http://localhost:' + (process.env.PORT || 8790) + '/', OUT = path.j
     await press(8, 11); await press(4, 11); s = await st(); check(s.ball === '7,11' && s.turn === t0 && s.lines === 1 && /go again/.test(s.say), `${name}: onto a used point: "${s.say}"`);
     await p.click('#pfUndo'); s = await st(); check(s.ball === '8,11' && s.lines === 0 && s.turn === t0, `${name}: a bounce can be taken back`);
     await press(7, 11); await press(7, 8); s = await st(); check(s.ball === '7,10' && s.turn === 1 - t0, `${name}: bounce, then an empty point: the other player`);
+    if (name === 'a') { check(await p.evaluate(() => _pf.s.open === false), 'closed lines are the normal choice'); await p.evaluate(() => { _pf.s = pfNew(0, false); _pf.log = []; pfTurn(); [[7, 10], [8, 11], [8, 10], [9, 11], [9, 10], [9, 9], [8, 10]].forEach(q => pfLine(q)); }); await press(7, 11); await press(8, 11); await press(9, 11); check((await st()).ball === '9,11' && (await st()).lines === 4, 'his path A, B, B with taps'); await shot('abb'); }
     if (name === 'c') { await p.evaluate(() => { _pf.s = pfNew(1, true); _pf.log = []; pfTurn(); [[8, 10], [8, 11], [9, 10], [8, 10]].forEach(q => pfLine(q)); }); await shot('old-lines'); await press(7, 11); check((await st()).ball === '7,11', `${name}: his dot can be tapped, over the old line`); }
     await p.evaluate(() => { _pf.auto = true; for (let i = 0; i < 8 && _pf.s.won == null; i++) { const k = pfThink(_pf.s, 'easy'); k.slice(1).forEach(q => pfLine(q)); } });
     // Stop in the middle of a bounce, so the picture shows it.

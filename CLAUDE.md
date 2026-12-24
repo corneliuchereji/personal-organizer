@@ -180,5 +180,5 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   time with bounces, as he drew it (not the 3-line rules of the Wikipedia text). Computer (3 levels) or two players.
 - Țomapan 24 Dec 2026 (build 2026-12-24-tomapan): the word game from jocuridincopilarie.ro in Games (`tm*`, HANDOFF §4).
   Word lists are in the page (`TM_WORDS`); an unknown word is decided by the players and remembered on the device.
-- Paper football old lines 24 Dec 2026 (build 2026-12-24-paper-old-lines): lines from earlier turns can be used again (his
-  request), or closed as before: a choice on the start screen (HANDOFF §4).
+- Paper football dots 24 Dec 2026 (build 2026-12-24-paper-dots): no line twice, but every used dot is available, also across
+  lines (his rule, the normal choice); "Can be used again" for old lines stays as a choice on the start screen (HANDOFF §4).
