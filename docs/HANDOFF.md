@@ -173,7 +173,8 @@ computer: `games.paper.<level>` {won, drawn, played, best}. Test: `tests/paper-f
 
 **Țomapan** (24 Dec 2026): Țări, Orașe, Munți, Ape, Plante, Animale, Nume, by https://jocuridincopilarie.ro/tomapan/: stop the
 alphabet for a letter, write seven words, first with all seven says Stop; 20 points if only you have a right answer, 10 if
-different, 5 if the same. Against the computer (3 levels: `TM_LEVELS` knows/secs; its words appear in real time) or two
+different, 5 if the same. Against the computer (4 levels: `TM_LEVELS` knows/secs; Expert, added the same day, always has all seven in about 45 s and
+prefers the rare words; its words appear in real time) or two
 players one after the other. `TM_WORDS` in the page (about 2,500 words, 21 letters): "common|rest", "=" joins two ways to say the
 same thing. `tmCheck` ignores diacritics, articles, "Munții/Râul…" and a one-letter slip (not for names); a word it doesn't
 know is decided by the players and kept in `gmPrefs().tmOwn` on the device. "That's all I know" lets the computer finish its

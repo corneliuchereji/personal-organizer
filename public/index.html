@@ -1594,6 +1594,7 @@ html[data-look="b"] .gm-tile.tm .gm-ic{color:var(--txt)!important}
 .tm-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
 #tmNext{width:100%;max-width:560px;margin:8px auto 0;flex:none}
 #tmNext:disabled{opacity:.45}
+.tm-recs{flex-wrap:wrap;gap:4px 16px}
 .gm-wrap.tm-kb{padding-bottom:6px}
 .tm-kb .nt-top{display:none}
 .tm-kb .tm-row input{height:44px}
@@ -10324,7 +10325,7 @@ const TM_WORDS={
   nume:'Adrian,Adriana,Alexandra,Alexandru,Alina,Ana,Anca,Andreea,Andrei,Beatrice,Bianca,Bogdan,Camelia,Carmen,Cătălin,Cătălina,Claudia,Constantin,Corina,Cornelia,Corneliu,Cosmin,Cristian,Cristina,Dan,Dana,Daniel,Daniela,David,Denisa,Diana,Doina,Dragoș,Dumitru,Eduard,Elena,Emil,Emilia,Eugen,Eugenia,Eva,Felicia,Filip,Flavius,Florentina,Florin,Florina,Gabriel,Gabriela,George,Georgiana,Gheorghe,Grigore,Helga,Horațiu,Horia,Ileana,Ilie,Ioan,Ioana,Ion,Ionela,Ionuț,Irina,Iulia,Iulian,Izabela,Jana,Jean,Jenica,Julia,Larisa,Laura,Lavinia,Lidia,Liliana,Livia,Liviu,Loredana,Luca,Lucian,Luminița,Mădălina,Magdalena,Maria,Marian,Mariana,Marin,Marius,Matei,Mihaela,Mihai,Mircea,Monica,Nadia,Narcisa,Natalia,Nicolae,Nicoleta,Nicu,Oana,Octavian,Olga,Olivia,Ovidiu,Patricia,Paul,Paula,Pavel,Petre,Petru,Radu,Raluca,Ramona,Rareș,Răzvan,Robert,Rodica,Roxana,Sabina,Sanda,Sebastian,Șerban,Silvia,Silviu,Simona,Sorin,Sorina,Ștefan,Ștefania,Stelian,Tatiana,Teodor,Teodora,Tiberiu,Toma,Traian,Tudor,Ursula,Valentin,Valentina,Vasile,Vera,Veronica,Victor,Victoria,Violeta,Viorel,Viorica,Virgil,Vlad,Zaharia,Zina,Zoe|Ada,Adela,Adelina,Adina,Agata,Albert,Alberto,Alice,Alin,Alma,Amalia,Amelia,Anamaria,Anastasia,Anatol,Anda,Angela,Angelica,Anghel,Anton,Antonia,Antonio,Ariana,Aron,Arthur=Artur,Augustin,Aura,Aurel,Aurelia,Aurelian,Aurora,Avram,Barbara,Bartolomeu,Basarab,Beniamin,Benjamin,Benone,Berta,Betina,Blanca,Brigitta=Brigita,Bucur,Călin,Carina,Carla,Carol,Carolina,Casiana,Caterina,Cecilia,Cezar,Cezara,Ciprian,Clara,Claudiu,Codrin,Codruț,Codruța,Constanța,Coralia,Costel,Costică,Costin,Crin,Crina,Cristi,Cristiana,Cristofor,Dacian,Damian,Daria,Darius,Decebal,Delia,Demetra,Denis,Denise,Despina,Dimitrie,Dina,Dinu,Doinița,Domnica,Dora,Dorel,Dorin,Dorina,Dorotea,Doru,Ecaterina,Edgar,Edith,Edmond,Eftimie,Eleonora,Elisabeta,Eliza,Ella=Ela,Elvira,Emanuel,Emanuela,Emma=Ema,Eric=Erik,Erica,Erika,Ernest,Ernestina,Estera,Evelina,Fabian,Fabiana,Fănel,Fănica,Felix,Ferdinand,Fevronia,Flavia,Flaviu,Floare,Florea,Florian,Florica,Francesca,Francisc,Gavril,Gavrilă,Geanina,Gelu,Genoveva,Geo,Georgeta,Georgia,Georgian,Geta,Gheorghița,Ghiță,Gicu,Gigi,Gina,Giorgiana,Giulia,Gloria,Grațiela,Greta,Hannah=Hana,Hans,Haralambie,Harald,Hariton,Heidi,Henri=Henry,Herman,Hermina,Hilda,Horea,Hortensia,Hristofor,Hugo,Iacob,Iancu,Ianis,Ida,Ieremia,Ignat,Igor,Ilarion,Ilinca,Ilona,Ina,Ines,Inga,Ingrid,Iolanda,Ionel,Iordache,Iosefina,Iosif,Ira,Irena,Irinel,Iris,Isabela,Isabella,Isaia,Iuliana,Iuliu,Iulius,Iustin,Iustina,Ivan,Ivo,Ivona,Iza,Jack,Jacob,Jacqueline,James,Jan,Janina,Jeana,Jenel,Jeni=Jenny,Jessica=Jesica,Joana,Johanna,John,Jon,Josef,Josefina,Judit=Judith,Julian,Juliana,Julieta,Karina,Karla,Kevin,Lăcrămioara,Lara,Laurențiu,Laurian,Lazăr,Lea,Lena,Lenuța,Leon,Leonard,Leonid,Leontina,Leopold,Letiția,Lia,Liana,Ligia,Lili,Lina,Linda,Lisa,Liza,Lorena,Lorin,Luana,Lucas,Lucia,Luciana,Lucreția,Ludmila,Ludovic,Luiz,Luiza,Macarie,Mădălin,Maia,Mara,Marc,Marcel,Marcela,Marcu,Margareta,Maricica,Marieta,Marilena,Marina,Mario,Marioara,Marta,Martin,Matias,Matilda,Maxim,Maximilian,Melania,Melisa=Melissa,Mia,Mihail,Mina,Minodora,Mioara,Mirabela,Mirel,Mirela,Miron,Miruna,Mitică,Mitruț,Moise,Mona,Monalisa,Nae,Narcis,Natanael,Natașa,Neculai,Neli=Nelly,Nelu,Nicanor,Nichifor,Nichita,Nicoară,Nicodim,Nicola,Nina,Noemi,Nora,Norbert,Norica,Nuța,Octavia,Odeta,Ofelia,Oleg,Olimpia,Oliver,Olivian,Oprea,Orlando,Ortansa,Oscar,Otilia,Oto=Otto,Ovidia,Oxana,Pamela,Panait,Pantelimon,Paraschiva,Pascal,Pascu,Patric=Patrick,Paulina,Perla,Persida,Petra,Petrache,Petrică,Petronela,Petruța,Pia,Pimen,Pompiliu,Profira,Rada,Rafael,Rafaela,Rahela,Raisa,Raul,Rebeca,Remus,Renata,Rica,Ricardo,Richard,Rita,Roland,Roman,Romeo,Romina,Romulus,Roza,Rozalia,Ruben,Rudolf,Ruth=Rut,Ruxandra,Sabin,Sabrina,Safta,Samuel,Sandra,Sandu,Sânziana,Sara=Sarah,Saveta,Savin,Selena,Septimiu,Serafim,Sergiu,Sever,Severin,Sidonia,Silvestru,Simion,Simon,Smaranda,Sofia,Sofronie,Solomon,Sonia,Spiridon,Stan,Stana,Stanca,Ștefana,Ștefăniță,Stela,Steliana,Suzana,Svetlana,Tamara,Tănase,Tania,Tasia,Teofil,Tereza,Theodor,Theodora,Tiberius,Tina,Tincuța,Titu,Titus,Toader,Tomas=Thomas,Trandafir,Tudora,Tudorel,Uliana,Ulise,Ulpiu,Ulrich,Umberto,Urania,Ursu,Vadim,Valer,Valeria,Valeriu,Vali,Vanda,Vanesa=Vanessa,Varvara,Vasilica,Vasilisa,Veaceslav,Venera,Verona,Veta,Vicențiu,Victorița,Vincent,Vintilă,Viola,Virgiliu,Virginia,Visarion,Vitalie,Vivian,Viviana,Vladimir,Vladislav,Voichița,Voicu,Voinea,Walter,Wanda,Xenia,Yasmina,Zamfir,Zamfira,Zamfirache,Zeno,Zenobia,Zenovia,Zinaida,Zita,Zlata,Zoia,Zoltan,Zorica,Zorin'
 };
 const TM_CATS=[['tari','Ț','Țări','Country'],['orase','O','Orașe','Town'],['munti','M','Munți','Mountain'],['ape','A','Ape','River, lake or sea'],['plante','P','Plante','Plant'],['animale','A','Animale','Animal'],['nume','N','Nume','First name']];
-const TM_LEVELS={ easy:{ label:'Easy', knows:.55, secs:150 }, medium:{ label:'Medium', knows:.8, secs:105, }, hard:{ label:'Hard', knows:.97, secs:75, all:true } };
+const TM_LEVELS={ easy:{ label:'Easy', knows:.55, secs:150 }, medium:{ label:'Medium', knows:.8, secs:105, }, hard:{ label:'Hard', knows:.97, secs:75, all:true }, expert:{ label:'Expert', knows:1, secs:45, all:true, rare:true } };
 function tmFold(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''); }
 let _tmIdx=null;
 function tmIndex(){
@@ -10361,7 +10362,7 @@ function tmPoints(a, b){ const A=a&&a.ok, B=b&&b.ok; if(A&&B) return a.id===b.id
 // The computer's sheet: which words it finds and after how many seconds.
 function tmComputer(level, letter, rnd){
   const r=rnd||Math.random, L=TM_LEVELS[level], ix=tmIndex(), order=TM_CATS.map(c=>c[0]).sort(()=>r()-.5), out={}; let t=0;
-  order.forEach(k=>{ t+=L.secs/7*(.6+r()*.8); if(r()>L.knows) return; const a=ix[k].by[letter].filter(x=>!x.alias||k==='munti'||k==='ape'), c=a.filter(x=>!x.rare), l=L.all?a:c; if(l.length){ const w=l[Math.floor(r()*l.length)]; out[k]={ w:w.w, at:Math.round(t*10)/10 }; } });
+  order.forEach(k=>{ t+=L.secs/7*(.6+r()*.8); if(r()>L.knows) return; const a=ix[k].by[letter].filter(x=>!x.alias||k==='munti'||k==='ape'), c=a.filter(x=>!x.rare), q=a.filter(x=>x.rare), l=L.rare&&q.length?q:L.all?a:c; if(l.length){ const w=l[Math.floor(r()*l.length)]; out[k]={ w:w.w, at:Math.round(t*10)/10 }; } });
   return out;
 }
 function tmHint(cat, letter, not){ const a=(tmIndex()[cat].by[letter]||[]).filter(x=>!not.includes(x.id)), c=a.filter(x=>!x.rare); const l=c.length?c:a; return l.length?l[Math.floor(Math.random()*l.length)].w:''; }
@@ -10382,15 +10383,16 @@ function tmSetup(){
   o.innerHTML=gmTop('Țomapan','',true)+
     '<div class="gm-setup">'+
       (sv?'<button class="btn gm-go" onclick="tmStart(true)"><i class="ti ti-player-play"></i> Continue '+sv.total[0]+'–'+sv.total[1]+' <small>('+tmModeName(sv.mode)+', round '+Math.min(sv.round,sv.rounds)+' of '+sv.rounds+')</small></button>':'')+
-      '<div class="gm-q">Play against the computer</div><div class="gm-steps three">'+lv.map(k=>b('tmMode',k,TM_LEVELS[k].label,p.mode===k)).join('')+'</div>'+
+      '<div class="gm-q">Play against the computer</div><div class="gm-steps two">'+lv.map(k=>b('tmMode',k,TM_LEVELS[k].label,p.mode===k)).join('')+'</div>'+
       '<div class="gm-q">Or two people on this device</div><div class="gm-steps one">'+b('tmMode','two','Two players',p.mode==='two')+'</div>'+
       '<div class="gm-q">Rounds <small>(a new letter every round)</small></div><div class="gm-steps three">'+TM_ROUNDS.map(n=>b('tmRounds',n,n,p.rounds===n)).join('')+'</div>'+
       '<div class="gm-q">Time for a round</div><div class="gm-steps three">'+TM_TIMES.map(n=>b('tmTime',n,n/60+' min',p.time===n)).join('')+'</div>'+
       '<button class="btn acc gm-go" onclick="tmStart()"><i class="ti ti-player-play"></i> '+(sv?'New game':'Start')+'</button>'+
-      '<div class="gm-recs">'+lv.map(k=>'<span>'+TM_LEVELS[k].label+' <b>'+((r[k]||{}).won||0)+'</b> won of <b>'+((r[k]||{}).played||0)+'</b></span>').join('')+'</div>'+
+      '<div class="gm-recs tm-recs">'+lv.map(k=>'<span>'+TM_LEVELS[k].label+' <b>'+((r[k]||{}).won||0)+'</b> won of <b>'+((r[k]||{}).played||0)+'</b></span>').join('')+'</div>'+
       '<div class="gm-help">Stop the alphabet to get a letter. Then write seven words in Romanian that start with it: țară, oraș, munte, apă, plantă, animal, nume.<br>'+
         '• You don’t have to type ă, â, î, ș, ț. Ș counts as S, Ț as T, Î as I.<br>'+
         '• Who has all seven first says Stop, and both stop writing.<br>'+
+        '• Expert always knows all seven, needs about 45 seconds and likes unusual words.<br>'+
         '• 20 points if only you have a right answer, 10 if both have different ones, 5 if both have the same.<br>'+
         '• If the app doesn’t know a word, you decide if it is right. It remembers the words you accept, on this device.<br>'+
         'With two players, one writes after the other, with the same letter and the same time. An unfinished game is kept on this device.</div>'+
@@ -12329,7 +12331,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-24-paper-dots';
+const APP_BUILD='2026-12-24-tomapan-expert';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
