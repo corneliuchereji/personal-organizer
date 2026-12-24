@@ -189,3 +189,6 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   correction); marks inside a word stay optional (`tmFirst`, HANDOFF §4).
 - Țomapan names 24 Dec 2026 (build 2026-12-24-tomapan-names): "Lacul", "Fluviul", "Râul", "Muntele"… don't give the letter, the name
   does (his correction); Marea and Oceanul still do (`tmBare`, HANDOFF §4).
+- Paper football Copy game 24 Dec 2026 (build 2026-12-24-paper-copy): a button copies the moves and rules as text; when he pastes one,
+  save it to a file and run `node tests/paper-replay.js game.txt`. On 24 Dec he found the computer's chains over crossed lines to
+  empty dots wrong on the iPhone (all 68 lines followed the crossing rule); A (no extra line) or B (keep, show it) is still open.

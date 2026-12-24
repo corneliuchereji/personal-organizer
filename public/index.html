@@ -1615,6 +1615,9 @@ html[data-look="b"] .gm-tile.pf .gm-ic{color:var(--txt)!important}
 .pf-who.on{border-color:var(--accent)}
 .pf-who.on small{color:var(--txt);font-weight:650}
 .pf-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.pf-row{flex:none;display:flex;align-items:center;gap:8px;max-width:520px;width:100%;margin:8px auto}
+.pf-copy{flex:none;min-height:44px;padding:0 14px;font-size:13px;white-space:nowrap}
+.pf-row .pf-say{flex:1;min-width:0;margin:0}
 .pf-say{flex:none;min-height:38px;display:grid;place-items:center;text-align:center;font-size:13.5px;line-height:1.35;color:var(--txt2);max-width:520px;margin:0 auto}
 .gm-wrap .pf-board svg,.gm-wrap .pf-board svg *{touch-action:none}
 .pf-board svg{display:block;cursor:pointer}
@@ -10204,7 +10207,7 @@ function pfSetup(){
         '• A ring means you go again. A full dot means your turn ends there.<br>'+
         (old?'• Lines may cross. You can go again over a line from an earlier turn, but not twice over the same line in one turn, and not along the wall.<br>':'• Every dot next to the ball is available, also the gray ones, and you may cross lines to get there. Only a dot already joined to the ball by a line is closed: reach it from another dot.<br>• You can’t draw over a line or along the wall.<br>')+
         '• If you have no line left to draw, the other player gets the goal.<br>'+
-        'The first move changes sides every game. An unfinished game is kept on this device. On a keyboard: 1 to 9 as on the number pad, Backspace takes back a line while you are bouncing.</div>'+
+        'The first move changes sides every game. An unfinished game is kept on this device. If a move looks wrong, tap Copy game and paste the text in the chat with Claude. On a keyboard: 1 to 9 as on the number pad, Backspace takes back a line while you are bouncing.</div>'+
     '</div>';
 }
 function pfStart(cont){
@@ -10220,7 +10223,7 @@ function pfLayout(){
   const o=document.getElementById('gmWrap'); if(!o||!_pf) return;
   const box=i=>'<div class="tb-box pf-who" id="pfWho'+i+'"><small><i class="pf-dot" style="background:'+PF_PEN[i]+'"></i>'+pfName(i)+'</small><b id="pfGoals'+i+'"></b></div>';
   o.innerHTML=gmTop('Paper football','<button class="pad-ic" id="pfUndo" onclick="pfUndo()" aria-label="Take back a line"><i class="ti ti-arrow-back-up"></i></button>',true)+
-    '<div class="pf-stats">'+box(0)+box(1)+'</div><div class="pf-say" id="pfSay" role="status"></div>'+
+    '<div class="pf-stats">'+box(0)+box(1)+'</div><div class="pf-row"><div class="pf-say" id="pfSay" role="status"></div><button class="btn pf-copy" onclick="pfCopy()"><i class="ti ti-copy"></i> Copy game</button></div>'+
     '<div class="bb-play"><div class="tb-board pf-board"><svg id="pfSvg" viewBox="-0.5 -1.4 15 24.8" aria-label="Football field: tap or slide towards where the ball should go"></svg><div class="tb-over" id="pfOver" hidden></div></div></div>';
   const play=o.querySelector('.bb-play'), sv=document.getElementById('pfSvg'), k=Math.min((play.clientWidth-4)/15,(play.clientHeight-4)/24.8,34);
   sv.style.width=Math.floor(15*k)+'px'; sv.style.height=Math.floor(24.8*k)+'px';
@@ -10254,6 +10257,23 @@ function pfLine(q){
 function pfUndo(){
   const g=_pf; if(!pfMine() || g.path.length<2) return;
   const p=g.path.slice(0,-1); g.s=pfClone(g.turn0); g.path=[p[0]]; for(const q of p.slice(1)){ pfStep(g.s,q); g.path.push(q); } g.aim=null; pfDraw();
+}
+// The whole game as text, to paste in a chat when a move looks wrong (read by tests/paper-replay.js). Only moves and rules.
+function pfText(){
+  const g=_pf, c=k=>k?'go again':'no extra line', o=k=>k?'can be used again':'closed', turns=g.path.length>1?[...g.log,{ w:g.turn0.turn, p:g.path }]:g.log;
+  return ['Paper football game', 'App: '+APP_BUILD, 'Level: '+PF_MODES[g.mode]+', first to '+g.goals+', score '+g.score[0]+'-'+g.score[1],
+    'If a line crosses another line: '+c(g.s.cross), 'Lines from earlier turns: '+o(g.s.open),
+    'Chosen on this device for a new game: '+c(pfCrossPref())+', '+o(pfOldPref()),
+    'Moves on this field (dots from the left, dots from the bottom):', ...turns.map(t=>pfName(t.w)+': '+t.p.map(q=>q[0]+','+q[1]).join(' > ')),
+    g.s.won!=null?'The field is finished.':'Now: '+pfName(g.s.turn)+' at '+g.s.ball.join(',')].join('\n');
+}
+async function pfCopy(){
+  if(!_pf) return; const t=pfText(); let ok=false;
+  try{ await navigator.clipboard.writeText(t); ok=true; }catch(e){
+    const a=document.createElement('textarea'); a.value=t; a.readOnly=true; a.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(a); a.select(); a.setSelectionRange(0,t.length);
+    try{ ok=document.execCommand('copy'); }catch(_){} a.remove();
+  }
+  showToast(ok?'Game copied. Paste it in the chat with Claude.':'Could not copy the game. Take a screenshot instead.');
 }
 function pfNext(){
   const g=_pf; pfDraw(); if(g.mode==='two' || g.s.turn!==1 || g.s.won!=null) return;
@@ -12347,7 +12367,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-24-tomapan-names';
+const APP_BUILD='2026-12-24-paper-copy';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and

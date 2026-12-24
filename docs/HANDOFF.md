@@ -172,7 +172,8 @@ tactical game (about 70 turns). (The first build that day used the written rules
 didn't want that.) Field 14 × 22, first to 1, 3 or 5 goals, a clean field after each goal, whoever conceded starts.
 `pfNew/pfTo/pfStep` (rules) and `pfWay/pfTurns/pfThink` (computer) use no page, up to "end of the rules", so the test runs
 them alone. Unfinished game: `org:pfGame` on the device (`v:2`), kept at the start of each turn; results against the
-computer: `games.paper.<level>` {won, drawn, played, best}. Test: `tests/paper-football.js`.
+computer: `games.paper.<level>` {won, drawn, played, best}. Test: `tests/paper-football.js`. "Copy game" (`pfText`, `pfCopy`) puts the rules
+and all moves of the field on the clipboard; he pastes it here and `node tests/paper-replay.js game.txt` checks every line.
 
 **Țomapan** (24 Dec 2026): Țări, Orașe, Munți, Ape, Plante, Animale, Nume, by https://jocuridincopilarie.ro/tomapan/: stop the
 alphabet for a letter, write seven words, first with all seven says Stop; 20 points if only you have a right answer, 10 if
