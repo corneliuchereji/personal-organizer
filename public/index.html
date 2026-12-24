@@ -1505,7 +1505,7 @@ select option:checked{background:#2E3A78;color:#fff}
 .tb-box small{font-size:11px;color:var(--txt3)}
 .tb-box b{font-size:17px;font-variant-numeric:tabular-nums}
 .tb-box canvas{width:88px;height:66px;margin:0 -6px}
-.tb-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(7,11,29,.82);text-align:center;padding:12px}
+.tb-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(7,11,29,.82);background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--txt);text-align:center;padding:12px}
 .tb-over[hidden]{display:none}
 .tb-over b{font-size:24px}
 .tb-over span{font-size:14px;color:var(--txt2)}
@@ -1573,7 +1573,7 @@ html[data-look="b"] .gm-tile.pf .gm-ic{color:var(--txt)!important}
 .pf-aim{stroke-width:2;stroke-dasharray:3 5;opacity:.55}
 .pf-aim.on{stroke-width:4;stroke-dasharray:none;opacity:.6}
 .pf-board .pf-ball{fill:var(--txt);stroke:var(--bg);stroke-width:2}
-.pf-fin{font-size:34px!important;font-weight:700;color:#fff!important;font-variant-numeric:tabular-nums}
+.pf-fin{font-size:34px!important;font-weight:700;color:var(--txt)!important;font-variant-numeric:tabular-nums}
 #pfUndo:disabled{opacity:.4}
 @media (max-width:360px){ .tb-cross{grid-template-columns:repeat(3,62px);grid-template-rows:repeat(2,56px)} .tb-b,.tb-cross .tb-b{width:62px;height:62px;font-size:27px} .tb-b.big{width:68px;height:68px} .tb-side{width:80px} }
 /* Sudoku */
