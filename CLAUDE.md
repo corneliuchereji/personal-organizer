@@ -173,7 +173,7 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   Left is held don't drop it; pending movement is sent before a button changes (`tests/touchpad-drag.js`, own copy on :8795).
 - Notifications: which and when, and typing with Screen remote 23 Dec 2026 (build 2026-12-23-notify-when-keyboard): 13 kinds,
   each with its own hours, weekdays and "later together / only in the app" (`notifyPlan`, HANDOFF). Screen remote has a visible
-  text box, Live or Whole text (`rmKb*`, HANDOFF). He said typing didn't work on his iPhone; the cause was not confirmed
+  text box, Live or Whole text (`rmKb*`, HANDOFF). He confirmed on 24 Dec that typing now works on his iPhone; the earlier cause was not confirmed
   (could not be reproduced in Chrome; suspects: the hidden box sat in a part that can't be selected, dictation was dropped).
-- Paper football 24 Dec 2026 (build 2026-12-24-paper-football): "Fotbal pe hârtie" in Games (`pf*`, HANDOFF §4), by the written
-  rules of the Romanian Wikipedia page he sent: 3 lines a move, penalties of 6 squares. Computer (3 levels) or two players.
+- Paper football 24 Dec 2026 (build 2026-12-24-paper-bounce): "Fotbal pe hârtie" in Games (`pf*`, HANDOFF §4), one line at a
+  time with bounces, as he drew it (not the 3-line rules of the Wikipedia text). Computer (3 levels) or two players.

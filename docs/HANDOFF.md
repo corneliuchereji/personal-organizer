@@ -160,12 +160,13 @@ reminder for something that starts before it could be sent comes at once. The bo
 Only reminders, bot alerts and share alerts are in the bell. New push senders: pass `opts.kind`, add the kind to
 `NOTIFY_KINDS`, `NOTIFY_SAMPLES` and the page's `NOTIFY_GROUPS`. Tests: `tests/notify.js`, `tests/notify-when.js`.
 
-**Paper football** (24 Dec 2026): rules follow ro.wikipedia.org "Fotbal pe hârtie" (the text; its two small pictures show
-another version, with bounces). `pfNew/pfMoves/pfPens/pfPlay` are only rules (no page), up to "end of the rules", so the test
-runs them alone. `s.opts` always holds every allowed move; the screen only offers steps that lead to one of them. Where the
-page is unclear: a goal needs a line across the goal line; a move may cross its own line but not those of earlier moves; a
-penalty that would be an own goal isn't offered. Unfinished game: `org:pfGame` on the device; results: `games.paper.<level>`
-{won, drawn, played, best}. Test: `tests/paper-football.js`.
+**Paper football** (24 Dec 2026): the version he drew himself: one line at a time; landing on a point that already has a line,
+or on the wall, bounces (draw again); lines may cross, never repeat, never run along the wall; no line left = goal for the
+other player. (The first build that day used the written rules of ro.wikipedia.org "Fotbal pe hârtie", 3 lines a move; he
+didn't want that.) Field 14 × 22, first to 1, 3 or 5 goals, a clean field after each goal, whoever conceded starts.
+`pfNew/pfTo/pfStep` (rules) and `pfWay/pfTurns/pfThink` (computer) use no page, up to "end of the rules", so the test runs
+them alone. Unfinished game: `org:pfGame` on the device (`v:2`), kept at the start of each turn; results against the
+computer: `games.paper.<level>` {won, drawn, played, best}. Test: `tests/paper-football.js`.
 
 **Typing with Screen remote** (23 Dec 2026): a visible box above the phone's keyboard (`rmKb*`). Live: after every change
 the box is compared with what was sent (`_pad.kbSent`) and only the difference goes (Backspaces, then text), so letters,
