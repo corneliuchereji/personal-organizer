@@ -78,6 +78,7 @@ node tests/notify.js                    # kinds off, quiet hours, morning summar
 node tests/notify-when.js               # which notifications and when, settings page (own copy, ~1 min)
 node tests/touchpad-keyboard.js         # typing with Screen remote (own copy)
 node tests/paper-football.js            # Paper football: rules, whole games, screen (add "rules" for no server)
+node tests/tomapan.js                   # Țomapan: words, points, whole games, screen (add "rules" for no server)
 node tests/secrets.js                   # debug pages never show a key; strong connector secret
 node --check server.js && node --check public/sw.js
 ```
@@ -177,3 +178,5 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   (could not be reproduced in Chrome; suspects: the hidden box sat in a part that can't be selected, dictation was dropped).
 - Paper football 24 Dec 2026 (build 2026-12-24-paper-bounce): "Fotbal pe hârtie" in Games (`pf*`, HANDOFF §4), one line at a
   time with bounces, as he drew it (not the 3-line rules of the Wikipedia text). Computer (3 levels) or two players.
+- Țomapan 24 Dec 2026 (build 2026-12-24-tomapan): the word game from jocuridincopilarie.ro in Games (`tm*`, HANDOFF §4).
+  Word lists are in the page (`TM_WORDS`); an unknown word is decided by the players and remembered on the device.

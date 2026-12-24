@@ -168,6 +168,15 @@ didn't want that.) Field 14 × 22, first to 1, 3 or 5 goals, a clean field after
 them alone. Unfinished game: `org:pfGame` on the device (`v:2`), kept at the start of each turn; results against the
 computer: `games.paper.<level>` {won, drawn, played, best}. Test: `tests/paper-football.js`.
 
+**Țomapan** (24 Dec 2026): Țări, Orașe, Munți, Ape, Plante, Animale, Nume, by https://jocuridincopilarie.ro/tomapan/: stop the
+alphabet for a letter, write seven words, first with all seven says Stop; 20 points if only you have a right answer, 10 if
+different, 5 if the same. Against the computer (3 levels: `TM_LEVELS` knows/secs; its words appear in real time) or two
+players one after the other. `TM_WORDS` in the page (about 2,500 words, 21 letters): "common|rest", "=" joins two ways to say the
+same thing. `tmCheck` ignores diacritics, articles, "Munții/Râul…" and a one-letter slip (not for names); a word it doesn't
+know is decided by the players and kept in `gmPrefs().tmOwn` on the device. "That's all I know" lets the computer finish its
+sheet, so stopping early can't win. Unfinished game: `org:tmGame`; results: `games.tomapan.<level>` {won, drawn, played, best round}.
+Test: `tests/tomapan.js`.
+
 **Typing with Screen remote** (23 Dec 2026): a visible box above the phone's keyboard (`rmKb*`). Live: after every change
 the box is compared with what was sent (`_pad.kbSent`) and only the difference goes (Backspaces, then text), so letters,
 swipe, suggestions, dictation and paste all work the same way. Whole text: goes on Send, and leaves the box only when the

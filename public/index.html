@@ -1544,6 +1544,62 @@ select option:checked{background:#2E3A78;color:#fff}
 .gm-wrap .bb-play canvas{touch-action:none}
 html[data-look="b"] .gm-steps button.on{color:var(--txt)}
 .gm-setup > *{flex-shrink:0}
+/* Țomapan */
+.gm-tile.tm{background:linear-gradient(150deg,rgba(143,185,150,.18),rgba(var(--hi),.03))}
+.gm-tile.tm .gm-ic{background:rgba(143,185,150,.22);color:var(--txt)}
+html[data-look="b"] .gm-tile.tm .gm-ic{color:var(--txt)!important}
+.tm-rd{font-size:13px;color:var(--txt2);white-space:nowrap}
+.tm-score,.tm-bar,.tm-rows,.tm-check,.tm-btns,.tm-mid{width:100%;max-width:560px;margin-left:auto;margin-right:auto}
+.tm-score{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
+.tm-score span{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--border);border-radius:var(--r);background:rgba(var(--hi),.05);color:var(--txt2);font-size:14px}
+.tm-score span.on{border-color:var(--accent);color:var(--txt)}
+.tm-score b{font-size:20px;color:var(--txt)}
+.tm-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.tm-mid p{margin:0;color:var(--txt2);font-size:14px;max-width:300px}
+.tm-mid .gm-go{min-width:200px}
+.tm-big{width:148px;height:148px;display:grid;place-items:center;border-radius:var(--rl);border:2px solid var(--accent);background:rgba(var(--hi),.05);font-family:var(--font-d);font-size:88px;font-weight:700;line-height:1}
+.tm-bar{display:flex;align-items:center;gap:12px;flex:none;margin-bottom:8px}
+.tm-l{flex:none;width:48px;height:48px;display:grid;place-items:center;border-radius:var(--r);background:var(--accent);color:var(--accent-ink);font-family:var(--font-d);font-size:28px;font-weight:700}
+.tm-t{flex:1;display:flex;flex-direction:column;line-height:1.25}
+.tm-t b{font-size:20px;font-variant-numeric:tabular-nums}
+.tm-t b.low{text-decoration:underline}
+.tm-t small{font-size:12.5px;color:var(--txt2)}
+.tm-bar .btn{height:46px;justify-content:center}
+.tm-rows{display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;padding-bottom:4px}
+.tm-row{display:flex;align-items:center;gap:8px;flex:none}
+.tm-k{flex:none;width:22px;font-family:var(--font-d);font-size:20px;font-weight:700;text-align:center;color:var(--txt)}
+.tm-n{flex:none;width:62px;font-size:13px;color:var(--txt2)}
+.tm-row input{flex:1;min-width:0;height:46px;box-sizing:border-box;padding:0 12px;border-radius:var(--r);border:1px solid var(--border);background:var(--field);color:var(--txt);font:inherit;font-size:17px}
+.tm-row input:focus{outline:none;border-color:var(--accent)}
+.tm-check{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+.tm-check > *{flex:none}
+.tm-sum{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--txt2);margin-bottom:8px}
+.tm-tr{display:grid;grid-template-columns:62px 1fr 1fr;gap:4px 18px;padding:7px 0;border-top:1px solid var(--border);align-items:start}
+.tm-th{border-top:0;font-size:12.5px;color:var(--txt2);padding:2px 0}
+.tm-kk b{display:block;font-family:var(--font-d);font-size:18px;line-height:1.1}
+.tm-kk small,.tm-h{font-size:12px;color:var(--txt3)}
+.tm-h{grid-column:2/4;color:var(--txt2)}
+.tm-c{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:15px;min-width:0}
+.tm-w{overflow-wrap:anywhere}
+.tm-c b{font-variant-numeric:tabular-nums}
+.tm-c small{grid-column:1/3;font-size:12px;color:var(--txt2)}
+.tm-c.no .tm-w,.tm-c.no b{color:var(--txt3)}
+.tm-c.no .tm-w{text-decoration:line-through;text-decoration-thickness:1px}
+.tm-yn{grid-column:1/3;display:flex;flex-wrap:wrap;gap:6px}
+.tm-yn button{flex:1;height:44px;min-width:58px;padding:0 6px;border-radius:var(--r);border:1px solid var(--border);background:rgba(var(--hi),.05);color:var(--txt);font:inherit;font-size:14px;cursor:pointer}
+.tm-yn button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tm-tt{font-weight:650;font-size:16px;font-variant-numeric:tabular-nums}
+.tm-win{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 0 18px;font-family:var(--font-d)}
+.tm-win b{font-size:28px}.tm-win span{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums}
+.tm-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
+#tmNext{width:100%;max-width:560px;margin:8px auto 0;flex:none}
+#tmNext:disabled{opacity:.45}
+.gm-wrap.tm-kb{padding-bottom:6px}
+.tm-kb .nt-top{display:none}
+.tm-kb .tm-row input{height:44px}
+.gm-wrap .nt-top .pad-x{width:44px;height:44px}
+.gm-q small{font-size:12.5px}
+.tm-tt span:not(:first-child){text-align:right}
 /* Paper football */
 .gm-tile.pf{background:linear-gradient(150deg,rgba(47,125,225,.16),rgba(var(--hi),.03))}
 .gm-tile.pf .gm-ic{background:rgba(47,125,225,.2);color:var(--txt)}
@@ -9739,11 +9795,11 @@ function openGames(){
 let _gmLastTouch=0;
 document.addEventListener('touchend', e=>{ if(!document.getElementById('gmWrap')) return; const now=Date.now(); if(now-_gmLastTouch<350 && !e.target.closest('input,select,textarea')) e.preventDefault(); _gmLastTouch=now; }, { passive:false });
 document.addEventListener('dblclick', e=>{ if(document.getElementById('gmWrap')) e.preventDefault(); });
-function gmClose(){ tbStop(); bbStop(); pfStop(); sdSave(); sdStop(); hgStop(); const o=document.getElementById('gmWrap'); if(o) o.remove(); unlockPageScroll(); _gm.view='home'; }
+function gmClose(){ tbStop(); bbStop(); pfStop(); tmStop(); sdSave(); sdStop(); hgStop(); const o=document.getElementById('gmWrap'); if(o) o.remove(); unlockPageScroll(); _gm.view='home'; }
 function gmTop(title, right, back){
   return '<div class="nt-top"><button class="pad-x" onclick="'+(back?'gmBack()':'gmClose()')+'" aria-label="'+(back?'Back to games':'Close')+'"><i class="ti '+(back?'ti-arrow-left':'ti-x')+'"></i></button><b>'+title+'</b>'+(right||'')+'</div>';
 }
-function gmBack(){ tbStop(); bbStop(); pfStop(); sdSave(); sdStop(); hgStop(); gmHome(); }
+function gmBack(){ tbStop(); bbStop(); pfStop(); tmStop(); sdSave(); sdStop(); hgStop(); gmHome(); }
 function gmHome(){
   const o=document.getElementById('gmWrap'); if(!o) return;
   _gm.view='home';
@@ -9761,6 +9817,8 @@ function gmHome(){
         '<span class="gm-rec">Best · '+Object.entries(BB_LEVELS).map(([k,v])=>v.label+' <b>'+(((r.bubbles||{})[k]||{}).best||0).toLocaleString('en-GB')+'</b>').join(' · ')+'</span></button>'+
       '<button class="gm-tile pf" onclick="pfSetup()"><span class="gm-ic"><i class="ti ti-ball-football"></i></span><b>Paper football</b><small>Fotbal pe hârtie · One line at a time, bounce and score</small>'+
         '<span class="gm-rec">Won · '+['easy','medium','hard'].map(k=>PF_MODES[k]+' <b>'+(((r.paper||{})[k]||{}).won||0)+'</b>').join(' · ')+(pfSaved()?' · <b>a game to continue</b>':'')+'</span></button>'+
+      '<button class="gm-tile tm" onclick="tmSetup()"><span class="gm-ic"><i class="ti ti-world"></i></span><b>Țomapan</b><small>One letter, seven words · Țări, orașe, munți, ape, plante, animale, nume</small>'+
+        '<span class="gm-rec">Won · '+Object.entries(TM_LEVELS).map(([k,v])=>v.label+' <b>'+(((r.tomapan||{})[k]||{}).won||0)+'</b>').join(' · ')+(tmSaved()?' · <b>a game to continue</b>':'')+'</span></button>'+
     '</div>';
 }
 
@@ -10246,6 +10304,194 @@ document.addEventListener('keydown', e=>{
   if(q){ e.preventDefault(); pfLine(q); }
 });
 
+// ════════ ȚOMAPAN ════════
+// Țări, Orașe, Munți, Ape, Plante, Animale, Nume: one letter, seven words. Rules and points from
+// https://jocuridincopilarie.ro/tomapan/ (20 only you, 10 different, 5 the same). The words are written without a
+// word list from any site, except the Romanian towns (all 319, ro.wikipedia.org). In a list: common words | the rest;
+// "=" means the same thing said another way. This part uses no page, up to "end of the rules" (tests/tomapan.js).
+const TM_WORDS={
+  tari:'Albania,Algeria,Andorra,Angola,Argentina,Armenia,Australia,Austria,Belgia,Bolivia,Brazilia,Bulgaria,Canada,Cehia,Chile,China,Cipru,Columbia,Croația,Cuba,Danemarca,Ecuador,Egipt,Elveția,Estonia,Etiopia,Filipine,Finlanda,Franța,Georgia,Germania,Ghana,Grecia,Haiti,Honduras,India,Indonezia,Irak,Iran,Irlanda,Islanda,Israel,Italia,Jamaica,Japonia,Letonia,Liban,Libia,Lituania,Luxemburg,Macedonia de Nord=Macedonia,Malta,Marea Britanie=Anglia=Regatul Unit=Regatul Unit al Marii Britanii,Maroc,Mexic,Monaco,Mongolia,Muntenegru,Nepal,Nigeria,Norvegia,Noua Zeelandă,Olanda=Țările de Jos,Oman,Pakistan,Panama,Paraguay,Peru,Polonia,Portugalia,Republica Moldova=Moldova,România,Rusia=Federația Rusă,Serbia,Siria,Slovacia,Slovenia,Spania,Statele Unite=SUA=Statele Unite ale Americii=America,Suedia,Thailanda,Tunisia,Turcia,Ucraina,Ungaria,Uruguay,Vatican,Venezuela,Vietnam,Zambia,Zimbabwe|Afganistan,Africa de Sud,Antigua și Barbuda,Arabia Saudită,Azerbaidjan,Bahamas,Bahrain,Bangladesh,Barbados,Belarus=Bielorusia,Belize,Benin,Bhutan,Birmania=Myanmar,Bosnia și Herțegovina=Bosnia,Botswana,Brunei,Burkina Faso,Burundi,Cambodgia,Camerun,Capul Verde,Ciad,Coasta de Fildeș,Comore,Congo=Republica Congo,Coreea de Nord,Coreea de Sud=Coreea,Costa Rica,Djibouti,Dominica,Emiratele Arabe Unite=Emirate,Eritreea,Eswatini=Swaziland,Fiji,Gabon,Gambia,Grenada,Guatemala,Guineea,Guineea Ecuatorială,Guineea-Bissau,Guyana,Insulele Marshall,Insulele Solomon,Iordania,Kârgâzstan,Kazahstan,Kenya,Kiribati,Kosovo,Kuweit,Laos,Lesotho,Liberia,Liechtenstein,Madagascar,Malaezia,Malawi,Maldive,Mali,Mauritania,Mauritius,Micronezia,Mozambic,Namibia,Nauru,Nicaragua,Niger,Palau,Palestina,Papua Noua Guinee,Qatar,Republica Centrafricană,Republica Democrată Congo,Republica Dominicană,Ruanda,Saint Kitts și Nevis,Saint Vincent și Grenadine,Salvador=El Salvador,Samoa,San Marino,São Tomé și Príncipe,Senegal,Seychelles,Sfânta Lucia,Sierra Leone,Singapore,Somalia,Sri Lanka,Sudan,Sudanul de Sud,Surinam,Tadjikistan,Taiwan,Tanzania,Timorul de Est,Togo,Tonga,Trinidad și Tobago,Turkmenistan,Tuvalu,Uganda,Uzbekistan,Vanuatu,Yemen',
+  orase:'Alba Iulia,Alexandria,Amsterdam,Arad,Atena,Bacău,Baia Mare,Barcelona,Bârlad,Belgrad,Berlin,Bistrița,Botoșani,Bragadiru,Brăila,Brașov,Bruxelles,București,Budapesta,Buzău,Cairo,Călărași,Chicago,Chișinău,Cluj-Napoca=Cluj,Constanța,Copenhaga,Craiova,Deva,Drobeta-Turnu Severin=Drobeta=Turnu Severin=Severin,Dubai,Dublin,Edinburgh,Essen,Florența,Focșani,Frankfurt,Galați,Geneva,Genova,Giurgiu,Hamburg,Helsinki,Hunedoara,Iași,Ierusalim,Istanbul,Jakarta,Lisabona,Liverpool,Londra,Lyon,Madrid,Manchester,Marsilia,Mediaș,Milano,Moscova,Munchen,Napoli,New York,Nisa,Odesa,Oradea,Oslo,Ottawa,Oxford,Paris,Piatra Neamț,Pitești,Ploiești,Popești-Leordeni=Popești,Porto,Praga,Râmnicu Vâlcea,Reșița,Roma,Roman,Rotterdam,Satu Mare,Sevilla,Sfântu Gheorghe,Sibiu,Slatina,Slobozia,Sofia,Stockholm,Suceava,Târgoviște,Târgu Jiu,Târgu Mureș,Timișoara,Tokyo,Torino,Toronto,Tulcea,Turda,Utrecht,Valencia,Varșovia,Vaslui,Veneția,Verona,Viena,Voluntari,Zagreb,Zalău,Zurich|Aberdeen,Abrud,Abu Dhabi,Accra,Addis Abeba,Adjud,Agnita,Aiud,Aleșd,Alger,Alicante,Amara,Anina,Aninoasa,Ankara,Antalya,Antwerp=Anvers,Ardud,Atlanta,Auckland,Austin,Avrig,Azuga,Babadag,Băbeni,Baden-Baden,Bagdad,Baia de Aramă,Baia de Arieș,Baia Sprie,Băicoi,Băile Govora,Băile Herculane,Băile Olănești,Băile Tușnad,Băilești,Baku,Bălan,Bălcești,Bali,Balș,Baltimore,Bangkok,Baraolt,Bari,Basel,Bechet,Beclean,Beijing,Beirut,Beiuș,Berbești,Berești,Bergamo,Bergen,Berna,Bicaz,Bilbao,Birmingham,Blaj,Bocșa,Bogota,Boldești-Scăeni,Bolintin-Vale,Bologna,Bombay=Mumbai,Bonn,Bordeaux,Borșa,Borsec,Boston,Brad,Brasilia,Bratislava,Breaza,Bremen,Brezoi,Brisbane,Bristol,Brno,Broșteni,Bucecea,Budești,Buenos Aires,Buftea,Buhuși,Bumbești-Jiu,Burgas,Bușteni,Buziaș,Cajvana,Calafat,Călan,Călimănești,Cambridge,Câmpeni,Câmpia Turzii,Câmpina,Câmpulung,Câmpulung Moldovenesc,Canberra,Cannes,Cape Town,Caracal,Caracas,Caransebeș,Cardiff,Carei,Casablanca,Catania,Cavnic,Căzănești,Cehu Silvaniei,Cernăuți,Cernavodă,Chișineu-Criș,Chitila,Ciacova,Cisnădie,Codlea,Comănești,Comarnic,Como,Copșa Mică,Corabia,Cordoba,Costești,Covasna,Cracovia,Cristuru Secuiesc,Cugir,Curtea de Argeș,Curtici,Dăbuleni,Dakar,Dallas,Damasc,Darabani,Dărmănești,Debrecen,Dej,Delhi,Denver,Deta,Detroit,Dijon,Doha,Dolhasca,Dorohoi,Dortmund,Drăgănești-Olt,Drăgășani,Dragomirești,Dresda,Dubrovnik,Dumbrăveni,Dusseldorf,Eforie,Eindhoven,Erevan,Erfurt,Făgăraș,Făget,Fălticeni,Faro,Făurei,Fes,Fetești,Fieni,Fierbinți-Târg,Filiași,Flămânzi,Frasin,Fundulea,Găești,Gătaia,Genk,Gent,Geoagiu,Gheorgheni,Gherla,Ghimbav,Girona,Glasgow,Goteborg,Granada,Graz,Grenoble,Guadalajara,Gura Humorului,Haga,Haifa,Hanoi,Hanovra,Hârlău,Hârșova,Hațeg,Havana,Heidelberg,Hiroshima,Hong Kong,Honolulu,Horezu,Houston,Huedin,Hurghada,Huși,Ianca,Ibiza,Iernut,Ineu,Innsbruck,Însurăței,Întorsura Buzăului,Isaccea,Islamabad,Izmir,Jeddah,Jena,Jibou,Jimbolia,Joao Pessoa,Johannesburg,Kaunas,Kiev,Kinshasa,Klagenfurt,Koln,Kosice,Kyoto,La Paz,Larnaca,Las Vegas,Lausanne,Leeds,Lehliu Gară,Leicester,Leipzig,Leon,Lille,Lima,Limassol,Linz,Lipova,Liteni,Livada,Ljubljana,Los Angeles,Luduș,Lugano,Lugoj,Lupeni,Luxemburg,Lvov,Măcin,Măgurele,Malaga,Mangalia,Manila,Mannheim,Mărășești,Marghita,Marrakech,Mecca,Medgidia,Medina,Melbourne,Miami,Miercurea Ciuc=Miercurea-Ciuc,Miercurea Nirajului,Miercurea Sibiului,Mihăilești,Milișăuți,Minsk,Mioveni,Mizil,Moinești,Moldova Nouă,Monaco,Montpellier,Montreal,Moreni,Motru,Murfatlar,Murgeni,Nădlac,Nairobi,Nantes,Năsăud,Năvodari,Negrești,Negrești-Oaș,Negru Vodă,Nehoiu,New Delhi,Newcastle,Niș,Novaci,Novi Sad,Nucet,Nurnberg,Ocna Mureș,Ocna Sibiului,Ocnele Mari,Odobești,Odorheiu Secuiesc,Oltenița,Onești,Orăștie,Oravița,Orlando,Orșova,Osaka,Ostrava,Oțelu Roșu,Otopeni,Ovidiu,Padova,Palermo,Palma de Mallorca=Palma,Panciu,Pâncota,Pantelimon,Parma,Pașcani,Pătârlagele,Pecica,Perth,Perugia,Petrila,Petroșani,Phoenix,Piatra-Olt,Pisa,Plopeni,Plovdiv,Podgorica,Podu Iloaiei,Pogoanele,Portland,Porto Alegre,Potcoava,Predeal,Pretoria,Pristina,Pucioasa,Quito,Răcari,Rădăuți,Râmnicu Sărat,Râșnov,Ravenna,Recaș,Reghin,Reykjavik,Riad,Riga,Rimini,Rio de Janeiro,Roșiorii de Vede=Roșiori,Rostock,Rouen,Rovinari,Roznov,Rupea,Ruse,Săcele,Săcueni,Salcea,Săliște,Săliștea de Sus,Salonic,Salonta,Salzburg,San Diego,San Francisco,Sângeorgiu de Pădure,Sângeorz-Băi,Sânnicolau Mare,Sântana,Santiago,Santorini,Sao Paulo,Sarajevo,Sărmașu,Săveni,Scornicești,Seattle,Sebeș,Segarcea,Seini,Seul,Shanghai,Siena,Sighetu Marmației,Sighișoara,Simeria,Șimleu Silvaniei,Sinaia,Singapore,Siret,Skopje,Slănic,Slănic Moldova,Solca,Șomcuta Mare,Sovata,Split,Ștefănești,Ștei,Strasbourg,Strehaia,Stuttgart,Sulina,Sydney,Szeged,Tallinn,Tălmaciu,Tampere,Țăndărei,Târgu Bujor,Târgu Cărbunești,Târgu Frumos,Târgu Lăpuș,Târgu Neamț,Târgu Ocna,Târgu Secuiesc,Târnăveni,Tășnad,Tăuții-Măgherăuș,Tbilisi,Techirghiol,Tecuci,Teheran,Teiuș,Tel Aviv,Țicleni,Tirana,Tiraspol,Tismana,Titu,Toledo,Toplița,Topoloveni,Toulouse,Trento,Trieste,Tripoli,Tunis,Turnu Măgurele,Udine,Ujgorod,Ulm,Ulmeni,Ungheni,Uppsala,Uricani,Urlați,Urziceni,Vaduz,Valea lui Mihai,Vălenii de Munte,Valletta,Vancouver,Vânju Mare,Varna,Vașcău,Vatra Dornei,Vicenza,Vicovu de Sus,Victoria,Videle,Vigo,Vilnius,Vișeu de Sus,Vlăhița,Volgograd,Vulcan,Washington,Wellington,Winterthur,Wroclaw,Yokohama,Zadar,Zaporojie,Zaragoza,Zărnești,Zimnicea,Zlatna',
+  munti:'Almăj,Alpi,Anzi,Apenini,Apuseni,Baiu=Baiului,Balcani,Bârgău,Bihor,Bucegi,Călimani,Carpați,Caucaz,Ceahlău,Cernei=Cerna,Ciucaș,Cozia,Dobrogei,Dolomiți,Elbrus,Etna,Everest,Făgăraș,Fuji,Gilău,Giumalău,Godeanu,Gutâi,Harghita,Hășmaș,Himalaya,Iezer=Iezer-Păpușa,Igniș,Jura,Kilimanjaro,Leaota,Locva,Lotru=Lotrului,Măcin,Maramureș=Maramureșului,Mehedinți,Metaliferi,Moldoveanu,Mont Blanc,Negoiu,Nemira,Oaș,Olimp,Omu,Parâng,Penteleu,Piatra Craiului,Piatra Mare,Pirinei,Poiana Ruscă,Postăvaru,Rarău,Retezat,Rila,Rodna=Rodnei,Semenic,Siriu,Stâncoși,Stânișoara,Suhard,Șureanu,Tarcău,Țarcu,Tatra,Țibleș,Trascău,Ural,Urali,Vâlcan,Vezuviu,Vlădeasa,Vrancea=Vrancei,Zarand|Aconcagua,Altai,Aninei=Anina,Annapurna,Apalași,Ararat,Ardeni,Atlas,Baraolt,Bernina,Bistriței=Bistrița,Bodoc,Breaza,Buila-Vânturarița=Buila,Buzău=Buzăului,Căpățânii,Cascadelor,Cervin=Matterhorn,Chimborazo,Cho Oyu,Cibin=Cindrel,Codru-Moma,Cordiliera,Denali=McKinley,Dhaulagiri,Dinarici=Alpii Dinarici,Drakensberg,Durmitor,Eiger,Elgon,Feleacu,Fitz Roy,Fogo,Găina,Ghilcoș,Goșmanu,Gran Paradiso,Gran Sasso,Grohotiș,Grossglockner,Gurghiu=Gurghiului,Hekla,Highlands,Hindukush,Hoverla,Ida,Iezeru Mare,Ineu,Jungfrau,K2,Karakorum,Kazbek,Kosciuszko,Krakatau,Lăcăuț,Lăpuș=Lăpușului,Latoriței,Lhotse,Makalu,Manaslu,Meseș,Monte Rosa,Muntele Mare,Muntele Mic,Muntele Roșu,Musala,Nanga Parbat,Neamț=Neamțului,Nebo,Nevada,Obcinele Bucovinei=Obcina Mare=Obcina Feredeului=Obcina Mestecăniș,Oituz,Orizaba,Oșlea,Pădurea Craiului,Pamir,Păpușa,Peleaga,Perșani,Pietrosu=Pietrosul Rodnei,Pietrosul Călimani,Pind,Plopiș,Podul Calului,Popocatepetl,Rainier,Retezatul Mic,Rodopi,Rushmore,Scandinaviei=Scandinavi,Sebeș=Sebeșului,Șes,Sierra Nevada,Sinai,Sion,Snowdon,Stara Planina,Stromboli,Sudeți,Tabor,Tătaru,Taurus,Teide,Tian Shan,Toaca,Triglav,Trotuș=Trotușului,Uluru,Vihren,Vinson,Viștea Mare,Vitoșa,Vosgi,Zagros,Zârna,Zlatibor,Zugspitze',
+  ape:'Amazon,Argeș,Arieș,Bâlea,Bârlad,Bega,Bicaz,Bistrița,Buzău,Cerna,Criș,Crișul Alb,Crișul Negru,Crișul Repede,Dâmbovița,Don,Dorna,Dunăre,Elba,Eufrat,Firiza,Gange,Gilort,Hârtibaciu,Hudson,Ialomița,Indus=Ind,Iordan,Iza,Jijia,Jiu,Lacul Roșu,Lăpuș,Loara,Lotru,Marea Adriatică=Adriatica,Marea Baltică=Baltica,Marea Caspică=Caspica,Marea Egee=Egee,Marea Galbenă,Marea Ionică,Marea Mediterană=Mediterana,Marea Moartă,Marea Neagră,Marea Nordului,Marea Roșie,Milcov,Mississippi,Moldova,Motru,Mureș,Neajlov,Nera,Niger,Nil,Nistru,Oceanul Atlantic=Atlantic,Oceanul Indian=Indian,Oceanul Pacific=Pacific,Oder,Olt,Olteț,Pad=Po,Prahova,Prut,Putna,Râul Doamnei,Rin,Ron,Sena,Siret,Snagov,Someș,Suceava,Sulina,Tamisa,Târnava,Târnava Mare,Târnava Mică,Tibru,Tigru,Timiș,Tisa,Titicaca,Trotuș,Ural,Uz,Vedea,Victoria,Vidraru,Vișeu,Vistula,Volga,Zăbala,Zambezi|Aare,Aiud,Almaș,Amaradia,Ampoi,Amur,Aral,Bahlui,Baikal,Balaton,Barcău,Bârsa,Bârzava,Bâsca,Beliș,Blahnița,Boga,Bosfor,Brahmaputra,Brateș,Bucura,Bug,Călmățui,Caraș,Casimcea,Cașin,Ciad,Cibin,Cincu,Clyde,Colentina,Colibița,Colorado,Columbia,Como,Congo,Crasna,Derna,Desnățui,Doftana,Dofteana,Douro,Drava,Drina,Drincea,Ebru,Elan,Ems,Enisei,Erie,Evros,Fântânele,Feernic,Fizeș,Fraser,Fulda,Galbenu,Garda,Garonne=Garona,Geamărtălui,Geneva=Leman,Geru,Ghimbav,Gladna,Guadalquivir,Hășdate,Herăstrău,Homorod,Huang He=Fluviul Galben,Huron,Ialpug,Iantra,Iara,Inn,Irrawaddy,Isar,Iser,Izvorul Muntelui=Bicaz,Izvorul Mureșului,Jaleș,Jiet=Jieț,Jiul de Est,Jiul de Vest,Ladoga,Latorița,Leaota,Lech,Lena,Lim,Limpopo,Lugano,Maggiore,Main,Mangalia,Mara,Marea Arabiei,Marea Azov=Azov,Marea Filipinelor,Marea Mânecii=Canalul Mânecii,Marmara=Marea Marmara,Marna,Mekong,Meuse,Michigan,Mila 23,Missouri,Moldovița,Morava,Moselle,Mostiștea,Murray,Neckar,Neisse,Neman,Neretva,Neva,Niagara,Nipru,Nișcov,Ob,Oceanul Arctic=Arctic=Înghețat,Ohio,Ohrid,Oituz,Okavango,Oltina,Onega,Ontario,Orăștie,Orinoco,Ozana,Pângărați,Paraná,Pârâul Rece,Pasărea,Pecineaga,Piva,Pogăniș,Ponor,Potomac,Râmna,Râmnicu Sărat=Râmnic,Râul Mare,Râul Târgului,Razim=Razelm,Rebra,Ribița,Rio Grande,Ruhr,Rusca,Sabar,Sadu,Saône,Sărata,Săsar,Sava,Sebeș,Sfânta Ana,Sfântul Gheorghe,Șieu,Sinoe,Sitna,Siutghiol,Strei,Sucevița,Suha,Superior,Șușița,Tajo=Tagus,Tanganyika,Tarnița,Tazlău,Techirghiol,Teleajen,Teleorman,Telița,Tismana,Topolnița,Topolog,Trent,Tur,Turia,Ubangi,Urlui,Urmia,Uruguay,Uzlina,Văcărești,Vâlsan,Vârghiș,Vărșag,Vaser,Vidra,Vltava,Volta,Weser,Yangtze,Yukon,Zârna,Zeletin,Zlaști,Zlatna',
+  plante:'Afin,Aloe,Alun,Ardei,Arțar,Azalee,Bambus,Begonie,Brad,Brândușă,Bujor,Bumbac,Busuioc,Cactus,Cais,Cartof,Castan,Castravete,Ceapă,Cimbru,Cireș,Crin,Crizantemă,Dafin,Dalie,Dovleac,Dud,Echinacea,Eucalipt,Fag,Fasole,Ferigă,Floarea-soarelui,Fragi=Frag,Frasin,Garoafă,Ghimbir,Ghiocel,Grâu,Gutui,Hamei,Hortensie,Hrean,Iasomie,Iederă,Ienupăr,In,Iris,Jaleș,Jneapăn,Lăcrămioară,Lalea,Lămâi,Lavandă,Leuștean,Liliac,Mac,Măr,Margaretă,Mazăre,Mentă,Morcov,Mușcată,Mușețel,Nalbă,Narcisă,Năut,Nuc,Nufăr,Oregano,Orez,Orhidee,Orz,Ovăz,Păpădie,Păr,Pătrunjel,Piersic,Pin,Plop,Porumb,Prun,Rapiță,Ridiche,Rododendron,Roșie,Rozmarin,Rubarbă,Salată,Salcâm,Salcie,Sfeclă,Soc,Spanac,Stejar,Tei,Toporaș,Trandafir,Trifoi,Tuia,Tutun,Ulm,Urzică,Usturoi,Vânătă,Vanilie,Varză,Violetă,Vișin,Viță-de-vie=Viță,Zambilă,Zmeură=Zmeur,Zorele,Zucchini|Agave,Aglică,Agriș,Albăstrea=Albăstrele,Ananas,Anason,Anemonă,Angelică,Anghinare,Arahidă=Arahide,Aralie,Arin,Armurariu,Arnică,Avocado,Bananier=Banană,Baobab,Barba-caprei,Barba-ursului,Bob,Bonsai,Bostan,Broccoli,Brumărele,Brusture,Buxus,Cacao,Cafea,Călin,Călțunași,Camelie,Cânepă,Carpen,Cătină,Cedru,Cer,Chiparos,Ciclamă,Cicoare,Cimișir,Ciubotica-cucului,Ciulin,Clopoțel,Coacăz,Coada-calului,Coada-șoricelului,Condurași,Conopidă,Coriandru,Corn,Crăciuniță,Craițe,Curmal,Curpen,Dediței=Dediță,Degețel,Dovlecel,Dracenă,Drăgaică,Dragavei,Drob,Drobiță,Echinocactus,Edelweiss,Efedră,Elodea,Endivie,Erica,Euforbie,Fenicul,Ficus,Filimică,Firuță,Fistic,Floare de nu-mă-uita,Floare de piatră,Floare-de-colț,Forsiția=Forsythia,Frezie,Fucsie,Galbenele=Gălbenele,Gențiană,Geranium=Geraniu,Gerbera,Gherghină,Ghințură,Gladiolă,Glicină,Goji,Gorun,Grapefruit,Gulie,Hibiscus,Hosta,Hreniță,Hrișcă,Iarbă,Iarba-fiarelor,Iarbă-mare,Iarbă-neagră,Iarba-șarpelui,Imortelă,Ipomeea,Isop,Jnepi,Jojoba,Jugastru,Kaki,Kiwi,Larice,Laur,Leandru,Lemn-dulce,Lemnul-Domnului,Leurdă,Limba-mielului,Limba-soacrei,Linte,Lobodă,Lotus,Lubeniță,Lucernă,Lufa,Lumânărică,Lupin,Măceș=Măceșe,Măcriș,Măghiran,Magnolie,Mălin,Mandarin,Mango,Mărar,Mărgăritar,Măslin,Mătrăgună,Mei,Merișor,Mesteacăn,Migdal,Mimoză,Molid,Mur=Mure,Mușchi,Muștar,Nap,Nard,Nasturel=Năsturel,Nectarin,Neghină,Negrilică,Nemțișor,Nu-mă-uita,Obligeană,Ochiul-boului,Odolean,Orzoaică,Osul-iepurelui,Oțetar,Păducel,Palmier,Paltin,Panseluță,Papaya,Papură,Păstârnac,Pelin,Pepene,Petunie,Pir,Platan,Podbal,Portocal,Porumbar,Praz,Primulă,Quinoa,Răchită,Răsură,Rodie=Rodiu,Rogoz,Roibă,Roiniță,Romaniță,Rostopască,Rucola,Ruscus,Salvie,Sânziene,Săpunăriță,Scai,Scoruș,Secară,Sequoia,Smochin,Șofran,Soia,Sorg,Șovârf,Sparanghel,Stânjenel,Ștevie,Sunătoare,Susan,Tamarin,Tarhon,Tătăneasă,Țelină,Țintaură,Tisă,Topinambur,Traista-ciobanului,Trestie,Troscot,Tufănele,Tufănică,Umbra-nopții,Unghia-găii,Ungurică,Untișor,Urda-vacii,Urechelniță,Valeriană,Vâsc,Ventrilică,Verbină,Verigar,Vetrice,Vinariță,Viorea=Viorele,Volbură,Vulturică,Yucca,Zada,Zămoșiță,Zârnă,Zăvăcustă,Zinnia=Zinie',
+  animale:'Albină,Aligator,Anaconda,Antilopă,Arici,Balenă,Barză,Bivol,Broască,Broască țestoasă=Țestoasă,Bufniță,Bursuc,Câine,Cal,Cămilă,Cangur,Capră,Căprioară,Castor,Cerb,Cobră,Cocoș,Crocodil,Cuc,Delfin,Dihor,Dinozaur,Dromader,Elan,Elefant,Emu,Fazan,Flamingo,Fluture,Focă,Furnică,Găină,Gâscă,Ghepard,Girafă,Gorilă,Greier,Hamster,Hienă,Hipopotam,Iac,Ied,Iepure,Iguană,Jaguar,Jder,Koala,Lamă,Lebădă,Leopard,Leu,Liliac,Lup,Măgar,Maimuță,Miel,Mistreț,Morsă,Musca=Muscă,Nevăstuică,Nurcă,Nutrie,Oaie,Orangutan,Ornitorinc,Păianjen,Panda,Panteră,Papagal,Păun,Pinguin,Pisică,Porc,Porumbel,Rac,Rândunică,Râs,Rață,Raton,Ren,Rinocer,Șarpe,Scorpion,Șoarece,Șobolan,Somon,Șopârlă,Struț,Țânțar,Țap,Taur,Tigru,Uliu,Urs,Vacă,Veveriță,Vidră,Viperă,Vițel,Vulpe,Vultur,Zebră,Zimbru|Acvilă,Albatros,Alpaca,Armăsar,Asin,Babuin,Barracuda,Bâtlan,Beluga,Berbec,Biban,Bizon,Boa,Bondar,Bou,Buburuză,Calmar,Cameleon,Canar,Căpușă,Cărăbuș,Caracatiță,Caras,Cârtiță,Cățel,Chițcan,Cimpanzeu,Cintezoi,Cioară,Ciocănitoare,Ciocârlie,Cocor,Coioat,Colibri,Condor,Corb,Coțofană,Crab,Crap,Crevete,Curcă,Curcan,Dalmațian,Diavolul tasmanian,Dingo,Dragon de Komodo,Drepnea,Dropie,Dugong,Dumbrăveancă,Echidna,Efemeridă,Egretă,Elefant de mare,Erete,Euglenă,Fâsă,Fenec,Fluierar,Forfecuță,Furnicar,Gaiță,Gândac,Gazelă,Geko=Gecko,Ghionoaie,Gibon,Gnu,Graur,Grifon,Grizzly,Guguștiuc,Guvid,Hârciog,Harpie,Hering,Hermină,Homar,Husky,Iapă,Ibex,Ibis,Iepuroaică,Impala,Jaguarundi,Jivină,Junincă,Kakapo,Kiwi,Kudu,Lăcustă,Lăstun,Lemur,Leneș,Leoaică,Leopard de mare,Libelulă,Licurici,Lin,Linx,Lipitoare,Lișiță,Lostriță,Lup de mare,Macac,Mamut,Mangustă,Manul,Mânz,Marmotă,Meduză,Melc,Mierlă,Molie,Morun,Mreană,Muflon,Murenă,Mustang,Nagâț,Nandu,Năpârcă,Narval,Nisetru,Nisiparniță,Oblete,Ocelot,Ogar,Okapi,Omidă,Opossum=Oposum,Orbete,Orcă,Ortolan,Pangolin,Păstrăv,Pelican,Pescăruș,Pește,Pițigoi,Piton,Plătică,Ploșniță,Porc spinos,Potârniche,Prepeliță,Privighetoare,Pui,Puma,Pupăză,Purice,Quetzal,Rădașcă,Râmă,Rechin,Roșioară,Rottweiler,Șacal,Salamandră,Șalău,Sardină,Scatiu,Scoică,Sconcs,Scroafă,Sepie,Sitar,Șoim,Somn,Stâncuță,Stârc,Stea de mare,Sticlete,Știucă,Sturz,Suricată,Tapir,Tarantulă,Țăun,Termită,Țigănuș,Ton,Triton,Tucan,Turturea,Urechelniță,Urial,Urs panda,Urs polar,Ursoaică,Urson,Vânturel,Varan,Vidră de mare,Vierme,Viespe,Vrabie,Vulpe polară,Wallaby,Wombat,Yak,Zăgan,Zebu,Zglăvoacă,Zibelină,Zimbroaică,Zvârlugă',
+  nume:'Adrian,Adriana,Alexandra,Alexandru,Alina,Ana,Anca,Andreea,Andrei,Beatrice,Bianca,Bogdan,Camelia,Carmen,Cătălin,Cătălina,Claudia,Constantin,Corina,Cornelia,Corneliu,Cosmin,Cristian,Cristina,Dan,Dana,Daniel,Daniela,David,Denisa,Diana,Doina,Dragoș,Dumitru,Eduard,Elena,Emil,Emilia,Eugen,Eugenia,Eva,Felicia,Filip,Flavius,Florentina,Florin,Florina,Gabriel,Gabriela,George,Georgiana,Gheorghe,Grigore,Helga,Horațiu,Horia,Ileana,Ilie,Ioan,Ioana,Ion,Ionela,Ionuț,Irina,Iulia,Iulian,Izabela,Jana,Jean,Jenica,Julia,Larisa,Laura,Lavinia,Lidia,Liliana,Livia,Liviu,Loredana,Luca,Lucian,Luminița,Mădălina,Magdalena,Maria,Marian,Mariana,Marin,Marius,Matei,Mihaela,Mihai,Mircea,Monica,Nadia,Narcisa,Natalia,Nicolae,Nicoleta,Nicu,Oana,Octavian,Olga,Olivia,Ovidiu,Patricia,Paul,Paula,Pavel,Petre,Petru,Radu,Raluca,Ramona,Rareș,Răzvan,Robert,Rodica,Roxana,Sabina,Sanda,Sebastian,Șerban,Silvia,Silviu,Simona,Sorin,Sorina,Ștefan,Ștefania,Stelian,Tatiana,Teodor,Teodora,Tiberiu,Toma,Traian,Tudor,Ursula,Valentin,Valentina,Vasile,Vera,Veronica,Victor,Victoria,Violeta,Viorel,Viorica,Virgil,Vlad,Zaharia,Zina,Zoe|Ada,Adela,Adelina,Adina,Agata,Albert,Alberto,Alice,Alin,Alma,Amalia,Amelia,Anamaria,Anastasia,Anatol,Anda,Angela,Angelica,Anghel,Anton,Antonia,Antonio,Ariana,Aron,Arthur=Artur,Augustin,Aura,Aurel,Aurelia,Aurelian,Aurora,Avram,Barbara,Bartolomeu,Basarab,Beniamin,Benjamin,Benone,Berta,Betina,Blanca,Brigitta=Brigita,Bucur,Călin,Carina,Carla,Carol,Carolina,Casiana,Caterina,Cecilia,Cezar,Cezara,Ciprian,Clara,Claudiu,Codrin,Codruț,Codruța,Constanța,Coralia,Costel,Costică,Costin,Crin,Crina,Cristi,Cristiana,Cristofor,Dacian,Damian,Daria,Darius,Decebal,Delia,Demetra,Denis,Denise,Despina,Dimitrie,Dina,Dinu,Doinița,Domnica,Dora,Dorel,Dorin,Dorina,Dorotea,Doru,Ecaterina,Edgar,Edith,Edmond,Eftimie,Eleonora,Elisabeta,Eliza,Ella=Ela,Elvira,Emanuel,Emanuela,Emma=Ema,Eric=Erik,Erica,Erika,Ernest,Ernestina,Estera,Evelina,Fabian,Fabiana,Fănel,Fănica,Felix,Ferdinand,Fevronia,Flavia,Flaviu,Floare,Florea,Florian,Florica,Francesca,Francisc,Gavril,Gavrilă,Geanina,Gelu,Genoveva,Geo,Georgeta,Georgia,Georgian,Geta,Gheorghița,Ghiță,Gicu,Gigi,Gina,Giorgiana,Giulia,Gloria,Grațiela,Greta,Hannah=Hana,Hans,Haralambie,Harald,Hariton,Heidi,Henri=Henry,Herman,Hermina,Hilda,Horea,Hortensia,Hristofor,Hugo,Iacob,Iancu,Ianis,Ida,Ieremia,Ignat,Igor,Ilarion,Ilinca,Ilona,Ina,Ines,Inga,Ingrid,Iolanda,Ionel,Iordache,Iosefina,Iosif,Ira,Irena,Irinel,Iris,Isabela,Isabella,Isaia,Iuliana,Iuliu,Iulius,Iustin,Iustina,Ivan,Ivo,Ivona,Iza,Jack,Jacob,Jacqueline,James,Jan,Janina,Jeana,Jenel,Jeni=Jenny,Jessica=Jesica,Joana,Johanna,John,Jon,Josef,Josefina,Judit=Judith,Julian,Juliana,Julieta,Karina,Karla,Kevin,Lăcrămioara,Lara,Laurențiu,Laurian,Lazăr,Lea,Lena,Lenuța,Leon,Leonard,Leonid,Leontina,Leopold,Letiția,Lia,Liana,Ligia,Lili,Lina,Linda,Lisa,Liza,Lorena,Lorin,Luana,Lucas,Lucia,Luciana,Lucreția,Ludmila,Ludovic,Luiz,Luiza,Macarie,Mădălin,Maia,Mara,Marc,Marcel,Marcela,Marcu,Margareta,Maricica,Marieta,Marilena,Marina,Mario,Marioara,Marta,Martin,Matias,Matilda,Maxim,Maximilian,Melania,Melisa=Melissa,Mia,Mihail,Mina,Minodora,Mioara,Mirabela,Mirel,Mirela,Miron,Miruna,Mitică,Mitruț,Moise,Mona,Monalisa,Nae,Narcis,Natanael,Natașa,Neculai,Neli=Nelly,Nelu,Nicanor,Nichifor,Nichita,Nicoară,Nicodim,Nicola,Nina,Noemi,Nora,Norbert,Norica,Nuța,Octavia,Odeta,Ofelia,Oleg,Olimpia,Oliver,Olivian,Oprea,Orlando,Ortansa,Oscar,Otilia,Oto=Otto,Ovidia,Oxana,Pamela,Panait,Pantelimon,Paraschiva,Pascal,Pascu,Patric=Patrick,Paulina,Perla,Persida,Petra,Petrache,Petrică,Petronela,Petruța,Pia,Pimen,Pompiliu,Profira,Rada,Rafael,Rafaela,Rahela,Raisa,Raul,Rebeca,Remus,Renata,Rica,Ricardo,Richard,Rita,Roland,Roman,Romeo,Romina,Romulus,Roza,Rozalia,Ruben,Rudolf,Ruth=Rut,Ruxandra,Sabin,Sabrina,Safta,Samuel,Sandra,Sandu,Sânziana,Sara=Sarah,Saveta,Savin,Selena,Septimiu,Serafim,Sergiu,Sever,Severin,Sidonia,Silvestru,Simion,Simon,Smaranda,Sofia,Sofronie,Solomon,Sonia,Spiridon,Stan,Stana,Stanca,Ștefana,Ștefăniță,Stela,Steliana,Suzana,Svetlana,Tamara,Tănase,Tania,Tasia,Teofil,Tereza,Theodor,Theodora,Tiberius,Tina,Tincuța,Titu,Titus,Toader,Tomas=Thomas,Trandafir,Tudora,Tudorel,Uliana,Ulise,Ulpiu,Ulrich,Umberto,Urania,Ursu,Vadim,Valer,Valeria,Valeriu,Vali,Vanda,Vanesa=Vanessa,Varvara,Vasilica,Vasilisa,Veaceslav,Venera,Verona,Veta,Vicențiu,Victorița,Vincent,Vintilă,Viola,Virgiliu,Virginia,Visarion,Vitalie,Vivian,Viviana,Vladimir,Vladislav,Voichița,Voicu,Voinea,Walter,Wanda,Xenia,Yasmina,Zamfir,Zamfira,Zamfirache,Zeno,Zenobia,Zenovia,Zinaida,Zita,Zlata,Zoia,Zoltan,Zorica,Zorin'
+};
+const TM_CATS=[['tari','Ț','Țări','Country'],['orase','O','Orașe','Town'],['munti','M','Munți','Mountain'],['ape','A','Ape','River, lake or sea'],['plante','P','Plante','Plant'],['animale','A','Animale','Animal'],['nume','N','Nume','First name']];
+const TM_LEVELS={ easy:{ label:'Easy', knows:.55, secs:150 }, medium:{ label:'Medium', knows:.8, secs:105, }, hard:{ label:'Hard', knows:.97, secs:75, all:true } };
+function tmFold(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''); }
+let _tmIdx=null;
+function tmIndex(){
+  if(_tmIdx) return _tmIdx; const ix={};
+  TM_CATS.forEach(([k])=>{ const c=ix[k]={ map:new Map(), by:{} };
+    TM_WORDS[k].split('|').forEach((part,rare)=>part.split(',').forEach(e=>{ const f=e.split('='); f.forEach((w,i)=>{ const key=tmFold(w); if(!c.map.has(key)) c.map.set(key,f[0]); (c.by[key[0]]=c.by[key[0]]||[]).push({ w, key, id:f[0], rare:!!rare, alias:i>0 }); }); }));
+  });
+  return _tmIdx=ix;
+}
+// Only letters every list has a word for.
+function tmLetters(){ const ix=tmIndex(); return 'abcdefghijklmnopqrstuvwxyz'.split('').filter(l=>TM_CATS.every(([k])=>(ix[k].by[l]||[]).length)); }
+function tmPickLetter(used, rnd){ const all=tmLetters(), left=all.filter(l=>!used.includes(l)), a=left.length?left:all; return a[Math.floor((rnd||Math.random)()*a.length)]; }
+function tmNear(a,b,max){
+  if(Math.abs(a.length-b.length)>max) return false;
+  let p=Array.from({length:b.length+1},(_,i)=>i), pp=null;
+  for(let i=1;i<=a.length;i++){ const c=[i]; for(let j=1;j<=b.length;j++){ c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); if(pp&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) c[j]=Math.min(c[j],pp[j-2]+1); } pp=p; p=c; }
+  return p[b.length]<=max;
+}
+const TM_BEFORE={ munti:/^\s*(mun[tțţ]ii|muntele|masivul|v[aâ]rful)\s+/i, ape:/^\s*(r[aâ]ul|fluviul|lacul|p[aâ]r[aâ]ul|marea|oceanul|balta)\s+/i, orase:/^\s*(ora[sșş]ul|municipiul)\s+/i };
+// What the app thinks of an answer: empty, letter (wrong first letter), ok (in the list) or ask (the players decide).
+function tmCheck(cat, letter, text, own){
+  const raw=String(text||'').trim(); if(!tmFold(raw)) return { st:'empty' };
+  const c=tmIndex()[cat], tries=[raw]; if(TM_BEFORE[cat] && TM_BEFORE[cat].test(raw)) { const w=raw.replace(TM_BEFORE[cat],''); if(cat==='ape') tries.push(w); else tries[0]=c.map.has(tmFold(raw))?raw:w; }
+  const keys=tries.map(tmFold).filter(k=>k[0]===letter); if(!keys.length) return { st:'letter' };
+  for(const k of keys) if(c.map.has(k)) return { st:'ok', id:c.map.get(k) };
+  if(cat!=='nume') for(const k of keys) for(const e of [/ul$/,/le$/,/l$/,/ua$/]) if(e.test(k) && c.map.has(k.replace(e,''))) return { st:'ok', id:c.map.get(k.replace(e,'')) };
+  for(const k of keys) if(own && (own[cat]||[]).includes(k)) return { st:'ok', id:'~'+k, own:true };
+  // A small slip of the finger still counts (not for names: Danila is not Daniela).
+  if(cat!=='nume') for(const k of keys) if(k.length>=5){ const h=(c.by[letter]||[]).find(x=>x.key.length>=5 && tmNear(k,x.key,k.length>=9?2:1)); if(h) return { st:'ok', id:h.id, meant:h.w }; }
+  return { st:'ask', id:'~'+keys[keys.length-1] };
+}
+// Points for two answers in one row: 20 if only you have a right one, 10 if they differ, 5 if they are the same.
+function tmPoints(a, b){ const A=a&&a.ok, B=b&&b.ok; if(A&&B) return a.id===b.id?[5,5]:[10,10]; return [A?20:0, B?20:0]; }
+// The computer's sheet: which words it finds and after how many seconds.
+function tmComputer(level, letter, rnd){
+  const r=rnd||Math.random, L=TM_LEVELS[level], ix=tmIndex(), order=TM_CATS.map(c=>c[0]).sort(()=>r()-.5), out={}; let t=0;
+  order.forEach(k=>{ t+=L.secs/7*(.6+r()*.8); if(r()>L.knows) return; const a=ix[k].by[letter].filter(x=>!x.alias||k==='munti'||k==='ape'), c=a.filter(x=>!x.rare), l=L.all?a:c; if(l.length){ const w=l[Math.floor(r()*l.length)]; out[k]={ w:w.w, at:Math.round(t*10)/10 }; } });
+  return out;
+}
+function tmHint(cat, letter, not){ const a=(tmIndex()[cat].by[letter]||[]).filter(x=>!not.includes(x.id)), c=a.filter(x=>!x.rare); const l=c.length?c:a; return l.length?l[Math.floor(Math.random()*l.length)].w:''; }
+// ── end of the rules ──
+let _tm=null;
+const TM_SAVE='org:tmGame', TM_ROUNDS=[3,5,10], TM_TIMES=[60,120,180];
+function tmP(){ const p=gmPrefs(); return { mode:(TM_LEVELS[p.tmMode]||p.tmMode==='two')?p.tmMode:'easy', rounds:TM_ROUNDS.includes(p.tmRounds)?p.tmRounds:5, time:TM_TIMES.includes(p.tmTime)?p.tmTime:120 }; }
+function tmPick(k,v){ const p=gmPrefs(); p[k]=v; gmSavePrefs(p); tmSetup(); }
+function tmOwn(){ return gmPrefs().tmOwn||{}; }
+function tmSaved(){ try{ const g=JSON.parse(localStorage.getItem(TM_SAVE)||'null'); return g && g.v===1 && (TM_LEVELS[g.mode]||g.mode==='two') && Array.isArray(g.rows) && Array.isArray(g.total) ? g : null; }catch(e){ return null; } }
+function tmKeep(){ if(!_tm) return; try{ localStorage.setItem(TM_SAVE, JSON.stringify(_tm.g)); }catch(e){} }
+function tmStop(){ if(!_tm) return; clearInterval(_tm.tick); clearInterval(_tm.spin); if(_tm.g.phase!=='end') tmKeep(); _tm=null; tmFit(); }
+function tmModeName(m){ return m==='two'?'Two players':TM_LEVELS[m].label; }
+function tmSetup(){
+  const o=document.getElementById('gmWrap'); if(!o) return;
+  tmStop(); _gm.view='tmsetup';
+  const p=tmP(), r=(_gm.rec||{}).tomapan||{}, sv=tmSaved(), lv=Object.keys(TM_LEVELS), b=(k,v,l,on)=>'<button class="'+(on?'on':'')+'" onclick="tmPick(\''+k+'\','+(typeof v==='number'?v:"'"+v+"'")+')">'+l+'</button>';
+  o.innerHTML=gmTop('Țomapan','',true)+
+    '<div class="gm-setup">'+
+      (sv?'<button class="btn gm-go" onclick="tmStart(true)"><i class="ti ti-player-play"></i> Continue '+sv.total[0]+'–'+sv.total[1]+' <small>('+tmModeName(sv.mode)+', round '+Math.min(sv.round,sv.rounds)+' of '+sv.rounds+')</small></button>':'')+
+      '<div class="gm-q">Play against the computer</div><div class="gm-steps three">'+lv.map(k=>b('tmMode',k,TM_LEVELS[k].label,p.mode===k)).join('')+'</div>'+
+      '<div class="gm-q">Or two people on this device</div><div class="gm-steps one">'+b('tmMode','two','Two players',p.mode==='two')+'</div>'+
+      '<div class="gm-q">Rounds <small>(a new letter every round)</small></div><div class="gm-steps three">'+TM_ROUNDS.map(n=>b('tmRounds',n,n,p.rounds===n)).join('')+'</div>'+
+      '<div class="gm-q">Time for a round</div><div class="gm-steps three">'+TM_TIMES.map(n=>b('tmTime',n,n/60+' min',p.time===n)).join('')+'</div>'+
+      '<button class="btn acc gm-go" onclick="tmStart()"><i class="ti ti-player-play"></i> '+(sv?'New game':'Start')+'</button>'+
+      '<div class="gm-recs">'+lv.map(k=>'<span>'+TM_LEVELS[k].label+' <b>'+((r[k]||{}).won||0)+'</b> won of <b>'+((r[k]||{}).played||0)+'</b></span>').join('')+'</div>'+
+      '<div class="gm-help">Stop the alphabet to get a letter. Then write seven words in Romanian that start with it: țară, oraș, munte, apă, plantă, animal, nume.<br>'+
+        '• You don’t have to type ă, â, î, ș, ț. Ș counts as S, Ț as T, Î as I.<br>'+
+        '• Who has all seven first says Stop, and both stop writing.<br>'+
+        '• 20 points if only you have a right answer, 10 if both have different ones, 5 if both have the same.<br>'+
+        '• If the app doesn’t know a word, you decide if it is right. It remembers the words you accept, on this device.<br>'+
+        'With two players, one writes after the other, with the same letter and the same time. An unfinished game is kept on this device.</div>'+
+    '</div>';
+}
+function tmStart(cont){
+  const p=tmP(), sv=cont&&tmSaved(); if(_tm) tmStop();
+  _tm={ n:0, g: sv || { v:1, mode:p.mode, rounds:p.rounds, time:p.time, round:1, used:[], total:[0,0], rows:[], phase:'spin', first:0 } };
+  _gm.view='tm'; if(!sv) tmKeep(); tmShow();
+}
+function tmNames(){ return _tm.g.mode==='two'?['Player 1','Player 2']:['You','Computer']; }
+function tmHead(){ const g=_tm.g, n=tmNames(), i=g.phase==='write'||g.phase==='hand'?g.who:-1;
+  return '<div class="tm-score">'+[0,1].map(k=>'<span class="'+(k===i&&g.mode==='two'?'on':'')+'">'+n[k]+' <b>'+g.total[k]+'</b></span>').join('')+'</div>'; }
+function tmShow(){
+  const o=document.getElementById('gmWrap'); if(!o||!_tm) return; const g=_tm.g, n=tmNames(); clearInterval(_tm.tick); clearInterval(_tm.spin);
+  const top=gmTop('Țomapan','<span class="tm-rd">Round '+Math.min(g.round,g.rounds)+' of '+g.rounds+'</span>',true);
+  if(g.phase==='spin'){
+    o.innerHTML=top+tmHead()+'<div class="tm-mid"><div class="tm-big" id="tmBig" aria-live="polite">?</div><p>Someone says the alphabet in their mind…</p><button class="btn acc gm-go" onclick="tmHalt()"><i class="ti ti-player-stop"></i> Stop</button></div>';
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){ const l=tmLetters(); let i=Math.floor(Math.random()*l.length); _tm.spin=setInterval(()=>{ const b=document.getElementById('tmBig'); if(b) b.textContent=l[i=(i+1)%l.length].toUpperCase(); },90); }
+  } else if(g.phase==='hand'){
+    o.innerHTML=top+tmHead()+'<div class="tm-mid"><div class="tm-big">'+g.letter.toUpperCase()+'</div><p><b>'+n[g.who]+'</b> writes now. '+(g.ans[1-g.who]?'The other answers are hidden.':n[1-g.who]+' looks away.')+'</p><button class="btn acc gm-go" onclick="tmWrite()"><i class="ti ti-pencil"></i> I’m '+n[g.who]+', start</button></div>';
+  } else if(g.phase==='write'){
+    const a=g.ans[g.who];
+    o.innerHTML=top+'<div class="tm-bar"><span class="tm-l" aria-label="Letter '+g.letter.toUpperCase()+'">'+g.letter.toUpperCase()+'</span><span class="tm-t"><b id="tmTime"></b><small id="tmPc"></small></span><button class="btn acc" id="tmDone" onclick="tmDone()"></button></div>'+
+      '<div class="tm-rows">'+TM_CATS.map(([k,l,ro,en],i)=>'<label class="tm-row"><span class="tm-k">'+l+'</span><span class="tm-n">'+ro+'</span><input id="tm_'+k+'" type="text" value="'+escHtml(a[k]||'')+'" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" data-lpignore="true" data-1p-ignore name="tmw'+i+'" enterkeyhint="'+(i<6?'next':'done')+'" aria-label="'+ro+' ('+en+')" oninput="tmType(\''+k+'\',this)" onkeydown="tmKey(event,'+i+')"></label>').join('')+'</div>';
+    _tm.last=Date.now(); _tm.tick=setInterval(tmTick,250); tmTick();
+  } else if(g.phase==='check') tmCheckView(o, top);
+  else tmEnd(o);
+  tmFit();
+}
+// While writing, the screen shrinks to what the phone's keyboard leaves free.
+function tmFit(){ const o=document.getElementById('gmWrap'), vv=window.visualViewport; if(!o) return; if(_tm&&_tm.g.phase==='write'&&vv&&vv.height<innerHeight-60){ o.style.height=vv.height+'px'; o.style.top=vv.offsetTop+'px'; o.style.bottom='auto'; o.classList.add('tm-kb'); } else if(o.classList.contains('tm-kb')){ o.style.height=o.style.top=o.style.bottom=''; o.classList.remove('tm-kb'); } }
+if(window.visualViewport){ visualViewport.addEventListener('resize',tmFit); visualViewport.addEventListener('scroll',tmFit); }
+function tmHalt(){
+  const g=_tm.g; g.letter=tmPickLetter(g.used); g.used.push(g.letter); g.ans=[null,null]; g.sec=0; g.dec=[{},{}];
+  if(g.mode==='two'){ g.who=(g.first+g.round-1)%2; g.phase='hand'; } else { g.who=0; g.pc=tmComputer(g.mode, g.letter); g.ans=[{},null]; g.phase='write'; }
+  tmKeep(); tmShow(); tmFocus();
+}
+function tmFocus(){ if(_tm&&_tm.g.phase==='write'){ const f=TM_CATS.find(([k])=>!_tm.g.ans[_tm.g.who][k]), e=f&&document.getElementById('tm_'+f[0]); if(e) e.focus(); } }
+function tmWrite(){ const g=_tm.g; g.ans[g.who]={}; g.sec=0; g.phase='write'; tmKeep(); tmShow(); tmFocus(); }
+function tmType(k,e){ const g=_tm.g; g.ans[g.who][k]=e.value; tmKeep(); tmTick(); }
+function tmKey(ev,i){ if(ev.key!=='Enter'||ev.isComposing) return; ev.preventDefault(); const n=TM_CATS[i+1]&&document.getElementById('tm_'+TM_CATS[i+1][0]); if(n) n.focus(); else ev.target.blur(); }
+function tmPcHas(sec){ return Object.values(_tm.g.pc||{}).filter(x=>x.at<=sec).length; }
+function tmTick(){
+  if(!_tm||_tm.g.phase!=='write') return; const g=_tm.g, now=Date.now();
+  // The clock only runs while the game is on the screen.
+  if(!document.hidden) g.sec+=Math.min(1,(now-_tm.last)/1000); _tm.last=now;
+  const left=Math.max(0,Math.ceil(g.time-g.sec)), t=document.getElementById('tmTime'), pc=document.getElementById('tmPc'), d=document.getElementById('tmDone'), full=TM_CATS.every(([k])=>tmFold(g.ans[g.who][k]));
+  if(t){ t.textContent=gmTime(left); t.classList.toggle('low',left<=10); }
+  if(pc) pc.textContent=g.mode==='two'?tmNames()[g.who]:'Computer has '+tmPcHas(g.sec)+' of 7';
+  if(d){ const h=full?'<i class="ti ti-player-stop"></i> Stop':'That’s all I know'; if(d.dataset.h!==h){ d.dataset.h=h; d.innerHTML=h; d.classList.toggle('acc',full); } }
+  if(left<=0) return tmFinish('Time is up.');
+  if(g.mode!=='two' && tmPcHas(g.sec)===7) return tmFinish('The computer has all seven and says Stop.');
+  if(++_tm.n%20===0) tmKeep();
+}
+function tmDone(){
+  const g=_tm.g, full=TM_CATS.every(([k])=>tmFold(g.ans[g.who][k]));
+  // Giving up early lets the computer finish its sheet, or stopping after one word would always win.
+  if(!full && g.mode!=='two') g.sec=g.time;
+  tmFinish(full?(g.mode==='two'?'':'You said Stop.'):'');
+}
+function tmFinish(why){
+  const g=_tm.g; clearInterval(_tm.tick); if(document.activeElement) document.activeElement.blur();
+  if(g.mode==='two'){ if(!g.ans[1-g.who]){ g.who=1-g.who; g.phase='hand'; tmKeep(); return tmShow(); } }
+  else { g.ans[1]={}; Object.entries(g.pc).forEach(([k,x])=>{ if(x.at<=g.sec) g.ans[1][k]=x.w; }); }
+  g.why=why; g.phase='check'; g.hint={};
+  tmJudge().forEach(r=>{ if(r.a.some((x,i)=>!x.ok && (g.mode==='two'||i===0))) g.hint[r.k]=tmHint(r.k,g.letter,r.a.filter(x=>x.ok).map(x=>x.id)); });
+  tmKeep(); tmShow();
+}
+// Every row of the round: both answers, what the app thinks, what the players decided, the points.
+function tmJudge(){
+  const g=_tm.g, own=tmOwn();
+  return TM_CATS.map(([k,l,ro])=>{ const a=[0,1].map(i=>{ const c=tmCheck(k,g.letter,(g.ans[i]||{})[k],own), d=g.dec[i][k]; return { ...c, w:((g.ans[i]||{})[k]||'').trim(), dec:d, asked:c.st==='ask'||(c.own&&d!=null), ok:d!=null?d:c.st==='ok' }; }); return { k, l, ro, a, pts:tmPoints(a[0],a[1]) }; });
+}
+function tmSay(i,k,yes){
+  const g=_tm.g, r=tmCheck(k,g.letter,g.ans[i][k],{}); [0,1].forEach(j=>{ const o=tmCheck(k,g.letter,(g.ans[j]||{})[k],{}); if(o.st==='ask'&&o.id===r.id) g.dec[j][k]=yes; });
+  const p=gmPrefs(), key=r.id.slice(1), l=((p.tmOwn=p.tmOwn||{})[k]||[]).filter(x=>x!==key); if(yes) l.push(key); p.tmOwn[k]=l.slice(-300); gmSavePrefs(p);
+  tmKeep(); const s=document.querySelector('.tm-check'), y=s?s.scrollTop:0; tmShow(); const z=document.querySelector('.tm-check'); if(z) z.scrollTop=y;
+}
+function tmCheckView(o, top){
+  const g=_tm.g, rows=tmJudge(), n=tmNames(), sum=[0,1].map(i=>rows.reduce((s,r)=>s+r.pts[i],0)), open=rows.reduce((s,r)=>s+r.a.filter(x=>x.st==='ask'&&x.dec==null).length,0);
+  const cell=(r,i)=>{ const x=r.a[i]; let c='<div class="tm-c'+(x.ok?'':x.st==='ask'&&x.dec==null?' ask':' no')+'"><span class="tm-w">'+(x.w?escHtml(x.w):'–')+'</span><b>'+(x.st==='ask'&&x.dec==null?'?':r.pts[i])+'</b>';
+    if(x.st==='letter') c+='<small>Doesn’t start with '+g.letter.toUpperCase()+'</small>'; else if(x.meant&&x.ok) c+='<small>Counted as '+escHtml(x.meant)+'</small>';
+    if(x.asked) c+='<small>'+(x.dec==null?'The app doesn’t know it. Is it right?':x.dec?'You said it is right':'You said it is wrong')+'</small><span class="tm-yn"><button class="'+(x.dec===true?'on':'')+'" onclick="tmSay('+i+',\''+r.k+'\',true)">Right</button><button class="'+(x.dec===false?'on':'')+'" onclick="tmSay('+i+',\''+r.k+'\',false)">Wrong</button></span>';
+    return c+'</div>'; };
+  o.innerHTML=top+'<div class="tm-check"><div class="tm-sum"><span class="tm-l">'+g.letter.toUpperCase()+'</span><span>'+(g.why?escHtml(g.why)+' ':'')+(open?'Decide about '+open+(open>1?' words':' word')+' marked with ?':'This is the round’s score.')+'</span></div>'+
+    '<div class="tm-tr tm-th"><span></span><span>'+n[0]+'</span><span>'+n[1]+'</span></div>'+
+    rows.map(r=>'<div class="tm-tr"><span class="tm-kk" title="'+r.ro+'"><b>'+r.l+'</b><small>'+r.ro+'</small></span>'+cell(r,0)+cell(r,1)+(g.hint[r.k]?'<small class="tm-h">For example: '+escHtml(g.hint[r.k])+'</small>':'')+'</div>').join('')+
+    '<div class="tm-tr tm-tt"><span>Round</span><span>'+sum[0]+'</span><span>'+sum[1]+'</span></div><div class="tm-tr tm-tt"><span>Total</span><span>'+(g.total[0]+sum[0])+'</span><span>'+(g.total[1]+sum[1])+'</span></div></div>'+
+    '<button class="btn acc gm-go" id="tmNext" onclick="tmNext()"'+(open?' disabled':'')+'>'+(g.round>=g.rounds?'See who won':'Next letter')+' <i class="ti ti-arrow-right"></i></button>';
+}
+function tmNext(){
+  const g=_tm.g; if(g.phase!=='check') return; const rows=tmJudge(); if(rows.some(r=>r.a.some(x=>x.st==='ask'&&x.dec==null))) return;
+  const sum=[0,1].map(i=>rows.reduce((s,r)=>s+r.pts[i],0)); g.total=g.total.map((t,i)=>t+sum[i]); g.rows.push({ l:g.letter, p:sum }); g.round++;
+  if(g.rows.length>=g.rounds){ g.phase='end'; try{ localStorage.removeItem(TM_SAVE); }catch(e){}
+    if(g.mode!=='two') gmPostRec('tomapan',{ level:g.mode, us:g.total[0], them:g.total[1], round:Math.max(...g.rows.map(r=>r.p[0])) }); }
+  else { g.phase='spin'; tmKeep(); }
+  tmShow();
+}
+function tmEnd(o){
+  const g=_tm.g, n=tmNames(), d=g.total[0]-g.total[1], two=g.mode==='two';
+  o.innerHTML=gmTop('Țomapan','',true)+'<div class="tm-check"><div class="tm-win"><b>'+(!d?'A draw':two?n[d>0?0:1]+' wins':d>0?'You win':'The computer wins')+'</b><span>'+g.total[0]+'–'+g.total[1]+'</span></div>'+
+    '<div class="tm-tr tm-th"><span></span><span>'+n[0]+'</span><span>'+n[1]+'</span></div>'+g.rows.map(r=>'<div class="tm-tr tm-tt"><span>'+r.l.toUpperCase()+'</span><span>'+r.p[0]+'</span><span>'+r.p[1]+'</span></div>').join('')+
+    '<div class="tm-tr tm-tt"><span>Total</span><span>'+g.total[0]+'</span><span>'+g.total[1]+'</span></div></div>'+
+    '<div class="tm-btns"><button class="btn gm-go" onclick="tmSetup()">Back</button><button class="btn acc gm-go" onclick="tmStart()"><i class="ti ti-player-play"></i> Play again</button></div>';
+}
 // ════════ BUBBLES ════════
 // Aim with your finger and let go to shoot. Three or more bubbles of one colour that touch
 // pop; bubbles left hanging fall too. Every few shots without a pop, a new row comes down.
@@ -12078,7 +12324,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-24-paper-bounce';
+const APP_BUILD='2026-12-24-tomapan';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
