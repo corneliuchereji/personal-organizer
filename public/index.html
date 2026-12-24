@@ -10059,7 +10059,8 @@ document.addEventListener('visibilitychange', ()=>{ if(document.hidden && _tb &&
 // ════════ PAPER FOOTBALL ════════
 // "Fotbal pe hârtie", the version he plays (Dec 2026, his drawing): one line at a time, to a neighbouring point,
 // straight or diagonal. If that point already has a line, or is on the wall, the ball bounces: the same player
-// goes on. Lines may cross, but no line is drawn twice and none runs along the wall. Into the goal = a goal;
+// goes on. Lines may cross; none runs along the wall. Old lines (from earlier turns) may be used again (s.open, what he
+// asked for on 24 Dec), but no line twice in one turn; or, as a choice, no line is ever drawn twice. Into the goal = a goal;
 // no line left to draw = a goal for the other player. Field 14 × 22 squares, goals 4 wide.
 // Player 0 is at the bottom and scores at the top. This first part is only rules: tests/paper-football.js runs it.
 const PF_W=14, PF_H=22, PF_MID=11, PF_L=5, PF_R=9;                    // the posts are at x 5 and 9
@@ -10082,12 +10083,12 @@ const PF_SHUT=(()=>{
   }
   return e;
 })();
-function pfNew(starter){                                              // e: lines that can't be drawn any more, v: points where the ball bounces
+function pfNew(starter,open){                                              // e: lines that can't be drawn any more, v: points where the ball bounces
   const v=new Uint8Array(PF_SHUT.length); for(let y=0;y<=PF_H;y++) for(let x=0;x<=PF_W;x++) if(pfWall(x,y)) v[pfN(x,y)]=1;
   v[pfN(PF_W/2,PF_MID)]=1;
-  return { e:PF_SHUT.slice(), v, ball:[PF_W/2,PF_MID], turn:starter?1:0, won:null, how:'' };
+  return { e:PF_SHUT.slice(), v, ball:[PF_W/2,PF_MID], turn:starter?1:0, won:null, how:'', open:!!open };
 }
-function pfClone(s){ return { e:s.e.slice(), v:s.v.slice(), ball:s.ball, turn:s.turn, won:s.won, how:s.how }; }
+function pfClone(s){ return { e:s.e.slice(), v:s.v.slice(), ball:s.ball, turn:s.turn, won:s.won, how:s.how, open:s.open }; }
 function pfTo(s){ if(s.won!=null) return []; const [x,y]=s.ball, m=s.e[pfN(x,y)], out=[]; for(let i=0;i<8;i++) if(!(m>>i&1)) out.push([x+PF_DIRS[i][0],y+PF_DIRS[i][1]]); return out; }
 // Draws the line to q. The turn passes unless the ball bounces.
 function pfStep(s,q){
@@ -10095,16 +10096,16 @@ function pfStep(s,q){
   s.e[pfN(x,y)]|=1<<i; s.e[n]|=1<<((i+4)%8); s.ball=q;
   if(q[1]>PF_H||q[1]<0){ s.won=q[1]<0?1:0; s.how=s.won===s.turn?'goal':'own'; return s; }
   if(s.v[n]){ if(s.e[n]===255){ s.won=1-s.turn; s.how='stuck'; } }
-  else { s.v[n]=1; s.turn=1-s.turn; }
+  else { s.v[n]=1; s.turn=1-s.turn; if(s.open) s.e=PF_SHUT.slice(); }
   return s;
 }
 // How many new points the ball must land on before it reaches who's goal (0: this very turn), and the way there.
 function pfWay(s,who,path){
-  const cost=new Uint8Array(PF_SHUT.length).fill(255), from=path?{}:null, W=PF_W+1; let now=[pfN(s.ball[0],s.ball[1])]; cost[now[0]]=0;
+  const cost=new Uint8Array(PF_SHUT.length).fill(255), from=path?{}:null, W=PF_W+1, shut=s.open&&who!==s.turn?PF_SHUT:s.e; let now=[pfN(s.ball[0],s.ball[1])]; cost[now[0]]=0;
   for(let c=0;now.length;c++){
     const next=[];
     for(let k=0;k<now.length;k++){
-      const a=now[k]; if(cost[a]<c) continue; const m=s.e[a], x=a%W, y=(a-x)/W-1;
+      const a=now[k]; if(cost[a]<c) continue; const m=shut[a], x=a%W, y=(a-x)/W-1;
       for(let i=0;i<8;i++){
         if(m>>i&1) continue; const ny=y+PF_DIRS[i][1], b=a+PF_DIRS[i][1]*W+PF_DIRS[i][0];
         if(ny<0||ny>PF_H){ if((ny<0?1:0)!==who) continue; if(!path) return c; const p=[b]; for(let t=a;t!=null;t=from[t]) p.unshift(t); return { cost:c, p:p.map(t=>[t%W,(t-t%W)/W-1]) }; }
@@ -10150,6 +10151,8 @@ function pfThink(s,level){
   const g=pfWay(s,s.turn,true); if(g && g.cost===0 && (level!=='easy'||g.p.length<=4)) return g.p;
   let cap={ easy:40, medium:500, hard:2500 }[level]; const sign=s.turn===0?1:-1, noise={ easy:9, medium:2, hard:.2 }[level];
   let list=pfTurns(s,cap); while(!list.length) list=pfTurns(s,cap*=8);
+  // Over old lines the way to the goal can be long: also try the shortest one, up to its first new point.
+  if(g && s.open && g.cost){ const k=pfClone(s), p=[g.p[0]]; for(const q of g.p.slice(1)){ pfStep(k,q); p.push(q); if(k.won!=null||k.turn!==s.turn) break; } list.push({ s:k, p }); }
   for(const m of list) m.w=(level==='easy'&&m.s.won==null ? sign*3*(pfWay(m.s,1)-pfWay(m.s,0)) : sign*pfWorth(m.s))+Math.random()*noise;
   list.sort((a,b)=>b.w-a.w);
   if(level==='hard'){
@@ -10167,6 +10170,7 @@ const PF_PEN=['#2f7de1','#e5484d'];                 // two pens, blue and red, l
 const PF_SAVE='org:pfGame';
 let _pf=null;                                       // { s, log, mode, goals, score, turn0, path, aim, busy }
 function pfMode(){ const m=gmPrefs().pfMode; return PF_MODES[m]?m:'easy'; }
+function pfOldPref(){ return gmPrefs().pfOld!=='closed'; }          // may lines from earlier turns be used again?
 function pfGoalsPref(){ const n=gmPrefs().pfGoals; return [1,3,5].includes(n)?n:1; }
 function pfName(i){ return _pf.mode==='two'?(i?'Red':'Blue'):(i?'Computer':'You'); }
 // Kept at the start of each turn; v 2 = one line at a time (a game kept from the older rules is dropped).
@@ -10177,19 +10181,20 @@ function pfPick(k,v){ const p=gmPrefs(); p[k]=v; gmSavePrefs(p); pfSetup(); }
 function pfSetup(){
   const o=document.getElementById('gmWrap'); if(!o) return;
   pfStop(); _gm.view='pfsetup';
-  const md=pfMode(), n=pfGoalsPref(), r=(_gm.rec||{}).paper||{}, sv=pfSaved(), btn=k=>'<button class="'+(k===md?'on':'')+'" onclick="pfPick(\'pfMode\',\''+k+'\')">'+PF_MODES[k]+'</button>';
+  const md=pfMode(), n=pfGoalsPref(), old=pfOldPref(), r=(_gm.rec||{}).paper||{}, sv=pfSaved(), btn=k=>'<button class="'+(k===md?'on':'')+'" onclick="pfPick(\'pfMode\',\''+k+'\')">'+PF_MODES[k]+'</button>';
   o.innerHTML=gmTop('Paper football','',true)+
     '<div class="gm-setup">'+
       (sv?'<button class="btn gm-go" onclick="pfStart(true)"><i class="ti ti-player-play"></i> Continue '+sv.score[0]+'–'+sv.score[1]+' <small>('+PF_MODES[sv.mode]+')</small></button>':'')+
       '<div class="gm-q">Play against the computer</div><div class="gm-steps three">'+['easy','medium','hard'].map(btn).join('')+'</div>'+
       '<div class="gm-q">Or two people on this device</div><div class="gm-steps one">'+btn('two')+'</div>'+
       '<div class="gm-q">Goals to win <small>(a clean field after each goal)</small></div><div class="gm-steps three">'+[1,3,5].map(k=>'<button class="'+(k===n?'on':'')+'" onclick="pfPick(\'pfGoals\','+k+')">'+k+'</button>').join('')+'</div>'+
+      '<div class="gm-q">Lines from earlier turns</div><div class="gm-steps two">'+[['open','Can be used again'],['closed','Closed']].map(([k,l])=>'<button class="'+((k==='open')===old?'on':'')+'" onclick="pfPick(\'pfOld\',\''+k+'\')">'+l+'</button>').join('')+'</div>'+
       '<button class="btn acc gm-go" onclick="pfStart()"><i class="ti ti-player-play"></i> '+(sv?'New game':'Start')+'</button>'+
       '<div class="gm-recs">'+['easy','medium','hard'].map(k=>'<span>'+PF_MODES[k]+' <b>'+((r[k]||{}).won||0)+'</b> won of <b>'+((r[k]||{}).played||0)+'</b></span>').join('')+'</div>'+
       '<div class="gm-help">Get the ball into the goal at the top. Tap or slide towards where the ball should go; let go to draw the line.<br>'+
         '• Draw one line, straight or diagonal, to the next point. Then it is the other player’s turn.<br>'+
         '• If the ball lands on a point that already has a line, or on the wall, it bounces: you draw again, as many times as it bounces. Rings show where it will bounce.<br>'+
-        '• Lines may cross, but you can’t draw over a line or along the wall.<br>'+
+        (old?'• Lines may cross. You can go again over a line from an earlier turn, but not twice over the same line in one turn, and not along the wall.<br>':'• Lines may cross, but you can’t draw over a line or along the wall.<br>')+
         '• If you have no line left to draw, the other player gets the goal.<br>'+
         'The first move changes sides every game. An unfinished game is kept on this device. On a keyboard: 1 to 9 as on the number pad, Backspace takes back a line while you are bouncing.</div>'+
     '</div>';
@@ -10198,7 +10203,7 @@ function pfStart(cont){
   const sv=cont?pfSaved():null, p=gmPrefs();
   if(_pf) clearTimeout(_pf.timer);
   if(sv) _pf={ s:{ ...sv.s, e:Uint8Array.from(sv.s.e), v:Uint8Array.from(sv.s.v) }, log:sv.log||[], mode:sv.mode, goals:sv.goals, score:sv.score };
-  else { const st=p.pfNext?1:0; p.pfNext=!st; gmSavePrefs(p); _pf={ s:pfNew(st), log:[], mode:pfMode(), goals:pfGoalsPref(), score:[0,0] }; }
+  else { const st=p.pfNext?1:0; p.pfNext=!st; gmSavePrefs(p); _pf={ s:pfNew(st,pfOldPref()), log:[], mode:pfMode(), goals:pfGoalsPref(), score:[0,0] }; }
   _gm.view='pf'; pfTurn(); pfLayout(); pfNext();
 }
 // A new turn: remember the position, so bounces can be taken back.
@@ -10256,7 +10261,7 @@ async function pfGoal(who){
   const why = g.s.how==='stuck' ? (two?me+' had no line left to draw.':who?'The computer had no line left to draw.':'You had no line left to draw.')
     : g.s.how==='own' ? (two?'Own goal by '+me+'.':who?'Own goal by the computer.':'Own goal.') : '';
   const t = g.over ? (two?pfName(w)+' wins':w?'The computer wins':'You win') : two?'Goal for '+pfName(w):w?'Goal for the computer':g.s.how==='goal'?'Goal!':'Goal for you';
-  if(!g.over){ const next={ s:g.s, log:g.log }; g.s=pfNew(1-w); g.log=[]; pfSave(); g.s=next.s; g.log=next.log; } else pfSave();   // closing the app now continues with the next kick-off
+  if(!g.over){ const next={ s:g.s, log:g.log }; g.s=pfNew(1-w,g.s.open); g.log=[]; pfSave(); g.s=next.s; g.log=next.log; } else pfSave();   // closing the app now continues with the next kick-off
   pfDraw();
   const ov=document.getElementById('pfOver'); if(ov){
     ov.innerHTML='<b>'+t+'</b><span class="pf-fin">'+g.score[0]+'–'+g.score[1]+'</span>'+(why?'<span>'+why+'</span>':'')+
@@ -10267,7 +10272,7 @@ async function pfGoal(who){
   if(g.over && !two) await gmPostRec('paper',{ level:g.mode, us:g.score[0], them:g.score[1] });
 }
 // After a goal: a clean field, and whoever conceded starts.
-function pfKick(){ const g=_pf; if(!g||g.s.won==null||g.over) return; g.s=pfNew(1-g.s.won); g.log=[]; pfTurn(); document.getElementById('pfOver').hidden=true; pfNext(); }
+function pfKick(){ const g=_pf; if(!g||g.s.won==null||g.over) return; g.s=pfNew(1-g.s.won,g.s.open); g.log=[]; pfTurn(); document.getElementById('pfOver').hidden=true; pfNext(); }
 function pfSayText(){
   const g=_pf, s=g.s, two=g.mode==='two'; if(s.won!=null) return g.over?'Full time':'Goal';
   if(!two && s.turn===1) return g.path.length>1?'The computer bounces':'The computer is thinking…';
@@ -12324,7 +12329,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-24-tomapan';
+const APP_BUILD='2026-12-24-paper-old-lines';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and

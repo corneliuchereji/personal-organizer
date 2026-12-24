@@ -17,6 +17,8 @@ const walk = (s, l) => P(l).map(q => { if (!can(s, ...q)) return 'NOT ALLOWED ' 
   const old = ['7,11 6,12 5,13 4,14 3,13 4,12 4,11 5,12 6,11 7,10 7,9 6,8 5,7 5,8 4,9 4,10 5,11 5,10 5,9 4,8 3,7 2,6 1,5 0,4 1,3'];
   check(walk(field([7, 11], ...old), '7,10 8,11') === 'again next', 'his example on the right: down to a used point, bounce, up to an empty one');
   check(walk(field([6, 14], ...old), '5,13 4,12 5,12 5,11 4,11 5,10 4,10 4,11') === 'again again again again again again again again', 'his example on the left: eight bounces in a row, crossing a red line on the way');
+  // His picture of 24 Dec: the two dots with an arrow (7,11 and 8,11) hang on lines from earlier turns.
+  for (const open of [true, false]) { s = F.pfNew(0, open); walk(s, '8,10 8,11 9,10'); s.turn = 0; const w = walk(s, '8,10'); check(w === 'again' && can(s, 7, 11) === open && can(s, 8, 11) === open && !can(s, 9, 10), open ? 'his two dots are available; not back over the line of this turn' : 'choice "Closed": no line is ever used again'); }
   s = field([1, 11]); check(walk(s, '0,12') === 'again' && !can(s, 0, 13) && !can(s, 0, 11) && F.pfTo(s).length === 2, 'the wall bounces; no line along it');
   s = field([6, 21]); check(walk(s, '5,22 6,23') === 'again goal0', 'post, then into the goal'); s = field([7, 21]); check(walk(s, '7,22 7,23') .startsWith('next'), 'the open goal line is an ordinary point, not a wall');
   s = field([7, 0]); s.turn = 0; check(walk(s, '7,-1') === 'own1', 'into your own goal counts for the other player');
@@ -31,25 +33,27 @@ const referee = (segs, pts, a, b) => {
   if (!goal && ((a[0] === b[0] && (a[0] === 0 || a[0] === 14)) || (a[1] === b[1] && (a[1] === 0 || a[1] === 22) && wall(a) && wall(b)))) bad.push('along the wall');
   const again = !goal && (pts.has(String(b)) || wall(b)); segs.add(k); pts.add(String(b)); return { bad: bad.join(', '), goal, again };
 };
-const game = (lv, starter) => {
-  const s = F.pfNew(starter), segs = new Set(), pts = new Set(['7,11']); let n = 0, slow = 0, wrong = '', longest = 0;
+const game = (lv, starter, open) => {
+  const s = F.pfNew(starter, open), segs = new Set(), pts = new Set(['7,11']); let n = 0, slow = 0, wrong = '', longest = 0;
   while (s.won == null && n++ < 500) {
-    const who = s.turn, t = Date.now(), p = F.pfThink(s, lv[who]); slow = Math.max(slow, Date.now() - t); longest = Math.max(longest, p.length - 1);
+    if (open) segs.clear(); const who = s.turn, t = Date.now(), p = F.pfThink(s, lv[who]); slow = Math.max(slow, Date.now() - t); longest = Math.max(longest, p.length - 1);
     if (String(p[0]) !== String(s.ball)) wrong = 'not from the ball';
     for (let i = 1; i < p.length; i++) { if (s.won != null || s.turn !== who) { wrong = wrong || 'too long'; break; } const r = referee(segs, pts, p[i - 1], p[i]); wrong = wrong || r.bad; F.pfStep(s, p[i]); if (s.won == null && (s.turn === who) !== r.again) wrong = wrong || 'bounce'; if (r.goal && s.won !== (p[i][1] > 22 ? 0 : 1)) wrong = wrong || 'goal side'; }
     if (s.won == null && s.turn === who) wrong = wrong || 'stopped while bouncing';
   }
   return { s, n, slow, wrong, longest };
 };
-const series = (a, b, N) => { const r = { w: 0, n: 0, slow: 0, bad: '', longest: 0, how: {} }; for (let i = 0; i < N; i++) { const me = i % 2, g = game(me ? [b, a] : [a, b], i >> 1 & 1); if (g.s.won === me) r.w++; r.how[g.s.how] = (r.how[g.s.how] || 0) + 1; r.n += g.n / N; r.slow = Math.max(r.slow, g.slow); r.longest = Math.max(r.longest, g.longest); r.bad = r.bad || g.wrong || (g.s.won == null ? 'not finished' : ''); } return r; };
+const series = (a, b, N, open) => { const r = { w: 0, n: 0, slow: 0, bad: '', longest: 0, how: {} }; for (let i = 0; i < N; i++) { const me = i % 2, g = game(me ? [b, a] : [a, b], i >> 1 & 1, open); if (g.s.won === me) r.w++; r.how[g.s.how] = (r.how[g.s.how] || 0) + 1; r.n += g.n / N; r.slow = Math.max(r.slow, g.slow); r.longest = Math.max(r.longest, g.longest); r.bad = r.bad || g.wrong || (g.s.won == null ? 'not finished' : ''); } return r; };
 {
   let r = series('medium', 'easy', 20); check(!r.bad && r.w >= 13, `Medium against Easy: won ${r.w} of 20, about ${Math.round(r.n)} turns, longest turn ${r.longest} lines, slowest ${r.slow} ms, ${JSON.stringify(r.how)} ${r.bad}`);
+  r = series('medium', 'easy', 20, true); check(!r.bad && r.w >= 11, `Old lines open, Medium against Easy: won ${r.w} of 20, about ${Math.round(r.n)} turns, longest turn ${r.longest} lines, slowest ${r.slow} ms, ${JSON.stringify(r.how)} ${r.bad}`);
+  r = series('hard', 'medium', 2, true); check(!r.bad && r.slow < 1500, `Old lines open, Hard against Medium: won ${r.w} of 2, about ${Math.round(r.n)} turns, slowest ${r.slow} ms ${r.bad}`);
   const N = +process.env.HARD || 2; r = series('hard', 'medium', N); check(!r.bad && r.w >= N / 2 && r.slow < 1500, `Hard against Medium: won ${r.w} of ${N}, about ${Math.round(r.n)} turns, slowest ${r.slow} ms, ${JSON.stringify(r.how)} ${r.bad}`);
 }
 {
   // Crowded fields: lines drawn at random, so turns become long chains of bounces. The computer must always answer.
   let n = 0, slow = 0, long = 0, bad = '';
-  for (let g = 0; g < 150 && !bad; g++) { const s = F.pfNew(g % 2); for (let i = 0; i < 40 + g * 3 && s.won == null; i++) { const t = F.pfTo(s).filter(q => q[1] > 3 && q[1] < 19 && q[0] > 2 && q[0] < 12), q = t[Math.floor(Math.random() * t.length)]; if (!q) break; F.pfStep(s, q); }
+  for (let g = 0; g < 150 && !bad; g++) { const s = F.pfNew(g % 2, g % 3 > 0); for (let i = 0; i < 40 + g * 3 && s.won == null; i++) { const t = F.pfTo(s).filter(q => q[1] > 3 && q[1] < 19 && q[0] > 2 && q[0] < 12), q = t[Math.floor(Math.random() * t.length)]; if (!q) break; F.pfStep(s, q); }
     if (s.won != null) continue; for (const lv of ['easy', 'medium']) { const t = Date.now(), k = F.pfClone(s); try { const p = F.pfThink(s, lv); for (const q of p.slice(1)) F.pfStep(k, q); if (k.won == null && k.turn === s.turn) bad = 'unfinished turn'; long = Math.max(long, p.length - 1); } catch (e) { bad = e.message; } slow = Math.max(slow, Date.now() - t); n++; } }
   // Every point around the ball bounces: no turn is shorter than 4 (then 5) lines, more than Easy first looks at.
   for (const r of [3, 4]) for (const lv of ['easy', 'medium', 'hard']) { const s = F.pfNew(0); for (let x = 7 - r; x <= 7 + r; x++) for (let y = 11 - r; y <= 11 + r; y++) s.v[F.pfN(x, y)] = 1; const t = Date.now(); try { const p = F.pfThink(s, lv); if (p.length - 1 < r + 1) bad = 'too short'; } catch (e) { bad = lv + ': ' + e.message; } slow = Math.max(slow, Date.now() - t); n++; }
@@ -85,9 +89,11 @@ const URL = 'http://localhost:' + (process.env.PORT || 8790) + '/', OUT = path.j
     await press(8, 11); await press(4, 11); s = await st(); check(s.ball === '7,11' && s.turn === t0 && s.lines === 1 && /go again/.test(s.say), `${name}: onto a used point: "${s.say}"`);
     await p.click('#pfUndo'); s = await st(); check(s.ball === '8,11' && s.lines === 0 && s.turn === t0, `${name}: a bounce can be taken back`);
     await press(7, 11); await press(7, 8); s = await st(); check(s.ball === '7,10' && s.turn === 1 - t0, `${name}: bounce, then an empty point: the other player`);
-    await p.evaluate(() => { _pf.auto = true; for (let i = 0; i < 34 && _pf.s.won == null; i++) { const k = pfThink(_pf.s, 'easy'); k.slice(1).forEach(q => pfLine(q)); } });
+    if (name === 'c') { await p.evaluate(() => { _pf.s = pfNew(1, true); _pf.log = []; pfTurn(); [[8, 10], [8, 11], [9, 10], [8, 10]].forEach(q => pfLine(q)); }); await shot('old-lines'); await press(7, 11); check((await st()).ball === '7,11', `${name}: his dot can be tapped, over the old line`); }
+    await p.evaluate(() => { _pf.auto = true; for (let i = 0; i < 8 && _pf.s.won == null; i++) { const k = pfThink(_pf.s, 'easy'); k.slice(1).forEach(q => pfLine(q)); } });
     // Stop in the middle of a bounce, so the picture shows it.
-    await p.evaluate(() => { for (let i = 0; i < 60 && _pf.s.won == null; i++) { const q = pfTo(_pf.s).find(t => _pf.s.v[pfN(...t)] && t[1] > 0 && t[1] < 22 && pfTo(_pf.s).length > 3); if (q) { pfLine(q); if (_pf.s.won == null) break; } else pfThink(_pf.s, 'easy').slice(1).forEach(q => pfLine(q)); } }); await p.waitForTimeout(150); await shot('play');
+    await p.evaluate(() => { for (let i = 0; i < 6 && _pf.s.won == null; i++) { const q = pfTo(_pf.s).find(t => _pf.s.v[pfN(...t)] && t[1] > 0 && t[1] < 22 && pfTo(_pf.s).length > 3); if (q) { pfLine(q); if (_pf.s.won == null) break; } else pfThink(_pf.s, 'easy').slice(1).forEach(q => pfLine(q)); } }); await p.waitForTimeout(150); await shot('play');
+    check(await p.evaluate(() => _pf.s.won == null), `${name}: still in play`);
     s = await p.evaluate(() => { _pf.path.length > 1 && pfUndo(); return _pf.path.length; }); while (s > 1) s = await p.evaluate(() => { pfUndo(); return _pf.path.length; });
     s = await st(); await p.evaluate(() => { gmClose(); openGames(); }); await p.waitForTimeout(300); await p.click('.gm-tile.pf'); await p.click('button:has-text("Continue")'); await p.waitForTimeout(200); let t = await st();
     check(t.ball === s.ball && t.turn === s.turn && t.turns === s.turns, `${name}: closed and continued`);

@@ -161,8 +161,10 @@ Only reminders, bot alerts and share alerts are in the bell. New push senders: p
 `NOTIFY_KINDS`, `NOTIFY_SAMPLES` and the page's `NOTIFY_GROUPS`. Tests: `tests/notify.js`, `tests/notify-when.js`.
 
 **Paper football** (24 Dec 2026): the version he drew himself: one line at a time; landing on a point that already has a line,
-or on the wall, bounces (draw again); lines may cross, never repeat, never run along the wall; no line left = goal for the
-other player. (The first build that day used the written rules of ro.wikipedia.org "Fotbal pe hârtie", 3 lines a move; he
+or on the wall, bounces (draw again); lines may cross, never run along the wall; no line left = goal for the other player.
+Lines from earlier turns may be used again, not twice in one turn (`s.open`, his request of 24 Dec; start screen "Lines from
+earlier turns: Can be used again / Closed", pref `pfOld`). Open makes it a race: whoever starts and goes straight always wins
+in 21 turns, since nothing can be blocked (measured, he was told); Closed is the tactical game (about 70 turns). (The first build that day used the written rules of ro.wikipedia.org "Fotbal pe hârtie", 3 lines a move; he
 didn't want that.) Field 14 × 22, first to 1, 3 or 5 goals, a clean field after each goal, whoever conceded starts.
 `pfNew/pfTo/pfStep` (rules) and `pfWay/pfTurns/pfThink` (computer) use no page, up to "end of the rules", so the test runs
 them alone. Unfinished game: `org:pfGame` on the device (`v:2`), kept at the start of each turn; results against the
