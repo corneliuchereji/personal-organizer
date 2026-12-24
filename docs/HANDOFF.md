@@ -180,7 +180,8 @@ different, 5 if the same. Against the computer (4 levels: `TM_LEVELS` knows/secs
 prefers the rare words; its words appear in real time) or two
 players one after the other. `TM_WORDS` in the page (about 2,500 words, 21 letters): "common|rest", "=" joins two ways to say the
 same thing. The first letter is exact (`tmFirst`): Ș, Ț and Î are not S, T and I (his correction, 24 Dec), never drawn because no country
-starts with them; "Sobolan" is read as Șobolan and refused for S. After the first letter `tmCheck` ignores diacritics, articles, "Munții/Râul…" and a one-letter slip (not for names); a word it doesn't
+starts with them; "Sobolan" is read as Șobolan and refused for S. Only the name gives the letter (`TM_KIND`, `tmBare`; his correction, 24 Dec): Lacul Roșu is R, Fluviul Galben G,
+Muntele Roșu R; seas and oceans keep "Marea" / "Oceanul" (`TM_SEA`). After the first letter `tmCheck` ignores diacritics, articles, "Munții/Râul…" and a one-letter slip (not for names); a word it doesn't
 know is decided by the players and kept in `gmPrefs().tmOwn` on the device. "That's all I know" lets the computer finish its
 sheet, so stopping early can't win. Unfinished game: `org:tmGame`; results: `games.tomapan.<level>` {won, drawn, played, best round}.
 Test: `tests/tomapan.js`.

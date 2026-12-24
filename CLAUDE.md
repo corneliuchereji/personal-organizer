@@ -187,3 +187,5 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   at an empty dot (his two screenshots); can be turned off on the start screen (HANDOFF §4).
 - Țomapan letters 24 Dec 2026 (build 2026-12-24-tomapan-letters): Ș, Ț and Î are not S, T and I, for him and the computer (his
   correction); marks inside a word stay optional (`tmFirst`, HANDOFF §4).
+- Țomapan names 24 Dec 2026 (build 2026-12-24-tomapan-names): "Lacul", "Fluviul", "Râul", "Muntele"… don't give the letter, the name
+  does (his correction); Marea and Oceanul still do (`tmBare`, HANDOFF §4).

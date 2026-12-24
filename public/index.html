@@ -10336,11 +10336,15 @@ const TM_LEVELS={ easy:{ label:'Easy', knows:.55, secs:150 }, medium:{ label:'Me
 function tmFold(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''); }
 // The real first letter: Ș, Ț and Î are letters of their own, not S, T and I. No country starts with them, so they are never drawn.
 function tmFirst(s){ const m=String(s||'').normalize('NFC').toLowerCase().replace(/ş/g,'ș').replace(/ţ/g,'ț').match(/[^\W_]|[\u00c0-\u024f]/); return !m?'':'șțî'.includes(m[0])?m[0]:tmFold(m[0]); }
+// "Lacul", "Fluviul", "Muntele"… only say what it is: the letter is the one of the name (Lacul Roșu: R). Seas and oceans keep
+// their first word (Marea Neagră: M), because the name is not used without it.
+const TM_KIND={ munti:/^\s*(mun[tțţ]ii|munte(le)?|masivul|v[aâ]rf(ul)?)\s+(?=\S)/i, ape:/^\s*(r[aâ]ul?|fluviul?|lac(ul)?|p[aâ]r[aâ]ul?|canalul|balta)\s+(?=\S)/i, orase:/^\s*(ora[sșş](ul)?|municipiul)\s+(?=\S)/i }, TM_SEA=/^\s*(marea|oceanul)\s+(?=\S)/i;
+function tmBare(cat, w){ const s=String(w||'').normalize('NFC'); return TM_KIND[cat]?s.replace(TM_KIND[cat],''):s; }
 let _tmIdx=null;
 function tmIndex(){
   if(_tmIdx) return _tmIdx; const ix={};
   TM_CATS.forEach(([k])=>{ const c=ix[k]={ map:new Map(), by:{}, other:new Map() };
-    TM_WORDS[k].split('|').forEach((part,rare)=>part.split(',').forEach(e=>{ const f=e.split('='); f.forEach((w,i)=>{ const key=tmFold(w); if(tmFirst(w)!==key[0]){ c.other.set(key,w); return; } if(!c.map.has(key)) c.map.set(key,f[0]); (c.by[key[0]]=c.by[key[0]]||[]).push({ w, key, id:f[0], rare:!!rare, alias:i>0 }); }); }));
+    TM_WORDS[k].split('|').forEach((part,rare)=>part.split(',').forEach(e=>{ const f=e.split('='); f.forEach((w,i)=>{ const n=tmBare(k,w), key=tmFold(n); if(tmFirst(n)!==key[0]){ c.other.set(key,w); return; } if(!c.map.has(key)) c.map.set(key,f[0]); (c.by[key[0]]=c.by[key[0]]||[]).push({ w, key, id:f[0], rare:!!rare, alias:i>0 }); }); }));
   });
   return _tmIdx=ix;
 }
@@ -10353,12 +10357,11 @@ function tmNear(a,b,max){
   for(let i=1;i<=a.length;i++){ const c=[i]; for(let j=1;j<=b.length;j++){ c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); if(pp&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) c[j]=Math.min(c[j],pp[j-2]+1); } pp=p; p=c; }
   return p[b.length]<=max;
 }
-const TM_BEFORE={ munti:/^\s*(mun[tțţ]ii|muntele|masivul|v[aâ]rful)\s+/i, ape:/^\s*(r[aâ]ul|fluviul|lacul|p[aâ]r[aâ]ul|marea|oceanul|balta)\s+/i, orase:/^\s*(ora[sșş]ul|municipiul)\s+/i };
 // What the app thinks of an answer: empty, letter (wrong first letter), ok (in the list) or ask (the players decide).
 function tmCheck(cat, letter, text, own){
   const raw=String(text||'').trim(); if(!tmFold(raw)) return { st:'empty' };
-  const c=tmIndex()[cat], tries=[raw]; if(TM_BEFORE[cat] && TM_BEFORE[cat].test(raw)) { const w=raw.replace(TM_BEFORE[cat],''); if(cat==='ape') tries.push(w); else tries[0]=c.map.has(tmFold(raw))?raw:w; }
-  const keys=tries.filter(w=>tmFirst(w)===letter).map(tmFold); if(!keys.length) return { st:'letter' };
+  const c=tmIndex()[cat], bare=tmBare(cat,raw), tries=[bare]; if(cat==='ape' && TM_SEA.test(bare)) tries.push(bare.replace(TM_SEA,''));
+  const keys=tries.filter(w=>tmFirst(w)===letter).map(tmFold); if(!keys.length) return bare!==raw.normalize('NFC') && tmFirst(raw)===letter ? { st:'letter', bare } : { st:'letter' };
   for(const k of keys) if(c.map.has(k)) return { st:'ok', id:c.map.get(k) };
   if(cat!=='nume') for(const k of keys) for(const e of [/ul$/,/le$/,/l$/,/ua$/]) if(e.test(k) && c.map.has(k.replace(e,''))) return { st:'ok', id:c.map.get(k.replace(e,'')) };
   // Typed without the mark: Sobolan is Șobolan, and that starts with Ș.
@@ -10403,6 +10406,7 @@ function tmSetup(){
       '<div class="gm-help">Stop the alphabet to get a letter. Then write seven words in Romanian that start with it: țară, oraș, munte, apă, plantă, animal, nume.<br>'+
         '• You don’t have to type ă, â, î, ș, ț inside a word: Somes counts as Someș.<br>'+
         '• Ș, Ț and Î are other letters than S, T and I: Șobolan doesn’t count for S.<br>'+
+        '• Only the name gives the letter: Lacul Roșu counts for R, Fluviul Galben for G. Seas and oceans keep their first word: Marea Neagră counts for M.<br>'+
         '• Who has all seven first says Stop, and both stop writing.<br>'+
         '• Expert always knows all seven, needs about 45 seconds and likes unusual words.<br>'+
         '• 20 points if only you have a right answer, 10 if both have different ones, 5 if both have the same.<br>'+
@@ -10487,7 +10491,7 @@ function tmSay(i,k,yes){
 function tmCheckView(o, top){
   const g=_tm.g, rows=tmJudge(), n=tmNames(), sum=[0,1].map(i=>rows.reduce((s,r)=>s+r.pts[i],0)), open=rows.reduce((s,r)=>s+r.a.filter(x=>x.st==='ask'&&x.dec==null).length,0);
   const cell=(r,i)=>{ const x=r.a[i]; let c='<div class="tm-c'+(x.ok?'':x.st==='ask'&&x.dec==null?' ask':' no')+'"><span class="tm-w">'+(x.w?escHtml(x.w):'–')+'</span><b>'+(x.st==='ask'&&x.dec==null?'?':r.pts[i])+'</b>';
-    if(x.st==='letter') c+='<small>'+(x.meant?escHtml(x.meant)+' starts with '+tmFirst(x.meant).toUpperCase()+', not '+g.letter.toUpperCase():'Doesn’t start with '+g.letter.toUpperCase())+'</small>'; else if(x.meant&&x.ok) c+='<small>Counted as '+escHtml(x.meant)+'</small>';
+    if(x.st==='letter') c+='<small>'+(x.bare?'Only the name counts: '+escHtml(x.bare):x.meant?escHtml(x.meant)+' starts with '+tmFirst(x.meant).toUpperCase()+', not '+g.letter.toUpperCase():'Doesn’t start with '+g.letter.toUpperCase())+'</small>'; else if(x.meant&&x.ok) c+='<small>Counted as '+escHtml(x.meant)+'</small>';
     if(x.asked) c+='<small>'+(x.dec==null?'The app doesn’t know it. Is it right?':x.dec?'You said it is right':'You said it is wrong')+'</small><span class="tm-yn"><button class="'+(x.dec===true?'on':'')+'" onclick="tmSay('+i+',\''+r.k+'\',true)">Right</button><button class="'+(x.dec===false?'on':'')+'" onclick="tmSay('+i+',\''+r.k+'\',false)">Wrong</button></span>';
     return c+'</div>'; };
   o.innerHTML=top+'<div class="tm-check"><div class="tm-sum"><span class="tm-l">'+g.letter.toUpperCase()+'</span><span>'+(g.why?escHtml(g.why)+' ':'')+(open?'Decide about '+open+(open>1?' words':' word')+' marked with ?':'This is the round’s score.')+'</span></div>'+
@@ -12343,7 +12347,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-24-tomapan-letters';
+const APP_BUILD='2026-12-24-tomapan-names';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
