@@ -77,6 +77,7 @@ node tests/quick-add.js                 # quick add in the + sheet
 node tests/notify.js                    # kinds off, quiet hours, morning summary (own copy, ~2 min)
 node tests/notify-when.js               # which notifications and when, settings page (own copy, ~1 min)
 node tests/touchpad-keyboard.js         # typing with Screen remote (own copy)
+node tests/paper-football.js            # Paper football: rules, whole games, screen (add "rules" for no server)
 node tests/secrets.js                   # debug pages never show a key; strong connector secret
 node --check server.js && node --check public/sw.js
 ```
@@ -174,3 +175,5 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   each with its own hours, weekdays and "later together / only in the app" (`notifyPlan`, HANDOFF). Screen remote has a visible
   text box, Live or Whole text (`rmKb*`, HANDOFF). He said typing didn't work on his iPhone; the cause was not confirmed
   (could not be reproduced in Chrome; suspects: the hidden box sat in a part that can't be selected, dictation was dropped).
+- Paper football 24 Dec 2026 (build 2026-12-24-paper-football): "Fotbal pe hârtie" in Games (`pf*`, HANDOFF §4), by the written
+  rules of the Romanian Wikipedia page he sent: 3 lines a move, penalties of 6 squares. Computer (3 levels) or two players.

@@ -1542,6 +1542,39 @@ select option:checked{background:#2E3A78;color:#fff}
 .bb-stats .tb-box b{font-size:16px}
 .bb-play{flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-start}
 .gm-wrap .bb-play canvas{touch-action:none}
+html[data-look="b"] .gm-steps button.on{color:var(--txt)}
+/* Paper football */
+.gm-tile.pf{background:linear-gradient(150deg,rgba(47,125,225,.16),rgba(var(--hi),.03))}
+.gm-tile.pf .gm-ic{background:rgba(47,125,225,.2);color:var(--txt)}
+html[data-look="b"] .gm-tile.pf .gm-ic{color:var(--txt)!important}
+.gm-steps.one{grid-template-columns:1fr}
+.gm-steps.one button{font-size:16px}
+.gm-go small{font-size:13px;font-weight:400;margin-left:4px}
+.pf-stats{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:520px;width:100%;margin:0 auto}
+.pf-who{flex-direction:row;align-items:center;justify-content:space-between;padding:6px 12px}
+.pf-who small{font-size:13px;color:var(--txt2);display:flex;align-items:center;gap:7px}
+.pf-who b{font-size:20px}
+.pf-who.on{border-color:var(--accent)}
+.pf-who.on small{color:var(--txt);font-weight:650}
+.pf-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.pf-say{flex:none;min-height:38px;display:grid;place-items:center;text-align:center;font-size:13.5px;line-height:1.35;color:var(--txt2);max-width:520px;margin:0 auto}
+.gm-wrap .pf-board svg,.gm-wrap .pf-board svg *{touch-action:none}
+.pf-board svg{display:block;cursor:pointer}
+.pf-board svg polyline,.pf-board svg path{fill:none}
+.pf-board svg *{vector-effect:non-scaling-stroke}
+.pf-grid path{stroke:var(--txt);stroke-width:1;opacity:.14}
+.pf-board .pf-mid{fill:var(--txt);opacity:.1}
+.pf-half{stroke:var(--txt2);stroke-width:1.5;stroke-dasharray:5 4}
+.pf-line{stroke:var(--txt);stroke-width:2.5;stroke-linecap:round}
+.pf-net{stroke-width:3;stroke-linejoin:round}
+.pf-ink{stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.pf-ink.pen{stroke-dasharray:7 5}
+.pf-ink.last{stroke-width:4;opacity:1}
+.pf-aim{stroke-width:2;stroke-dasharray:3 5;opacity:.55}
+.pf-aim.on{stroke-width:4;stroke-dasharray:none;opacity:.6}
+.pf-board .pf-ball{fill:var(--txt);stroke:var(--bg);stroke-width:2}
+.pf-fin{font-size:34px!important;font-weight:700;color:#fff!important;font-variant-numeric:tabular-nums}
+#pfUndo:disabled{opacity:.4}
 @media (max-width:360px){ .tb-cross{grid-template-columns:repeat(3,62px);grid-template-rows:repeat(2,56px)} .tb-b,.tb-cross .tb-b{width:62px;height:62px;font-size:27px} .tb-b.big{width:68px;height:68px} .tb-side{width:80px} }
 /* Sudoku */
 .sk-meta{margin-left:auto;font-size:13px;color:var(--txt2);font-variant-numeric:tabular-nums}
@@ -9672,7 +9705,7 @@ async function bwSave(){
 }
 function bwAlert(t){ const m=document.getElementById('bwMsg'); if(m) m.innerHTML='<span style="color:#fca5a5">'+escHtml(t)+'</span>'; }
 // ─── GAMES ───────────────────────────────────────────────
-// Blocks (Tetris-style), Sudoku, Hangman and Bubbles, full screen. No sound. Closing a game
+// Blocks (Tetris-style), Sudoku, Hangman, Bubbles and Paper football, full screen. No sound. Closing a game
 // throws it away (nothing is saved but your records, which the server keeps
 // so they're the same on every device).
 let _gm={ rec:null, view:'home' };
@@ -9705,11 +9738,11 @@ function openGames(){
 let _gmLastTouch=0;
 document.addEventListener('touchend', e=>{ if(!document.getElementById('gmWrap')) return; const now=Date.now(); if(now-_gmLastTouch<350 && !e.target.closest('input,select,textarea')) e.preventDefault(); _gmLastTouch=now; }, { passive:false });
 document.addEventListener('dblclick', e=>{ if(document.getElementById('gmWrap')) e.preventDefault(); });
-function gmClose(){ tbStop(); bbStop(); sdSave(); sdStop(); hgStop(); const o=document.getElementById('gmWrap'); if(o) o.remove(); unlockPageScroll(); _gm.view='home'; }
+function gmClose(){ tbStop(); bbStop(); pfStop(); sdSave(); sdStop(); hgStop(); const o=document.getElementById('gmWrap'); if(o) o.remove(); unlockPageScroll(); _gm.view='home'; }
 function gmTop(title, right, back){
   return '<div class="nt-top"><button class="pad-x" onclick="'+(back?'gmBack()':'gmClose()')+'" aria-label="'+(back?'Back to games':'Close')+'"><i class="ti '+(back?'ti-arrow-left':'ti-x')+'"></i></button><b>'+title+'</b>'+(right||'')+'</div>';
 }
-function gmBack(){ tbStop(); bbStop(); sdSave(); sdStop(); hgStop(); gmHome(); }
+function gmBack(){ tbStop(); bbStop(); pfStop(); sdSave(); sdStop(); hgStop(); gmHome(); }
 function gmHome(){
   const o=document.getElementById('gmWrap'); if(!o) return;
   _gm.view='home';
@@ -9725,6 +9758,8 @@ function gmHome(){
         '<span class="gm-rec">Wins <b>'+((r.hangman||{}).wins||0)+'</b>'+(hgSaved()?' · <b>a game to continue</b>':'')+'</span></button>'+
       '<button class="gm-tile bb" onclick="bbSetup()"><span class="gm-ic"><i class="ti ti-circles"></i></span><b>Bubbles</b><small>Aim, shoot and pop three of a colour</small>'+
         '<span class="gm-rec">Best · '+Object.entries(BB_LEVELS).map(([k,v])=>v.label+' <b>'+(((r.bubbles||{})[k]||{}).best||0).toLocaleString('en-GB')+'</b>').join(' · ')+'</span></button>'+
+      '<button class="gm-tile pf" onclick="pfSetup()"><span class="gm-ic"><i class="ti ti-ball-football"></i></span><b>Paper football</b><small>Fotbal pe hârtie · 3 lines a move, computer or two players</small>'+
+        '<span class="gm-rec">Won · '+['easy','medium','hard'].map(k=>PF_MODES[k]+' <b>'+(((r.paper||{})[k]||{}).won||0)+'</b>').join(' · ')+(pfSaved()?' · <b>a game to continue</b>':'')+'</span></button>'+
     '</div>';
 }
 
@@ -9961,6 +9996,295 @@ document.addEventListener('keydown', e=>{
 });
 // Leaving the app pauses the game.
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden && _tb && !_tb.over) tbPause(true); });
+
+// ════════ PAPER FOOTBALL ════════
+// "Fotbal pe hârtie", by the written rules on ro.wikipedia.org/wiki/Fotbal_pe_hârtie (numbers below are its
+// points). Field 14 × 22 squares, goals 4 wide (2.1). A move is exactly 3 lines, straight or diagonal, never
+// touching or crossing lines already drawn (3.1–3.3). A player who can't move is "closed": the other one takes
+// a penalty, 6 squares straight over any lines (4.1–4.7), bouncing off a side line (4.8–4.12). After a goal the
+// player who conceded starts again from a free point on the halfway line (5.5); when none is left the game ends.
+// Player 0 is at the bottom and scores at the top. This first part is only rules: tests/paper-football.js runs it.
+const PF_W=14, PF_H=22, PF_MID=11, PF_L=5, PF_R=9;                    // the posts are at x 5 and 9
+const PF_DIRS=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]];
+const pfN=(x,y)=>(y+1)*(PF_W+1)+x;                                    // y −1 and 23 are inside the goals
+const pfEnd=y=>y===0||y===PF_H;
+const pfMouth=(x,y)=>pfEnd(y) && x>PF_L && x<PF_R;                    // on the goal line, between the posts
+const pfPost=(x,y)=>pfEnd(y) && (x===PF_L||x===PF_R);
+const pfEdge=(x,y)=>x===0||x===PF_W||(pfEnd(y) && !pfMouth(x,y));     // side lines, end lines, posts
+const pfKey=(a,b)=>{ const i=pfN(a[0],a[1]), j=pfN(b[0],b[1]); return i<j?i*1000+j:j*1000+i; };
+function pfDiag(x,y,nx,ny){ return dxy(x,nx)&&dxy(y,ny) ? { c:(Math.min(y,ny)+1)*(PF_W+1)+Math.min(x,nx), b:(nx-x)===(ny-y)?1:2 } : null; function dxy(a,b){ return a!==b; } }
+function pfNew(starter){
+  const s={ v:new Array((PF_W+1)*(PF_H+3)).fill(0), d:new Array((PF_W+1)*(PF_H+3)).fill(0), ball:[PF_W/2,PF_MID], turn:starter?1:0, phase:'move', score:[0,0], used:[], red:[0,0], n:0 };
+  s.v[pfN(PF_W/2,PF_MID)]=1; s.opts=pfMoves(s,s.turn); return s;
+}
+function pfClone(s){ return { v:s.v.slice(), d:s.d.slice(), ball:s.ball, turn:s.turn, phase:s.phase, score:s.score.slice(), used:s.used.slice(), red:s.red.slice(), n:s.n, opts:s.opts }; }
+// Every allowed move of 3 lines. In order (3.4, 5.4): moves that keep off the outer lines; only if there are
+// none, moves that touch one on the way; only if there are none, those that put the ball in your own goal.
+function pfMoves(s,who){
+  const free=[], touch=[], own=[], up=who===0?PF_H:0;
+  const walk=(path,touched)=>{
+    const [x,y]=path[path.length-1];
+    for(const [dx,dy] of PF_DIRS){
+      const nx=x+dx, ny=y+dy;
+      const inGoal=(ny===-1||ny===PF_H+1);
+      if(inGoal ? !pfMouth(x,y) : (nx<0||nx>PF_W||ny<0||ny>PF_H)) continue;
+      if(s.v[pfN(nx,ny)]) continue;                                    // touches an old line
+      const g=pfDiag(x,y,nx,ny); if(g && (s.d[g.c]&(3-g.b))) continue; // crosses an old line
+      if(path.length===3 && path[1][0]===nx && path[1][1]===ny) continue;   // back over its own line
+      const p=path.concat([[nx,ny]]);
+      if(inGoal){ if(y===up) (touched?touch:free).push({ p, goal:who }); else own.push({ p, goal:1-who, own:true }); continue; }
+      const edge=pfEdge(nx,ny);
+      if(edge && (pfPost(nx,ny) || path.length===3)) continue;         // never a post; never end on an outer line
+      if(edge && pfEdge(x,y) && ((x===nx && (x===0||x===PF_W)) || (y===ny && pfEnd(y)))) continue;   // never along one
+      if(path.length===3) (touched?touch:free).push({ p }); else walk(p,touched||edge);
+    }
+  };
+  walk([s.ball],false);
+  return free.length?free:touch.length?touch:own;
+}
+// Every allowed penalty: at most one per direction.
+function pfPens(s,who){
+  const out=[], up=who===0?PF_H:0;
+  for(const [dx,dy] of PF_DIRS){
+    const p=[s.ball]; let ok=null;
+    const line=(nx,ny)=>{ if(s.used.includes(pfKey(p[p.length-1],[nx,ny]))) return false; p.push([nx,ny]); return true; };   // 4.7
+    for(let k=1;k<=6;k++){
+      const [x,y]=p[p.length-1], nx=x+dx, ny=y+dy;
+      if(ny===-1||ny===PF_H+1){ if(y===up && pfMouth(x,y) && line(nx,ny)) ok={ p, pen:true, goal:who }; break; }
+      if(nx<0||nx>PF_W||ny<0||ny>PF_H||!line(nx,ny)) break;
+      if(k===6){ if(!pfEdge(nx,ny)) ok={ p, pen:true }; break; }
+      if(pfEdge(nx,ny)){                                               // bounce off a side line after 3, 4 or 5 squares
+        const side=nx===0?0:nx===PF_W?1:-1;
+        if(side>=0 && dy && !pfEnd(ny) && k>=3 && !s.red[side] && !pfEdge(nx-dx,ny+dy) && line(nx-dx,ny+dy)) ok={ p, pen:true, side };
+        break;
+      }
+    }
+    if(ok) out.push(ok);
+  }
+  return out;
+}
+function pfRestarts(s,who){
+  const out=[];
+  for(let x=1;x<PF_W;x++) if(!s.v[pfN(x,PF_MID)]){ s.ball=[x,PF_MID]; s.v[pfN(x,PF_MID)]=1; if(pfMoves(s,who).length) out.push({ p:[[x,PF_MID]], restart:true }); s.v[pfN(x,PF_MID)]=0; }
+  return out;
+}
+// Plays m (one of s.opts) and works out what comes next.
+function pfPlay(s,m){
+  const who=s.turn, p=m.p;
+  if(m.restart){ s.ball=p[0]; s.v[pfN(p[0][0],p[0][1])]=1; s.phase='move'; s.opts=pfMoves(s,who); return s; }
+  for(let i=1;i<p.length;i++){
+    s.v[pfN(p[i][0],p[i][1])]=1;
+    const g=pfDiag(p[i-1][0],p[i-1][1],p[i][0],p[i][1]); if(g) s.d[g.c]|=g.b;
+    if(m.pen) s.used.push(pfKey(p[i-1],p[i]));
+  }
+  s.n++; s.ball=p[p.length-1];
+  if(m.goal!=null){
+    s.score[m.goal]++; s.turn=1-m.goal; s.used=[]; s.red=[0,0];
+    const at=s.ball; s.opts=pfRestarts(s,s.turn); s.ball=at; s.phase=s.opts.length?'restart':'over'; return s;
+  }
+  if(m.pen){ if(m.side!=null) s.red[m.side]=1; } else { s.used=[]; s.red=[0,0]; }
+  s.turn=1-who; s.phase='move'; s.opts=pfMoves(s,s.turn);
+  if(!s.opts.length){ s.turn=who; s.phase='pen'; s.opts=pfPens(s,who); if(!s.opts.length) s.phase='over'; }     // closed (4.2, 4.5, 6.2)
+  return s;
+}
+// How good a position is for player 0, in squares.
+function pfWorth(s){
+  let w=60*(s.score[0]-s.score[1]); const t=s.turn===0?1:-1;
+  if(s.phase==='over') return w*20;
+  if(s.phase==='restart') return w;
+  const [x,y]=s.ball, off=Math.max(0,Math.abs(x-PF_W/2)-1);
+  w+=Math.max(off,y)-Math.max(off,PF_H-y);                             // far from my goal, close to theirs
+  if(s.opts.some(m=>m.goal===s.turn)) return w+t*45;
+  return w+t*(s.phase==='pen'?9:s.opts.length<6?-3:2);
+}
+function pfSearch(s,depth,a,b,wide,until){
+  if(!depth || s.phase==='over' || s.phase==='restart') return pfWorth(s);
+  const max=s.turn===0;
+  let kids=s.opts.map(m=>{ const k=pfPlay(pfClone(s),m); return [pfWorth(k),k]; }).sort((x,y)=>max?y[0]-x[0]:x[0]-y[0]).slice(0,wide);
+  let best=max?-1e9:1e9;
+  for(const [,k] of kids){
+    if(Date.now()>until) throw 'time';
+    const v=pfSearch(k,depth-1,a,b,wide,until);
+    if(max){ best=Math.max(best,v); a=Math.max(a,v); } else { best=Math.min(best,v); b=Math.min(b,v); }
+    if(a>=b) break;
+  }
+  return best;
+}
+// The computer's choice: easy looks only at its own move and often picks the second best; medium also at
+// the answer; hard looks as many moves ahead as it can in under half a second.
+function pfThink(s,level){
+  if(s.phase==='restart'){ const o=s.opts.slice().sort((a,b)=>Math.abs(a.p[0][0]-PF_W/2)-Math.abs(b.p[0][0]-PF_W/2)); return o[Math.floor(Math.random()*Math.min(level==='easy'?o.length:3,o.length))]; }
+  const g=s.opts.find(m=>m.goal===s.turn); if(g) return g;
+  const sign=s.turn===0?1:-1;
+  let list=s.opts.map(m=>{ const k=pfPlay(pfClone(s),m); return { m, k, v:sign*pfWorth(k)+Math.random()*(level==='easy'?7:.6) }; }).sort((a,b)=>b.v-a.v);
+  if(level==='easy') return list[0].m;
+  const until=Date.now()+(level==='hard'?450:1500), wide=level==='hard'?14:10;
+  list=list.slice(0,level==='hard'?28:20);
+  for(let d=1; d<=(level==='hard'?6:1); d++){
+    try{ let top=-1e9; for(const c of list){ const v=sign*pfSearch(c.k,d,sign>0?top:-1e9,sign>0?1e9:-top,wide,until); c.w=v+Math.random()*.01; top=Math.max(top,v); } }
+    catch(e){ if(e!=='time') throw e; break; }
+    list.sort((a,b)=>b.w-a.w); list.forEach(c=>{ c.done=c.w; });
+  }
+  return list.reduce((a,b)=>(b.done??-1e9)>(a.done??-1e9)?b:a).m;
+}
+// ── end of the rules ──
+const PF_MODES={ easy:'Easy', medium:'Medium', hard:'Hard', two:'Two players' };
+const PF_PEN=['#2f7de1','#e5484d'];                 // two pens, blue and red, like on paper
+const PF_SAVE='org:pfGame';
+let _pf=null;                                       // { s, log, mode, path, aim, busy, msg }
+function pfMode(){ const m=gmPrefs().pfMode; return PF_MODES[m]?m:'easy'; }
+function pfName(i){ return _pf.mode==='two'?(i?'Red':'Blue'):(i?'Computer':'You'); }
+function pfSaved(){ try{ const g=JSON.parse(localStorage.getItem(PF_SAVE)||'null'); return g && g.s && Array.isArray(g.s.opts) && g.s.v.length===(PF_W+1)*(PF_H+3) && PF_MODES[g.mode] && g.s.phase!=='over' ? g : null; }catch(e){ return null; } }
+function pfSave(){ try{ if(!_pf||_pf.s.phase==='over') localStorage.removeItem(PF_SAVE); else localStorage.setItem(PF_SAVE, JSON.stringify({ s:_pf.s, log:_pf.log, mode:_pf.mode })); }catch(e){} }
+function pfStop(){ if(_pf) clearTimeout(_pf.timer); _pf=null; }
+function pfPick(k){ const p=gmPrefs(); p.pfMode=k; gmSavePrefs(p); pfSetup(); }
+function pfSetup(){
+  const o=document.getElementById('gmWrap'); if(!o) return;
+  pfStop(); _gm.view='pfsetup';
+  const md=pfMode(), r=(_gm.rec||{}).paper||{}, sv=pfSaved(), btn=k=>'<button class="'+(k===md?'on':'')+'" onclick="pfPick(\''+k+'\')">'+PF_MODES[k]+'</button>';
+  o.innerHTML=gmTop('Paper football','',true)+
+    '<div class="gm-setup">'+
+      (sv?'<button class="btn gm-go" onclick="pfStart(true)"><i class="ti ti-player-play"></i> Continue '+sv.s.score[0]+'–'+sv.s.score[1]+' <small>('+PF_MODES[sv.mode]+')</small></button>':'')+
+      '<div class="gm-q">Play against the computer</div><div class="gm-steps three">'+['easy','medium','hard'].map(btn).join('')+'</div>'+
+      '<div class="gm-q">Or two people on this device</div><div class="gm-steps one">'+btn('two')+'</div>'+
+      '<button class="btn acc gm-go" onclick="pfStart()"><i class="ti ti-player-play"></i> '+(sv?'New game':'Start')+'</button>'+
+      '<div class="gm-recs">'+['easy','medium','hard'].map(k=>'<span>'+PF_MODES[k]+' <b>'+((r[k]||{}).won||0)+'</b> won of <b>'+((r[k]||{}).played||0)+'</b></span>').join('')+'</div>'+
+      '<div class="gm-help">Get the ball into the goal at the top. Tap or slide towards where the ball should go; let go to draw the line.<br>'+
+        '• A move is 3 lines, straight or diagonal. They may not touch or cross the lines of earlier moves.<br>'+
+        '• If you leave the other player no move, they are closed and you take a penalty: 6 squares in a straight line, over any lines.<br>'+
+        '• After a goal, whoever conceded starts again from a free point on the halfway line. When no free point is left, the game ends and the most goals win.<br>'+
+        'The first move changes sides every game. An unfinished game is kept on this device. On a keyboard: 1 to 9 as on the number pad, Backspace takes back a line.</div>'+
+    '</div>';
+}
+function pfStart(cont){
+  const sv=cont?pfSaved():null, p=gmPrefs();
+  clearTimeout(_pf&&_pf.timer);
+  if(sv) _pf={ s:sv.s, log:sv.log||[], mode:sv.mode };
+  else { const st=p.pfNext?1:0; p.pfNext=!st; gmSavePrefs(p); _pf={ s:pfNew(st), log:[], mode:pfMode() }; }
+  Object.assign(_pf,{ path:[_pf.s.ball], aim:null, busy:false, msg:'', draw:null });
+  _gm.view='pf'; pfLayout(); pfNext();
+}
+function pfLayout(){
+  const o=document.getElementById('gmWrap'); if(!o||!_pf) return;
+  const box=i=>'<div class="tb-box pf-who" id="pfWho'+i+'"><small><i class="pf-dot" style="background:'+PF_PEN[i]+'"></i>'+pfName(i)+'</small><b id="pfGoals'+i+'"></b></div>';
+  o.innerHTML=gmTop('Paper football','<button class="pad-ic" id="pfUndo" onclick="pfUndo()" aria-label="Take back a line"><i class="ti ti-arrow-back-up"></i></button>',true)+
+    '<div class="pf-stats">'+box(0)+box(1)+'</div><div class="pf-say" id="pfSay" role="status"></div>'+
+    '<div class="bb-play"><div class="tb-board pf-board"><svg id="pfSvg" viewBox="-0.5 -1.4 15 24.8" aria-label="Football field: tap or slide towards where the ball should go"></svg><div class="tb-over" id="pfOver" hidden></div></div></div>';
+  const play=o.querySelector('.bb-play'), sv=document.getElementById('pfSvg'), k=Math.min((play.clientWidth-4)/15,(play.clientHeight-4)/24.8,34);
+  sv.style.width=Math.floor(15*k)+'px'; sv.style.height=Math.floor(24.8*k)+'px';
+  const pt=e=>{ const b=sv.getBoundingClientRect(); return [(e.clientX-b.left)*15/b.width-0.5, PF_H-((e.clientY-b.top)*24.8/b.height-1.4)]; };
+  const aim=e=>{ const a=pfAim(...pt(e)); if(JSON.stringify(a)!==JSON.stringify(_pf.aim)){ _pf.aim=a; pfDraw(); } };
+  let down=false;
+  sv.addEventListener('pointerdown', e=>{ e.preventDefault(); if(!pfMine()) return; down=true; try{ sv.setPointerCapture(e.pointerId); }catch(_){} aim(e); });
+  sv.addEventListener('pointermove', e=>{ if(_pf && pfMine() && (down||e.pointerType==='mouse')) aim(e); });
+  sv.addEventListener('pointerup', e=>{ if(!_pf||!down) return; down=false; if(!pfMine()) return; aim(e); const a=_pf.aim; _pf.aim=null; if(a) pfLine(a); else pfDraw(); });
+  sv.addEventListener('pointercancel', ()=>{ down=false; if(_pf){ _pf.aim=null; pfDraw(); } });
+  sv.addEventListener('contextmenu', e=>e.preventDefault());
+  for(const t of ['touchstart','touchmove']) sv.addEventListener(t, e=>{ if(e.cancelable) e.preventDefault(); }, { passive:false });
+  pfDraw();
+}
+function pfMine(){ return !!_pf && !_pf.busy && _pf.s.phase!=='over' && (_pf.mode==='two'||_pf.s.turn===0); }
+// The points the next line may go to: only those that lead to a complete allowed move.
+function pfHere(){ return _pf.path[_pf.path.length-1]; }
+function pfFits(){ const n=_pf.path.length; return _pf.s.opts.filter(m=>_pf.path.every((q,i)=>m.p[i]&&m.p[i][0]===q[0]&&m.p[i][1]===q[1]) && m.p.length>n); }
+function pfTargets(){
+  if(_pf.s.phase==='restart') return _pf.s.opts.map(m=>m.p[0]);
+  const seen={}; for(const m of pfFits()){ const q=m.p[_pf.path.length]; seen[q]=q; } return Object.values(seen);
+}
+// Where a finger at (x,y) points: the closest allowed direction, so nobody has to hit a tiny dot.
+function pfAim(x,y){
+  const t=pfTargets(); if(!t.length) return null;
+  if(_pf.s.phase==='restart') return t.reduce((a,b)=>Math.abs(b[0]-x)<Math.abs(a[0]-x)?b:a);
+  const [bx,by]=pfHere(), dx=x-bx, dy=y-by, far=Math.hypot(dx,dy); if(far<0.45) return null;
+  let best=null, top=Math.cos(Math.PI/4);
+  for(const q of t){ const vx=q[0]-bx, vy=q[1]-by, c=(vx*dx+vy*dy)/(Math.hypot(vx,vy)*far); if(c>top){ top=c; best=q; } }
+  return best;
+}
+function pfLine(q){
+  const s=_pf.s;
+  if(s.phase==='restart') return pfDo(s.opts.find(m=>m.p[0][0]===q[0]));
+  _pf.path.push(q); _pf.msg='';
+  if(s.phase==='pen') return pfDo(pfFits()[0], 1);
+  const done=s.opts.find(m=>m.p.length===_pf.path.length && m.p.every((a,i)=>a[0]===_pf.path[i][0]&&a[1]===_pf.path[i][1]));
+  if(done) pfDo(done, done.p.length-1); else pfDraw();
+}
+function pfUndo(){ if(pfMine() && _pf.path.length>1){ _pf.path.pop(); pfDraw(); } }
+// Draws the move line by line (at once with reduced motion), then plays it.
+function pfDo(m, from){
+  const g=_pf; g.busy=true; g.path=[g.s.ball]; g.aim=null;
+  const n=m.p.length-1, step=k=>{
+    if(_pf!==g) return;
+    if(!m.restart && k<n && !BB_RM()){ g.draw=m.p.slice(0,k+1); pfDraw(); g.timer=setTimeout(()=>step(k+1), m.pen?110:260); return; }
+    pfFinish(m);
+  };
+  step(from!=null?from:0);
+}
+function pfFinish(m){
+  const g=_pf, s=g.s, who=s.turn, was=s.phase;
+  g.draw=null; g.log.push({ w:who, p:m.p, ...(m.pen?{ pen:1 }:{}), ...(m.restart?{ start:1 }:{}) });
+  pfPlay(s,m); g.path=[s.ball]; g.busy=false;
+  const you=g.mode!=='two', nm=pfName(who), other=pfName(1-who);
+  g.msg = m.own ? (you&&!who?'Own goal: you had no other move.':'Own goal by '+(you?'the computer':nm)+'.')
+    : m.goal!=null ? (you?(who?'Goal for the computer.':'Goal!'):'Goal for '+nm+'!')
+    : s.phase==='pen' ? (you?(who?'You are closed: the computer takes a penalty.':'The computer is closed'+(was==='pen'?' again':'')+'!'):other+' is closed!') : '';
+  pfSave();
+  if(s.phase==='over') return pfOver();
+  pfNext();
+}
+function pfNext(){
+  const g=_pf; pfDraw(); if(g.s.phase==='over') return;
+  if(g.mode!=='two' && g.s.turn===1){
+    g.busy=true; pfDraw();
+    g.timer=setTimeout(()=>{ if(_pf!==g) return; const m=pfThink(g.s,g.mode); pfDo(m); }, g.msg?1100:350);
+  }
+}
+async function pfOver(){
+  const g=_pf, [a,b]=g.s.score; pfDraw();
+  const ov=document.getElementById('pfOver'); if(!ov) return;
+  const t=g.mode==='two'?(a===b?'A draw':(a>b?'Blue':'Red')+' wins'):(a===b?'A draw':a>b?'You win':'The computer wins');
+  ov.innerHTML='<b>'+t+'</b><span class="pf-fin">'+a+'–'+b+'</span><span>'+(g.log.length&&g.log[g.log.length-1].pen&&g.log[g.log.length-1].p.length&&Math.abs(g.s.ball[1]-PF_MID)<=PF_MID?'No way out from here, even with a penalty.':'No free point is left on the halfway line.')+'</span>'+
+    '<button class="btn acc" onclick="pfStart()"><i class="ti ti-refresh"></i> Play again</button><button class="btn" onclick="pfSetup()">Back</button>';
+  ov.hidden=false;
+  if(g.mode!=='two') await gmPostRec('paper',{ level:g.mode, us:a, them:b });
+}
+function pfSayText(){
+  const g=_pf, s=g.s; if(s.phase==='over') return 'Full time';
+  const mine=g.mode==='two'||s.turn===0, nm=g.mode==='two'?pfName(s.turn)+': ':'', pre=g.msg?g.msg+' ':'';
+  if(!mine) return g.msg||(g.draw?'The computer plays':'The computer is thinking…');
+  if(s.phase==='pen') return pre+nm+(g.mode==='two'?'penalty':'Penalty')+', choose a direction.';
+  if(s.phase==='restart') return pre+nm+(g.mode==='two'?'choose':'Choose')+' a free point on the halfway line.';
+  const left=4-g.path.length; return pre+nm+(g.path.length===1?(g.mode==='two'?'your':'Your')+' move, 3 lines':left+(left===1?' line':' lines')+' left');
+}
+function pfDraw(){
+  const g=_pf, sv=document.getElementById('pfSvg'); if(!g||!sv) return;
+  const s=g.s, Y=y=>PF_H-y, P=(p,cls,c)=>'<polyline class="'+cls+'" points="'+p.map(q=>q[0]+','+Y(q[1])).join(' ')+'"'+(c!=null?' stroke="'+PF_PEN[c]+'"':'')+'/>';
+  let h='<g class="pf-grid">'; for(let x=0;x<=PF_W;x++) h+='<path d="M'+x+' 0V'+PF_H+'"/>'; for(let y=0;y<=PF_H;y++) h+='<path d="M0 '+y+'H'+PF_W+'"/>';
+  for(const y of [-1,PF_H]) h+='<path d="M'+PF_L+' '+(y+0.5)+'H'+PF_R+'M6 '+y+'v1M7 '+y+'v1M8 '+y+'v1"/>';
+  h+='</g><rect class="pf-mid" x="6" y="10" width="2" height="2"/><path class="pf-half" d="M0 '+PF_MID+'H'+PF_W+'M'+PF_L+' 0H'+PF_R+'M'+PF_L+' '+PF_H+'H'+PF_R+'"/>'+
+    '<path class="pf-line" d="M'+PF_L+' 0H0V'+PF_H+'H'+PF_L+'M'+PF_R+' 0H'+PF_W+'V'+PF_H+'H'+PF_R+'"/>'+
+    '<path class="pf-net" stroke="'+PF_PEN[1]+'" d="M'+PF_L+' 0V-1H'+PF_R+'V0"/><path class="pf-net" stroke="'+PF_PEN[0]+'" d="M'+PF_L+' '+PF_H+'v1H'+PF_R+'v-1"/>';
+  g.log.forEach((m,i)=>{ if(!m.start) h+=P(m.p,'pf-ink'+(m.pen?' pen':'')+(i===g.log.length-1?' last':''),m.w); else h+='<circle class="pf-start" cx="'+m.p[0][0]+'" cy="'+Y(m.p[0][1])+'" r=".16" fill="'+PF_PEN[m.w]+'"/>'; });
+  const mine=pfMine(), now=g.draw||g.path;
+  if(now.length>1) h+=P(now,'pf-ink last',s.turn);
+  if(mine){
+    const t=pfTargets(), a=g.aim, from=pfHere();
+    if(s.phase==='pen') for(const m of s.opts){ const on=a&&m.p[1][0]===a[0]&&m.p[1][1]===a[1]; h+=P(m.p,'pf-aim'+(on?' on':''),s.turn); const e=m.p[m.p.length-1]; h+='<circle class="pf-to" cx="'+e[0]+'" cy="'+Y(e[1])+'" r=".2" fill="'+PF_PEN[s.turn]+'"/>'; }
+    else { if(a && s.phase==='move') h+=P([from,a],'pf-aim on',s.turn);
+      for(const q of t){ const on=a&&q[0]===a[0]&&q[1]===a[1]; h+='<circle class="pf-to" cx="'+q[0]+'" cy="'+Y(q[1])+'" r="'+(on?.32:.2)+'" fill="'+PF_PEN[s.turn]+'"/>'; } }
+  }
+  if(s.phase!=='restart'){ const b=now[now.length-1]; h+='<circle class="pf-ball" cx="'+b[0]+'" cy="'+Y(b[1])+'" r=".34"/>'; }
+  sv.innerHTML=h;
+  for(const i of [0,1]){ document.getElementById('pfGoals'+i).textContent=s.score[i]; document.getElementById('pfWho'+i).classList.toggle('on',s.phase!=='over'&&s.turn===i); }
+  const say=document.getElementById('pfSay'), txt=pfSayText(); if(say.textContent!==txt) say.textContent=txt;
+  document.getElementById('pfUndo').disabled=!(mine&&g.path.length>1);
+}
+document.addEventListener('keydown', e=>{
+  if(_gm.view!=='pf' || !pfMine() || e.ctrlKey || e.metaKey || e.altKey) return;
+  if(e.key==='Backspace'){ e.preventDefault(); return pfUndo(); }
+  const k='1234567890'.indexOf(e.key); if(k<0||k>8||k===4||_pf.s.phase==='restart') return;
+  const [x,y]=pfHere(), q=pfTargets().find(t=>Math.sign(t[0]-x)===k%3-1 && Math.sign(t[1]-y)===Math.floor(k/3)-1);
+  if(q){ e.preventDefault(); pfLine(q); }
+});
 
 // ════════ BUBBLES ════════
 // Aim with your finger and let go to shoot. Three or more bubbles of one colour that touch
@@ -11794,7 +12118,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-23-notify-when-keyboard';
+const APP_BUILD='2026-12-24-paper-football';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and

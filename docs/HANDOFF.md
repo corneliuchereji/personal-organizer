@@ -131,7 +131,7 @@ bump the SW `CACHE` whenever `sw.js` changes. Plain, friendly English — Cornel
 **Widgets launcher** (built-ins + user links)
 Bible reading plan · Life timer · Giving · Concerts (followed artists, Europe, Ticketmaster key) ·
 Shopping list · Trading bot · Currency (BNR rates + converter) · Worship schedule (monthly team plan read into
-the calendar) · Dev tracker · Games (Blocks, Sudoku, Hangman; records saved server-side) · Notes (PIN / Face ID,
+the calendar) · Dev tracker · Games (Blocks, Sudoku, Hangman, Bubbles, Paper football; records saved server-side) · Notes (PIN / Face ID,
 images) · Smart plugs (Shelly cloud: switch, timers, schedules) · Screen remote · World clocks ·
 Public holidays.
 
@@ -159,6 +159,13 @@ reminder for something that starts before it could be sent comes at once. The bo
 `d.bot.summary` (same as in the bot widget); air has `airAt`. Tests he taps and the morning summary pass `{always:true}`.
 Only reminders, bot alerts and share alerts are in the bell. New push senders: pass `opts.kind`, add the kind to
 `NOTIFY_KINDS`, `NOTIFY_SAMPLES` and the page's `NOTIFY_GROUPS`. Tests: `tests/notify.js`, `tests/notify-when.js`.
+
+**Paper football** (24 Dec 2026): rules follow ro.wikipedia.org "Fotbal pe hârtie" (the text; its two small pictures show
+another version, with bounces). `pfNew/pfMoves/pfPens/pfPlay` are only rules (no page), up to "end of the rules", so the test
+runs them alone. `s.opts` always holds every allowed move; the screen only offers steps that lead to one of them. Where the
+page is unclear: a goal needs a line across the goal line; a move may cross its own line but not those of earlier moves; a
+penalty that would be an own goal isn't offered. Unfinished game: `org:pfGame` on the device; results: `games.paper.<level>`
+{won, drawn, played, best}. Test: `tests/paper-football.js`.
 
 **Typing with Screen remote** (23 Dec 2026): a visible box above the phone's keyboard (`rmKb*`). Live: after every change
 the box is compared with what was sent (`_pad.kbSent`) and only the difference goes (Backspaces, then text), so letters,
