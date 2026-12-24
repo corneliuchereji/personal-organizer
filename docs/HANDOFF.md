@@ -163,6 +163,9 @@ Only reminders, bot alerts and share alerts are in the bell. New push senders: p
 **Paper football** (24 Dec 2026): the version he drew himself: one line at a time; landing on a point that already has a line,
 or on the wall, bounces (draw again); lines may cross, never run along the wall; no line left = goal for the other player.
 No line is ever drawn twice, but every dot may be used again, crossing lines (he confirmed it with a path over used dots).
+A line that crosses a drawn line also lets the player go again, even at an empty dot (`s.cross`, `pfCut`, `pfAgain`; from two
+screenshots he sent on 24 Dec; start screen "If your line crosses another line: Go again / No extra line", pref `pfCross`, Go again
+is normal; about 35 turns a game). `s.d` holds the drawn lines. Ring = go again, full dot = the turn ends there.
 The start screen also has "Lines from earlier turns: Closed / Can be used again" (`s.open`, pref `pfOld`, Closed is normal).
 Open makes it a race: whoever starts and goes straight wins in 21 turns, nothing can be blocked (measured); Closed is the
 tactical game (about 70 turns). (The first build that day used the written rules of ro.wikipedia.org "Fotbal pe hârtie", 3 lines a move; he

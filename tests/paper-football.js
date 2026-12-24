@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path');
 let fails = 0; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails++; };
 const src = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
-const F = new Function(src.slice(src.indexOf('// ════════ PAPER FOOTBALL'), src.indexOf('// ── end of the rules')) + ';return {pfNew,pfClone,pfTo,pfStep,pfThink,pfWay,pfN};')();
+const F = new Function(src.slice(src.indexOf('// ════════ PAPER FOOTBALL'), src.indexOf('// ── end of the rules')) + ';return {pfAgain,pfNew,pfClone,pfTo,pfStep,pfThink,pfWay,pfN};')();
 const P = t => t.trim().split(/\s+/).map(q => q.split(',').map(Number)), can = (s, x, y) => F.pfTo(s).some(q => q[0] === x && q[1] === y);
 // Draws old lines on the field, puts the ball somewhere and gives player 0 the turn.
 const field = (ball, ...lines) => { const s = F.pfNew(0); for (const l of lines) { s.ball = P(l)[0]; s.v[F.pfN(...s.ball)] = 1; for (const q of P(l).slice(1)) { s.won = null; F.pfStep(s, q); } } s.ball = ball; s.turn = 0; s.won = null; return s; };
@@ -22,33 +22,42 @@ const walk = (s, l) => P(l).map(q => { if (!can(s, ...q)) return 'NOT ALLOWED ' 
   // His path in the picture with A, B and C: along the upper dots, crossing a red line, no line used twice.
   s = F.pfNew(0); walk(s, '7,10 8,11 8,10 9,11 9,10 9,9'); check(walk(s, '8,10') === 'again' && !can(s, 8, 11) && !can(s, 9, 11) && can(s, 7, 11) && can(s, 9, 10) && can(s, 7, 10), 'gray dots without a line to the ball are available');
   check(walk(s, '7,11 8,11 9,11') === 'again again again', 'his path A, B, B: three bounces along the upper dots');
+  // His two screenshots: he crossed a red line to an empty dot and wanted to go on (yellow: where he was, green: where to).
+  for (const cross of [true, false]) {
+    const a = F.pfNew(1, false, cross); a.ball = [7, 7]; walk(a, '8,6 8,7 9,6 8,6'); const ra = F.pfAgain(a, [9, 7]), wa = walk(a, '9,7');
+    const b = F.pfNew(0, false, cross); b.ball = [0, 15]; walk(b, '1,16 2,15'); b.ball = [1, 15]; b.v[F.pfN(1, 15)] = 1; b.turn = 0; const rb = F.pfAgain(b, [2, 16]), wb = walk(b, '2,16');
+    check(ra === cross && rb === cross && wa === (cross ? 'again' : 'next') && wb === wa && (!cross || (a.turn === 0 && can(a, 9, 8) && b.turn === 0 && can(b, 2, 17) && can(b, 3, 16))), cross ? 'his two screenshots: after crossing a line he goes on, up and to the right' : 'choice "No extra line": the empty dot ends the turn');
+  }
   s = field([1, 11]); check(walk(s, '0,12') === 'again' && !can(s, 0, 13) && !can(s, 0, 11) && F.pfTo(s).length === 2, 'the wall bounces; no line along it');
   s = field([6, 21]); check(walk(s, '5,22 6,23') === 'again goal0', 'post, then into the goal'); s = field([7, 21]); check(walk(s, '7,22 7,23') .startsWith('next'), 'the open goal line is an ordinary point, not a wall');
   s = field([7, 0]); s.turn = 0; check(walk(s, '7,-1') === 'own1', 'into your own goal counts for the other player');
   s = field([1, 1]); check(walk(s, '0,0') === 'stuck1', 'the corner: no line left, goal for the other player');
 }
 // The referee: the rules again, from the drawn lines only.
-const referee = (segs, pts, a, b) => {
+const referee = (segs, pts, a, b, all) => {
   const bad = [], k = [a, b].map(String).sort().join('|'), wall = q => q[0] === 0 || q[0] === 14 || ((q[1] === 0 || q[1] === 22) && (q[0] <= 5 || q[0] >= 9));
   if (Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) !== 1) bad.push('not one square'); if (segs.has(k)) bad.push('line drawn twice');
   const goal = b[1] < 0 || b[1] > 22; if (b[0] < 0 || b[0] > 14) bad.push('outside');
   if (goal && !(Math.min(a[0], b[0]) >= 5 && Math.max(a[0], b[0]) <= 9 && !(a[0] === b[0] && (a[0] === 5 || a[0] === 9)))) bad.push('through the net');
   if (!goal && ((a[0] === b[0] && (a[0] === 0 || a[0] === 14)) || (a[1] === b[1] && (a[1] === 0 || a[1] === 22) && wall(a) && wall(b)))) bad.push('along the wall');
-  const again = !goal && (pts.has(String(b)) || wall(b)); segs.add(k); pts.add(String(b)); return { bad: bad.join(', '), goal, again };
+  const cut = all && a[0] !== b[0] && a[1] !== b[1] && all.has([[a[0], b[1]], [b[0], a[1]]].map(String).sort().join('|')); if (all) all.add(k); const again = !goal && !!(pts.has(String(b)) || wall(b) || cut); segs.add(k); pts.add(String(b)); return { bad: bad.join(', '), goal, again };
 };
-const game = (lv, starter, open) => {
-  const s = F.pfNew(starter, open), segs = new Set(), pts = new Set(['7,11']); let n = 0, slow = 0, wrong = '', longest = 0;
+const game = (lv, starter, open, cross) => {
+  const s = F.pfNew(starter, open, cross), all = cross ? new Set() : null, segs = new Set(), pts = new Set(['7,11']); let n = 0, slow = 0, wrong = '', longest = 0;
   while (s.won == null && n++ < 500) {
     if (open) segs.clear(); const who = s.turn, t = Date.now(), p = F.pfThink(s, lv[who]); slow = Math.max(slow, Date.now() - t); longest = Math.max(longest, p.length - 1);
     if (String(p[0]) !== String(s.ball)) wrong = 'not from the ball';
-    for (let i = 1; i < p.length; i++) { if (s.won != null || s.turn !== who) { wrong = wrong || 'too long'; break; } const r = referee(segs, pts, p[i - 1], p[i]); wrong = wrong || r.bad; F.pfStep(s, p[i]); if (s.won == null && (s.turn === who) !== r.again) wrong = wrong || 'bounce'; if (r.goal && s.won !== (p[i][1] > 22 ? 0 : 1)) wrong = wrong || 'goal side'; }
+    for (let i = 1; i < p.length; i++) { if (s.won != null || s.turn !== who) { wrong = wrong || 'too long'; break; } const r = referee(segs, pts, p[i - 1], p[i], all); wrong = wrong || r.bad; F.pfStep(s, p[i]); if (s.won == null && (s.turn === who) !== r.again) wrong = wrong || 'bounce'; if (r.goal && s.won !== (p[i][1] > 22 ? 0 : 1)) wrong = wrong || 'goal side'; }
     if (s.won == null && s.turn === who) wrong = wrong || 'stopped while bouncing';
   }
   return { s, n, slow, wrong, longest };
 };
-const series = (a, b, N, open) => { const r = { w: 0, n: 0, slow: 0, bad: '', longest: 0, how: {} }; for (let i = 0; i < N; i++) { const me = i % 2, g = game(me ? [b, a] : [a, b], i >> 1 & 1, open); if (g.s.won === me) r.w++; r.how[g.s.how] = (r.how[g.s.how] || 0) + 1; r.n += g.n / N; r.slow = Math.max(r.slow, g.slow); r.longest = Math.max(r.longest, g.longest); r.bad = r.bad || g.wrong || (g.s.won == null ? 'not finished' : ''); } return r; };
+const series = (a, b, N, open, cross) => { const r = { w: 0, n: 0, slow: 0, bad: '', longest: 0, how: {} }; for (let i = 0; i < N; i++) { const me = i % 2, g = game(me ? [b, a] : [a, b], i >> 1 & 1, open, cross); if (g.s.won === (i >> 1 & 1)) r.first = (r.first || 0) + 1; if (g.s.won === me) r.w++; r.how[g.s.how] = (r.how[g.s.how] || 0) + 1; r.n += g.n / N; r.slow = Math.max(r.slow, g.slow); r.longest = Math.max(r.longest, g.longest); r.bad = r.bad || g.wrong || (g.s.won == null ? 'not finished' : ''); } return r; };
 {
   let r = series('medium', 'easy', 20); check(!r.bad && r.w >= 13, `Medium against Easy: won ${r.w} of 20, about ${Math.round(r.n)} turns, longest turn ${r.longest} lines, slowest ${r.slow} ms, ${JSON.stringify(r.how)} ${r.bad}`);
+  r = series('medium', 'easy', 20, false, true); check(!r.bad && r.w >= 13, `Crossing goes again, Medium against Easy: won ${r.w} of 20, starter won ${r.first}, about ${Math.round(r.n)} turns, longest turn ${r.longest} lines, slowest ${r.slow} ms, ${JSON.stringify(r.how)} ${r.bad}`);
+  r = series('hard', 'medium', 2, false, true); check(!r.bad && r.slow < 1500, `Crossing goes again, Hard against Medium: won ${r.w} of 2, about ${Math.round(r.n)} turns, slowest ${r.slow} ms ${r.bad}`);
+  r = series('medium', 'easy', 6, true, true); check(!r.bad, `Both choices on: about ${Math.round(r.n)} turns, slowest ${r.slow} ms ${r.bad}`);
   r = series('medium', 'easy', 20, true); check(!r.bad && r.w >= 11, `Old lines open, Medium against Easy: won ${r.w} of 20, about ${Math.round(r.n)} turns, longest turn ${r.longest} lines, slowest ${r.slow} ms, ${JSON.stringify(r.how)} ${r.bad}`);
   r = series('hard', 'medium', 2, true); check(!r.bad && r.slow < 1500, `Old lines open, Hard against Medium: won ${r.w} of 2, about ${Math.round(r.n)} turns, slowest ${r.slow} ms ${r.bad}`);
   const N = +process.env.HARD || 2; r = series('hard', 'medium', N); check(!r.bad && r.w >= N / 2 && r.slow < 1500, `Hard against Medium: won ${r.w} of ${N}, about ${Math.round(r.n)} turns, slowest ${r.slow} ms, ${JSON.stringify(r.how)} ${r.bad}`);
@@ -56,7 +65,7 @@ const series = (a, b, N, open) => { const r = { w: 0, n: 0, slow: 0, bad: '', lo
 {
   // Crowded fields: lines drawn at random, so turns become long chains of bounces. The computer must always answer.
   let n = 0, slow = 0, long = 0, bad = '';
-  for (let g = 0; g < 150 && !bad; g++) { const s = F.pfNew(g % 2, g % 3 > 0); for (let i = 0; i < 40 + g * 3 && s.won == null; i++) { const t = F.pfTo(s).filter(q => q[1] > 3 && q[1] < 19 && q[0] > 2 && q[0] < 12), q = t[Math.floor(Math.random() * t.length)]; if (!q) break; F.pfStep(s, q); }
+  for (let g = 0; g < 150 && !bad; g++) { const s = F.pfNew(g % 2, g % 3 > 0, g % 4 > 1); for (let i = 0; i < 40 + g * 3 && s.won == null; i++) { const t = F.pfTo(s).filter(q => q[1] > 3 && q[1] < 19 && q[0] > 2 && q[0] < 12), q = t[Math.floor(Math.random() * t.length)]; if (!q) break; F.pfStep(s, q); }
     if (s.won != null) continue; for (const lv of ['easy', 'medium']) { const t = Date.now(), k = F.pfClone(s); try { const p = F.pfThink(s, lv); for (const q of p.slice(1)) F.pfStep(k, q); if (k.won == null && k.turn === s.turn) bad = 'unfinished turn'; long = Math.max(long, p.length - 1); } catch (e) { bad = e.message; } slow = Math.max(slow, Date.now() - t); n++; } }
   // Every point around the ball bounces: no turn is shorter than 4 (then 5) lines, more than Easy first looks at.
   for (const r of [3, 4]) for (const lv of ['easy', 'medium', 'hard']) { const s = F.pfNew(0); for (let x = 7 - r; x <= 7 + r; x++) for (let y = 11 - r; y <= 11 + r; y++) s.v[F.pfN(x, y)] = 1; const t = Date.now(); try { const p = F.pfThink(s, lv); if (p.length - 1 < r + 1) bad = 'too short'; } catch (e) { bad = lv + ': ' + e.message; } slow = Math.max(slow, Date.now() - t); n++; }
@@ -93,6 +102,7 @@ const URL = 'http://localhost:' + (process.env.PORT || 8790) + '/', OUT = path.j
     await p.click('#pfUndo'); s = await st(); check(s.ball === '8,11' && s.lines === 0 && s.turn === t0, `${name}: a bounce can be taken back`);
     await press(7, 11); await press(7, 8); s = await st(); check(s.ball === '7,10' && s.turn === 1 - t0, `${name}: bounce, then an empty point: the other player`);
     if (name === 'a') { check(await p.evaluate(() => _pf.s.open === false), 'closed lines are the normal choice'); await p.evaluate(() => { _pf.s = pfNew(0, false); _pf.log = []; pfTurn(); [[7, 10], [8, 11], [8, 10], [9, 11], [9, 10], [9, 9], [8, 10]].forEach(q => pfLine(q)); }); await press(7, 11); await press(8, 11); await press(9, 11); check((await st()).ball === '9,11' && (await st()).lines === 4, 'his path A, B, B with taps'); await shot('abb'); }
+    if (name === 'b') { await p.evaluate(() => { _pf.s = pfNew(0, false, true); _pf.s.ball = [0, 15]; _pf.log = []; pfTurn(); [[1, 16], [2, 15], [1, 15]].forEach(q => pfLine(q)); pfDraw(); }); await shot('cross-before'); check(await p.evaluate(() => { const s = _pf.s; s.turn === 0 || (s.turn = 0); return pfAgain(s, [2, 16]); }), 'the empty dot behind the red line has a ring'); await press(2, 16); check((await st()).ball === '2,16' && /go again/.test((await st()).say), 'crossing with a tap: "' + (await st()).say + '"'); await shot('cross'); await p.evaluate(() => { _pf.s = pfNew(0, false, true); _pf.log = []; pfTurn(); }); }
     if (name === 'c') { await p.evaluate(() => { _pf.s = pfNew(1, true); _pf.log = []; pfTurn(); [[8, 10], [8, 11], [9, 10], [8, 10]].forEach(q => pfLine(q)); }); await shot('old-lines'); await press(7, 11); check((await st()).ball === '7,11', `${name}: his dot can be tapped, over the old line`); }
     await p.evaluate(() => { _pf.auto = true; for (let i = 0; i < 8 && _pf.s.won == null; i++) { const k = pfThink(_pf.s, 'easy'); k.slice(1).forEach(q => pfLine(q)); } });
     // Stop in the middle of a bounce, so the picture shows it.
