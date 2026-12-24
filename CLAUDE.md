@@ -185,3 +185,5 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
 - Țomapan Expert 24 Dec 2026 (build 2026-12-24-tomapan-expert): fourth level, all seven words in about 45 s, unusual words first.
 - Paper football crossing 24 Dec 2026 (build 2026-12-24-paper-crossing): a line that crosses another line lets you go again, even
   at an empty dot (his two screenshots); can be turned off on the start screen (HANDOFF §4).
+- Țomapan letters 24 Dec 2026 (build 2026-12-24-tomapan-letters): Ș, Ț and Î are not S, T and I, for him and the computer (his
+  correction); marks inside a word stay optional (`tmFirst`, HANDOFF §4).

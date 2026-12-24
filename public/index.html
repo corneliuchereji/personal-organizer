@@ -10334,11 +10334,13 @@ const TM_WORDS={
 const TM_CATS=[['tari','Ț','Țări','Country'],['orase','O','Orașe','Town'],['munti','M','Munți','Mountain'],['ape','A','Ape','River, lake or sea'],['plante','P','Plante','Plant'],['animale','A','Animale','Animal'],['nume','N','Nume','First name']];
 const TM_LEVELS={ easy:{ label:'Easy', knows:.55, secs:150 }, medium:{ label:'Medium', knows:.8, secs:105, }, hard:{ label:'Hard', knows:.97, secs:75, all:true }, expert:{ label:'Expert', knows:1, secs:45, all:true, rare:true } };
 function tmFold(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''); }
+// The real first letter: Ș, Ț and Î are letters of their own, not S, T and I. No country starts with them, so they are never drawn.
+function tmFirst(s){ const m=String(s||'').normalize('NFC').toLowerCase().replace(/ş/g,'ș').replace(/ţ/g,'ț').match(/[^\W_]|[\u00c0-\u024f]/); return !m?'':'șțî'.includes(m[0])?m[0]:tmFold(m[0]); }
 let _tmIdx=null;
 function tmIndex(){
   if(_tmIdx) return _tmIdx; const ix={};
-  TM_CATS.forEach(([k])=>{ const c=ix[k]={ map:new Map(), by:{} };
-    TM_WORDS[k].split('|').forEach((part,rare)=>part.split(',').forEach(e=>{ const f=e.split('='); f.forEach((w,i)=>{ const key=tmFold(w); if(!c.map.has(key)) c.map.set(key,f[0]); (c.by[key[0]]=c.by[key[0]]||[]).push({ w, key, id:f[0], rare:!!rare, alias:i>0 }); }); }));
+  TM_CATS.forEach(([k])=>{ const c=ix[k]={ map:new Map(), by:{}, other:new Map() };
+    TM_WORDS[k].split('|').forEach((part,rare)=>part.split(',').forEach(e=>{ const f=e.split('='); f.forEach((w,i)=>{ const key=tmFold(w); if(tmFirst(w)!==key[0]){ c.other.set(key,w); return; } if(!c.map.has(key)) c.map.set(key,f[0]); (c.by[key[0]]=c.by[key[0]]||[]).push({ w, key, id:f[0], rare:!!rare, alias:i>0 }); }); }));
   });
   return _tmIdx=ix;
 }
@@ -10356,9 +10358,11 @@ const TM_BEFORE={ munti:/^\s*(mun[tțţ]ii|muntele|masivul|v[aâ]rful)\s+/i, ape
 function tmCheck(cat, letter, text, own){
   const raw=String(text||'').trim(); if(!tmFold(raw)) return { st:'empty' };
   const c=tmIndex()[cat], tries=[raw]; if(TM_BEFORE[cat] && TM_BEFORE[cat].test(raw)) { const w=raw.replace(TM_BEFORE[cat],''); if(cat==='ape') tries.push(w); else tries[0]=c.map.has(tmFold(raw))?raw:w; }
-  const keys=tries.map(tmFold).filter(k=>k[0]===letter); if(!keys.length) return { st:'letter' };
+  const keys=tries.filter(w=>tmFirst(w)===letter).map(tmFold); if(!keys.length) return { st:'letter' };
   for(const k of keys) if(c.map.has(k)) return { st:'ok', id:c.map.get(k) };
   if(cat!=='nume') for(const k of keys) for(const e of [/ul$/,/le$/,/l$/,/ua$/]) if(e.test(k) && c.map.has(k.replace(e,''))) return { st:'ok', id:c.map.get(k.replace(e,'')) };
+  // Typed without the mark: Sobolan is Șobolan, and that starts with Ș.
+  for(const k of keys) for(const e of cat==='nume'?[/$/]:[/$/,/ul$/,/le$/,/l$/,/ua$/]){ const w=e.test(k)&&c.other.get(k.replace(e,'')); if(w) return { st:'letter', meant:w }; }
   for(const k of keys) if(own && (own[cat]||[]).includes(k)) return { st:'ok', id:'~'+k, own:true };
   // A small slip of the finger still counts (not for names: Danila is not Daniela).
   if(cat!=='nume') for(const k of keys) if(k.length>=5){ const h=(c.by[letter]||[]).find(x=>x.key.length>=5 && tmNear(k,x.key,k.length>=9?2:1)); if(h) return { st:'ok', id:h.id, meant:h.w }; }
@@ -10397,7 +10401,8 @@ function tmSetup(){
       '<button class="btn acc gm-go" onclick="tmStart()"><i class="ti ti-player-play"></i> '+(sv?'New game':'Start')+'</button>'+
       '<div class="gm-recs tm-recs">'+lv.map(k=>'<span>'+TM_LEVELS[k].label+' <b>'+((r[k]||{}).won||0)+'</b> won of <b>'+((r[k]||{}).played||0)+'</b></span>').join('')+'</div>'+
       '<div class="gm-help">Stop the alphabet to get a letter. Then write seven words in Romanian that start with it: țară, oraș, munte, apă, plantă, animal, nume.<br>'+
-        '• You don’t have to type ă, â, î, ș, ț. Ș counts as S, Ț as T, Î as I.<br>'+
+        '• You don’t have to type ă, â, î, ș, ț inside a word: Somes counts as Someș.<br>'+
+        '• Ș, Ț and Î are other letters than S, T and I: Șobolan doesn’t count for S.<br>'+
         '• Who has all seven first says Stop, and both stop writing.<br>'+
         '• Expert always knows all seven, needs about 45 seconds and likes unusual words.<br>'+
         '• 20 points if only you have a right answer, 10 if both have different ones, 5 if both have the same.<br>'+
@@ -10482,7 +10487,7 @@ function tmSay(i,k,yes){
 function tmCheckView(o, top){
   const g=_tm.g, rows=tmJudge(), n=tmNames(), sum=[0,1].map(i=>rows.reduce((s,r)=>s+r.pts[i],0)), open=rows.reduce((s,r)=>s+r.a.filter(x=>x.st==='ask'&&x.dec==null).length,0);
   const cell=(r,i)=>{ const x=r.a[i]; let c='<div class="tm-c'+(x.ok?'':x.st==='ask'&&x.dec==null?' ask':' no')+'"><span class="tm-w">'+(x.w?escHtml(x.w):'–')+'</span><b>'+(x.st==='ask'&&x.dec==null?'?':r.pts[i])+'</b>';
-    if(x.st==='letter') c+='<small>Doesn’t start with '+g.letter.toUpperCase()+'</small>'; else if(x.meant&&x.ok) c+='<small>Counted as '+escHtml(x.meant)+'</small>';
+    if(x.st==='letter') c+='<small>'+(x.meant?escHtml(x.meant)+' starts with '+tmFirst(x.meant).toUpperCase()+', not '+g.letter.toUpperCase():'Doesn’t start with '+g.letter.toUpperCase())+'</small>'; else if(x.meant&&x.ok) c+='<small>Counted as '+escHtml(x.meant)+'</small>';
     if(x.asked) c+='<small>'+(x.dec==null?'The app doesn’t know it. Is it right?':x.dec?'You said it is right':'You said it is wrong')+'</small><span class="tm-yn"><button class="'+(x.dec===true?'on':'')+'" onclick="tmSay('+i+',\''+r.k+'\',true)">Right</button><button class="'+(x.dec===false?'on':'')+'" onclick="tmSay('+i+',\''+r.k+'\',false)">Wrong</button></span>';
     return c+'</div>'; };
   o.innerHTML=top+'<div class="tm-check"><div class="tm-sum"><span class="tm-l">'+g.letter.toUpperCase()+'</span><span>'+(g.why?escHtml(g.why)+' ':'')+(open?'Decide about '+open+(open>1?' words':' word')+' marked with ?':'This is the round’s score.')+'</span></div>'+
@@ -12338,7 +12343,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-24-paper-crossing';
+const APP_BUILD='2026-12-24-tomapan-letters';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
