@@ -192,6 +192,7 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   does (his correction); Marea and Oceanul still do (`tmBare`, HANDOFF §4).
 - Paper football Copy game 24 Dec 2026 (build 2026-12-24-paper-copy): a button copies the moves and rules as text; when he pastes one,
   save it to a file and run `node tests/paper-replay.js game.txt`. On 24 Dec he found the computer's chains over crossed lines to
-  empty dots wrong on the iPhone (all 68 lines followed the crossing rule); A (no extra line) or B (keep, show it) is still open.
+  empty dots wrong on the iPhone (all 68 lines followed the crossing rule); asked again on 25 Dec, he said
+  "how it is working now is perfect": keep the crossing rule and the computer's play as they are.
 - Plane battle 25 Dec 2026 (build 2026-12-25-plane-battle): the school game "Avioane" in Games (`av*`, HANDOFF §4): three planes each
   on 10 × 10 squares, only the head brings one down. Computer (3 levels; it never sees his planes) or two players on one device.
