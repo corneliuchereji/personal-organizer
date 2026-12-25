@@ -187,6 +187,16 @@ know is decided by the players and kept in `gmPrefs().tmOwn` on the device. "Tha
 sheet, so stopping early can't win. Unfinished game: `org:tmGame`; results: `games.tomapan.<level>` {won, drawn, played, best round}.
 Test: `tests/tomapan.js`.
 
+**Plane battle** (25 Dec 2026, build 2026-12-25-plane-battle): "Avioane" by https://ro.wikipedia.org/wiki/Avioane_(joc). 10 × 10
+squares (A–J down, 1–10 across), three planes each: head 1, wings 5, body 1, tail 3 (`AV_SHAPE`), any of four directions; they may
+touch but not overlap. One shot each in turn: air, hit, or down (only the head). Start screen choice "When a plane is down": show the
+whole plane (normal) or only say it (`g.show`). If the starter finds all three and the other has two, the other gets one last shot
+(draw possible). Computer (`avThink`): gets only `avKnow` (answers so far), never `g.planes`; hard goes through all 66,816 ways to
+place three planes (about 12 shots a game), medium and easy guess from 2 or 1 of them and are careless at times (`AV_SLIP`; about 16
+and 22 shots). Two players: hand-over screen, and no planes on screen during the battle. Unfinished game in `org:avGame` on the
+device; results in `games.planes` per level (`/api/games/records`, `result` won/drawn/lost, `best` = fewest shots of a win).
+Needs the `ti-plane` icon (icon font rebuilt, cache v27). `node tests/planes.js`.
+
 **Typing with Screen remote** (23 Dec 2026): a visible box above the phone's keyboard (`rmKb*`). Live: after every change
 the box is compared with what was sent (`_pad.kbSent`) and only the difference goes (Backspaces, then text), so letters,
 swipe, suggestions, dictation and paste all work the same way. Whole text: goes on Send, and leaves the box only when the

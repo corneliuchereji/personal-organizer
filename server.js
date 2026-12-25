@@ -1273,7 +1273,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-24-paper-copy';
+const BUILD_VERSION = '2026-12-25-plane-battle';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
@@ -6215,6 +6215,12 @@ app.post('/api/games/records', (req, res) => {
     const us = Math.max(0, Math.min(1400, parseInt(b.us)||0)), them = Math.max(0, Math.min(1400, parseInt(b.them)||0)), rd = Math.max(0, Math.min(140, parseInt(b.round)||0));
     r.played++; if(us > them) r.won++; else if(us === them) r.drawn++;
     if(rd > (r.best||0)){ r.best = rd; r.at = now; newRecord = true; }
+  } else if(b.game === 'planes' && ['easy','medium','hard'].includes(b.level) && ['won','drawn','lost'].includes(b.result)){
+    // Plane battle against the computer (Dec 2026): won, drawn, played and the fewest shots of a won game per level.
+    const pl = g.planes = g.planes || {}; const r = pl[b.level] = pl[b.level] || { won:0, drawn:0, played:0 };
+    const n = Math.max(3, Math.min(100, parseInt(b.shots)||100));
+    r.played++; if(b.result !== 'lost') r[b.result]++;
+    if(b.result === 'won' && (!r.best || n < r.best)){ r.best = n; r.at = now; newRecord = true; }
   } else return res.status(400).json({ error:'Unknown game.' });
   writeData(d);
   res.json({ ok:true, newRecord, records: g });

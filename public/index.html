@@ -1619,6 +1619,39 @@ html[data-look="b"] .gm-tile.pf .gm-ic{color:var(--txt)!important}
 .pf-copy{flex:none;min-height:44px;padding:0 14px;font-size:13px;white-space:nowrap}
 .pf-row .pf-say{flex:1;min-width:0;margin:0}
 .pf-say{flex:none;min-height:38px;display:grid;place-items:center;text-align:center;font-size:13.5px;line-height:1.35;color:var(--txt2);max-width:520px;margin:0 auto}
+/* Plane battle */
+.gm-tile.av{background:linear-gradient(150deg,rgba(204,154,144,.16),rgba(var(--hi),.03))}
+.gm-tile.av .gm-ic{background:rgba(204,154,144,.22);color:var(--txt)}
+html[data-look="b"] .gm-tile.av .gm-ic{color:var(--txt)!important}
+.av-boards{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;width:100%;max-width:1100px;margin:0 auto}
+.av-boards:not(.wide) #avSide .av-hit,.av-boards:not(.wide) #avSide .av-head{stroke-width:1.75}
+.av-boards:not(.wide) #avSide .s{stroke-width:1.25}
+.av-boards.wide{flex-direction:row;justify-content:center;align-items:flex-start;gap:28px}
+.av-boards.one{justify-content:center}
+.av-b{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+.av-b small{font-size:12.5px;line-height:18px;color:var(--txt2)}
+.av-b svg{display:block}
+.gm-wrap #avMain,.gm-wrap #avMain *{touch-action:none}
+#avMain{cursor:crosshair}.av-boards.one #avMain{cursor:grab}
+.av-b svg *{vector-effect:non-scaling-stroke}
+.av-b svg path,.av-b .av-edge{fill:none}
+.av-b svg text{font-size:var(--avt,.46px);fill:var(--txt2);text-anchor:middle;font-family:inherit;user-select:none;-webkit-user-select:none}
+.av-b .av-bg{fill:rgba(var(--hi),.04)}
+.av-edge{stroke:var(--txt);stroke-width:2}
+.av-pl.own .f{fill:#2f7de1;opacity:.35}.av-pl.own .s{stroke:#2f7de1;stroke-width:2;stroke-linecap:round}.av-pl.own circle{fill:#2f7de1}
+.av-pl.own.sel .f{opacity:.6}.av-pl.own.sel .s{stroke-width:3.5}
+.av-pl.gone .f{fill:#e5484d;opacity:.32}.av-pl.gone .s{stroke:#e5484d;stroke-width:2;stroke-linecap:round}.av-pl.gone circle{fill:none}
+.av-b .av-bad{fill:#e5484d;opacity:.75}
+.av-b .av-air{fill:var(--txt2)}
+.av-b .av-hit,.av-b .av-head{stroke:#e5484d;stroke-width:3;stroke-linecap:round;fill:none}
+.av-b .av-head{stroke:var(--txt)}
+.av-b .av-last{fill:rgba(var(--hi),.16)}
+.av-b svg .av-aim{fill:rgba(var(--hi),.1)}
+.av-b .av-aimc{fill:none;stroke:var(--accent);stroke-width:3}
+.av-btns{flex:none;display:grid;gap:8px;width:100%;max-width:520px;margin:10px auto 0}
+.av-btns.two{grid-template-columns:1fr 1fr}.av-btns.three{grid-template-columns:repeat(3,1fr)}
+.av-btns[hidden]{display:none}
+.av-btns .btn{min-height:48px;justify-content:center;padding:0 8px}
 .gm-wrap .pf-board svg,.gm-wrap .pf-board svg *{touch-action:none}
 .pf-board svg{display:block;cursor:pointer}
 .pf-board svg polyline,.pf-board svg path{fill:none}
@@ -9799,11 +9832,11 @@ function openGames(){
 let _gmLastTouch=0;
 document.addEventListener('touchend', e=>{ if(!document.getElementById('gmWrap')) return; const now=Date.now(); if(now-_gmLastTouch<350 && !e.target.closest('input,select,textarea')) e.preventDefault(); _gmLastTouch=now; }, { passive:false });
 document.addEventListener('dblclick', e=>{ if(document.getElementById('gmWrap')) e.preventDefault(); });
-function gmClose(){ tbStop(); bbStop(); pfStop(); tmStop(); sdSave(); sdStop(); hgStop(); const o=document.getElementById('gmWrap'); if(o) o.remove(); unlockPageScroll(); _gm.view='home'; }
+function gmClose(){ tbStop(); bbStop(); pfStop(); tmStop(); avStop(); sdSave(); sdStop(); hgStop(); const o=document.getElementById('gmWrap'); if(o) o.remove(); unlockPageScroll(); _gm.view='home'; }
 function gmTop(title, right, back){
   return '<div class="nt-top"><button class="pad-x" onclick="'+(back?'gmBack()':'gmClose()')+'" aria-label="'+(back?'Back to games':'Close')+'"><i class="ti '+(back?'ti-arrow-left':'ti-x')+'"></i></button><b>'+title+'</b>'+(right||'')+'</div>';
 }
-function gmBack(){ tbStop(); bbStop(); pfStop(); tmStop(); sdSave(); sdStop(); hgStop(); gmHome(); }
+function gmBack(){ tbStop(); bbStop(); pfStop(); tmStop(); avStop(); sdSave(); sdStop(); hgStop(); gmHome(); }
 function gmHome(){
   const o=document.getElementById('gmWrap'); if(!o) return;
   _gm.view='home';
@@ -9823,6 +9856,8 @@ function gmHome(){
         '<span class="gm-rec">Won · '+['easy','medium','hard'].map(k=>PF_MODES[k]+' <b>'+(((r.paper||{})[k]||{}).won||0)+'</b>').join(' · ')+(pfSaved()?' · <b>a game to continue</b>':'')+'</span></button>'+
       '<button class="gm-tile tm" onclick="tmSetup()"><span class="gm-ic"><i class="ti ti-world"></i></span><b>Țomapan</b><small>One letter, seven words · Țări, orașe, munți, ape, plante, animale, nume</small>'+
         '<span class="gm-rec">Won · '+Object.entries(TM_LEVELS).map(([k,v])=>v.label+' <b>'+(((r.tomapan||{})[k]||{}).won||0)+'</b>').join(' · ')+(tmSaved()?' · <b>a game to continue</b>':'')+'</span></button>'+
+      '<button class="gm-tile av" onclick="avSetup()"><span class="gm-ic"><i class="ti ti-plane"></i></span><b>Plane battle</b><small>Avioane · Hide three planes, find the other three</small>'+
+        '<span class="gm-rec">Won · '+['easy','medium','hard'].map(k=>AV_MODES[k]+' <b>'+(((r.planes||{})[k]||{}).won||0)+'</b>').join(' · ')+(avSaved()?' · <b>a game to continue</b>':'')+'</span></button>'+
     '</div>';
 }
 
@@ -10535,6 +10570,224 @@ function tmEnd(o){
     '<div class="tm-tr tm-tt"><span>Total</span><span>'+g.total[0]+'</span><span>'+g.total[1]+'</span></div></div>'+
     '<div class="tm-btns"><button class="btn gm-go" onclick="tmSetup()">Back</button><button class="btn acc gm-go" onclick="tmStart()"><i class="ti ti-player-play"></i> Play again</button></div>';
 }
+// ════════ PLANE BATTLE ════════
+// "Avioane", the squared-paper game (rules: ro.wikipedia.org/wiki/Avioane_(joc)): 10 × 10 squares, three planes each. A shot is
+// answered with air, hit or down; only the head brings a plane down, and then the whole plane counts as hit. As a choice (g.show)
+// the app only says that a plane is down, not where it lies. If the one who started finds all three first and the other has two,
+// the other has one last shot (a draw is possible). This part uses no page, up to "end of the rules" (tests/planes.js).
+const AV_N=10, AV_SHAPE=[[0,0],[-2,1],[-1,1],[0,1],[1,1],[2,1],[0,2],[-1,3],[0,3],[1,3]];   // the head first, pointing up
+function avCells(p){ return AV_SHAPE.map(([x,y])=>{ for(let i=0;i<p.d;i++) [x,y]=[-y,x]; return [p.x+x,p.y+y]; }); }      // d: 0 up, 1 right, 2 down, 3 left
+const avIn=p=>avCells(p).every(([x,y])=>x>=0&&y>=0&&x<AV_N&&y<AV_N), avC=(x,y)=>y*AV_N+x, avName=c=>'ABCDEFGHIJ'[Math.floor(c/AV_N)]+(c%AV_N+1);
+function avClash(planes){ const n=new Map(); planes.forEach(p=>avCells(p).forEach(([x,y])=>{ const c=avC(x,y); n.set(c,(n.get(c)||0)+1); })); return [...n].filter(([,k])=>k>1).map(([c])=>c); }
+// Pushes a plane back inside the field.
+function avFit(p){ const a=avCells(p), xs=a.map(q=>q[0]), ys=a.map(q=>q[1]), k=v=>Math.max(0,-Math.min(...v))-Math.max(0,Math.max(...v)-AV_N+1); return { x:p.x+k(xs), y:p.y+k(ys), d:p.d }; }
+// A quarter turn around its own middle.
+function avTurnPlane(p){ const m=q=>{ const a=avCells(q); return [0,1].map(i=>{ const v=a.map(c=>c[i]); return (Math.min(...v)+Math.max(...v))/2; }); }, q={ x:p.x, y:p.y, d:(p.d+1)%4 }, a=m(p), b=m(q); return avFit({ x:p.x+Math.round(a[0]-b[0]), y:p.y+Math.round(a[1]-b[1]), d:q.d }); }
+// Every way to put a plane, and every way to put three: used to place at random, and by the computer to reason.
+let _avAll=null;
+function avAll(){
+  if(_avAll) return _avAll; const pl=[], map=[];
+  for(let d=0;d<4;d++) for(let y=0;y<AV_N;y++) for(let x=0;x<AV_N;x++){ const p={x,y,d}; if(!avIn(p)) continue; const m=new Uint8Array(100); avCells(p).forEach(([a,b],i)=>{ m[avC(a,b)]=i?1:2; }); pl.push(p); map.push(m); }
+  const n=pl.length, ok=pl.map((_,i)=>pl.map((_,j)=>map[i].every((v,c)=>!v||!map[j][c]))), t=[];
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) if(ok[i][j]) for(let k=j+1;k<n;k++) if(ok[i][k]&&ok[j][k]) t.push(i,j,k);
+  return _avAll={ pl, map, t:Uint8Array.from(t) };
+}
+function avRandom(rnd){ const A=avAll(), i=Math.floor((rnd||Math.random)()*A.t.length/3)*3; return [0,1,2].map(k=>({ ...A.pl[A.t[i+k]] })).sort(()=>(rnd||Math.random)()-.5); }
+function avNew(first,planes,show){ return { planes, shots:[[],[]], first, turn:first, won:null, show:show!==false }; }          // won: 0, 1 or 2 (a draw)
+// The answer to a shot at c: 0 air, 1 hit, 2 the head; p: which plane.
+function avAsk(planes,c){ for(let p=0;p<planes.length;p++){ const i=avCells(planes[p]).findIndex(([x,y])=>avC(x,y)===c); if(i>=0) return { a:i?1:2, p }; } return { a:0, p:-1 }; }
+function avDowns(g,i){ return g.shots[i].filter(c=>avAsk(g.planes[1-i],c).a===2).length; }
+// What player i knows about the other field: shots with their answers, and the planes that lie open.
+function avKnow(g,i){
+  const shots=g.shots[i].map(c=>({ c, a:avAsk(g.planes[1-i],c).a })), open=g.show?g.shots[i].map(c=>avAsk(g.planes[1-i],c)).filter(r=>r.a===2).map(r=>g.planes[1-i][r.p]):[], seen=new Map(shots.map(s=>[s.c,s.a]));
+  open.forEach(p=>avCells(p).forEach(([x,y],k)=>seen.set(avC(x,y),k?3:2)));                                                      // 3: part of a plane that is down
+  return { shots, open, seen };
+}
+function avShoot(g,c){
+  const i=g.turn; if(g.won!=null||c<0||c>99||avKnow(g,i).seen.has(c)) return null;
+  g.shots[i].push(c); const r=avAsk(g.planes[1-i],c), f=g.first, me=avDowns(g,i)===3, other=avDowns(g,1-i);
+  if(i===f){ if(me && other<2) g.won=f; else g.turn=1-i; }
+  else if(me) g.won=other===3?2:i; else if(other===3) g.won=f; else g.turn=f;
+  return r;
+}
+// The computer's shot. It only gets what it knows (avKnow), never the planes. Easy and medium think of one or two
+// ways the planes could lie and are careless now and then; hard goes through all ways and takes the shot that tells the most.
+const AV_SLIP={ easy:.62, medium:.16, hard:0 }, AV_WAYS={ easy:1, medium:2 };
+function avThink(k,level,rnd){
+  const r=rnd||Math.random, A=avAll(), free=[]; for(let c=0;c<100;c++) if(!k.seen.has(c)) free.push(c);
+  const any=l=>l[Math.floor(r()*l.length)];
+  if(r()<AV_SLIP[level]){
+    const hits=[...k.seen].filter(([,a])=>a===1).map(([c])=>c), near=free.filter(c=>hits.some(h=>{ const x=Math.abs(h%10-c%10), y=Math.abs(Math.floor(h/10)-Math.floor(c/10)); return x+y<=2; }));
+    return any(near.length&&r()<.5?near:free);
+  }
+  const open=k.open.map(p=>A.pl.findIndex(q=>q.x===p.x&&q.y===p.y&&q.d===p.d)), fit=[], t=A.t, m=A.map;
+  next: for(let i=0;i<t.length;i+=3){
+    const a=m[t[i]], b=m[t[i+1]], d=m[t[i+2]];
+    for(const s of k.shots) if(a[s.c]+b[s.c]+d[s.c]!==s.a) continue next;
+    for(const o of open) if(t[i]!==o&&t[i+1]!==o&&t[i+2]!==o) continue next;
+    fit.push(i);
+  }
+  let use=fit; if(AV_WAYS[level]){ use=[]; for(let i=0;i<AV_WAYS[level];i++) use.push(any(fit)); }
+  const hit=new Float64Array(100), head=new Float64Array(100), n=use.length;
+  for(const i of use) for(let j=0;j<3;j++){ const a=m[t[i+j]]; for(const c of free){ if(a[c]===1) hit[c]++; else if(a[c]===2) head[c]++; } }
+  const h=p=>p>0?-p*Math.log2(p):0; let best=free[0], top=-1;
+  for(const c of free){ const H=head[c]/n, B=hit[c]/n, w=(level!=='hard'?H:h(H)+h(B)+h(1-H-B)+H)+r()*1e-3; if(w>top){ top=w; best=c; } }
+  return best;
+}
+// ── end of the rules ──
+const AV_MODES={ easy:'Easy', medium:'Medium', hard:'Hard', two:'Two players' }, AV_SAVE='org:avGame';
+let _av=null;                                       // { g:{ …avNew, mode, phase, who }, sel, aim, busy, say }
+function avMode(){ const m=gmPrefs().avMode; return AV_MODES[m]?m:'easy'; }
+function avSaved(){ try{ const g=JSON.parse(localStorage.getItem(AV_SAVE)||'null'); return g && g.v===1 && AV_MODES[g.mode] && g.phase==='play' && g.won==null && g.planes.length===2 && g.planes.every(p=>p.length===3&&p.every(avIn)&&!avClash(p).length) ? g : null; }catch(e){ return null; } }
+function avKeep(){ try{ const g=_av.g; if(g.won!=null) localStorage.removeItem(AV_SAVE); else if(g.phase==='play') localStorage.setItem(AV_SAVE, JSON.stringify(g)); }catch(e){} }
+function avStop(){ if(_av) clearTimeout(_av.timer); _av=null; }
+function avPick(k,v){ const p=gmPrefs(); p[k]=v; gmSavePrefs(p); avSetup(); }
+function avNames(){ return _av.g.mode==='two'?['Player 1','Player 2']:['You','Computer']; }
+function avSetup(){
+  const o=document.getElementById('gmWrap'); if(!o) return;
+  avStop(); _gm.view='avsetup';
+  const md=avMode(), show=gmPrefs().avShow!=='say', r=(_gm.rec||{}).planes||{}, sv=avSaved(), btn=k=>'<button class="'+(k===md?'on':'')+'" onclick="avPick(\'avMode\',\''+k+'\')">'+AV_MODES[k]+'</button>', lv=['easy','medium','hard'];
+  o.innerHTML=gmTop('Plane battle','',true)+
+    '<div class="gm-setup">'+
+      (sv?'<button class="btn gm-go" onclick="avStart(true)"><i class="ti ti-player-play"></i> Continue '+avDowns(sv,0)+'–'+avDowns(sv,1)+' <small>('+AV_MODES[sv.mode]+')</small></button>':'')+
+      '<div class="gm-q">Play against the computer</div><div class="gm-steps three">'+lv.map(btn).join('')+'</div>'+
+      '<div class="gm-q">Or two people on this device</div><div class="gm-steps one">'+btn('two')+'</div>'+
+      '<div class="gm-q">When a plane is down</div><div class="gm-steps two">'+[['show','Show the plane'],['say','Only say it']].map(([k,l])=>'<button class="'+((k==='show')===show?'on':'')+'" onclick="avPick(\'avShow\',\''+k+'\')">'+l+'</button>').join('')+'</div>'+
+      '<button class="btn acc gm-go" onclick="avStart()"><i class="ti ti-player-play"></i> '+(sv?'New game':'Start')+'</button>'+
+      '<div class="gm-recs">'+lv.map(k=>'<span>'+AV_MODES[k]+' <b>'+((r[k]||{}).won||0)+'</b> won of <b>'+((r[k]||{}).played||0)+'</b></span>').join('')+'</div>'+
+      '<div class="gm-help">Avioane, like on squared paper. Hide your three planes, then find the other three first.<br>'+
+        '• Take turns, one shot each. The answer is air (aer), hit (lovit) or down (doborât).<br>'+
+        '• Only the head brings a plane down. Other hits help you guess where the head is.<br>'+
+        '• Planes may touch, but not lie over each other or outside the field.<br>'+
+        (show?'• When a plane is down, you see the whole plane.<br>':'• When a plane is down, you only learn where its head is. Its other squares still answer “hit”.<br>')+
+        '• If the one who started finds all three first and the other already has two, the other has one last shot. If it is the third head, it is a draw.<br>'+
+        'To shoot, press on the field, slide to the right square and let go. Slide off the field to change your mind. The first shot changes sides every game. An unfinished game is kept on this device. On a keyboard: arrows and Enter.</div>'+
+    '</div>';
+}
+function avStart(cont){
+  const p=gmPrefs(), sv=cont&&avSaved(); avStop(); _gm.view='av';
+  if(sv){ _av={ g:sv }; return avPlay(true); }
+  const f=p.avNext?1:0, mode=avMode(); p.avNext=!f; gmSavePrefs(p);
+  _av={ g:{ v:1, ...avNew(f,[avRandom(),avRandom()],p.avShow!=='say'), mode, phase:'place', who:0 }, sel:0 };
+  avPlace();
+}
+// ── hiding the planes ──
+function avPlace(){
+  const o=document.getElementById('gmWrap'); if(!o||!_av) return; const g=_av.g; g.phase='place'; _av.sel=0;
+  o.innerHTML=gmTop('Plane battle','',true)+'<div class="pf-say" id="avSay" role="status"></div><div class="av-boards one" id="avBoards"><div class="av-b"><svg id="avMain" viewBox="0 0 11 11" role="img" aria-label="Your field with three planes"></svg></div></div>'+
+    '<div class="av-btns three"><button class="btn" onclick="avSpin()"><i class="ti ti-rotate-clockwise"></i> Turn</button><button class="btn" onclick="avShuffle()"><i class="ti ti-arrows-shuffle"></i> Shuffle</button><button class="btn acc" id="avReady" onclick="avReady()">Ready <i class="ti ti-arrow-right"></i></button></div>';
+  const sv=document.getElementById('avMain'), at=avAt(sv); let d=null;
+  sv.addEventListener('pointerdown', e=>{ e.preventDefault(); const q=at(e), P=g.planes[g.who]; if(!q) return; const c=avC(...q), on=[_av.sel,0,1,2].find(i=>avCells(P[i]).some(([x,y])=>avC(x,y)===c)); if(on==null) return; _av.sel=on; d={ q, p:P[on], id:e.pointerId, moved:false }; try{ sv.setPointerCapture(e.pointerId); }catch(_){} avPlaceDraw(); });
+  sv.addEventListener('pointermove', e=>{ if(!d||e.pointerId!==d.id||!_av) return; const q=at(e,true), n=avFit({ x:d.p.x+q[0]-d.q[0], y:d.p.y+q[1]-d.q[1], d:d.p.d }), P=g.planes[g.who]; if(q[0]!==d.q[0]||q[1]!==d.q[1]) d.moved=true; if(n.x!==P[_av.sel].x||n.y!==P[_av.sel].y){ P[_av.sel]=n; avPlaceDraw(); } });
+  sv.addEventListener('pointerup', e=>{ if(!d||e.pointerId!==d.id) return; const m=d.moved; d=null; if(!m&&_av) avSpin(); });
+  sv.addEventListener('pointercancel', ()=>{ d=null; });
+  avQuiet(sv); avLayout(); avPlaceDraw();
+}
+function avQuiet(sv){ sv.addEventListener('contextmenu', e=>e.preventDefault()); for(const t of ['touchstart','touchmove']) sv.addEventListener(t, e=>{ if(e.cancelable) e.preventDefault(); }, { passive:false }); }
+// The square under the finger ([column, row]), null outside the field (or the nearest line outside, with far).
+function avAt(sv){ return (e,far)=>{ const b=sv.getBoundingClientRect(), x=Math.floor((e.clientX-b.left)*11/b.width-1), y=Math.floor((e.clientY-b.top)*11/b.height-1); return far||(x>=0&&y>=0&&x<AV_N&&y<AV_N)?[x,y]:null; }; }
+function avSpin(){ const P=_av.g.planes[_av.g.who]; P[_av.sel]=avTurnPlane(P[_av.sel]); avPlaceDraw(); }
+function avShuffle(){ const g=_av.g; g.planes[g.who]=avRandom(); _av.sel=0; avPlaceDraw(); }
+function avPlaceDraw(){
+  const g=_av.g, sv=document.getElementById('avMain'); if(!sv) return; const P=g.planes[g.who], bad=avClash(P);
+  sv.innerHTML=avGrid(true)+P.map((p,i)=>i===_av.sel?'':avPlaneSvg(p,'own')).join('')+avPlaneSvg(P[_av.sel],'own sel')+bad.map(c=>'<rect class="av-bad" x="'+(c%10+1)+'" y="'+(Math.floor(c/10)+1)+'" width="1" height="1"/>').join('');
+  document.getElementById('avReady').disabled=!!bad.length;
+  document.getElementById('avSay').textContent=bad.length?'Two planes lie over each other. Move or turn one.':(g.mode==='two'?avNames()[g.who]+': hide':'Hide')+' your planes. Drag to move, tap to turn.';
+}
+function avReady(){
+  const g=_av.g; if(avClash(g.planes[g.who]).length) return;
+  if(g.mode==='two' && g.who===0){ g.who=1; const o=document.getElementById('gmWrap'); g.phase='hand';
+    o.innerHTML=gmTop('Plane battle','',true)+'<div class="tm-mid"><p>Player 1 is ready. Give the device to <b>Player 2</b>, who hides three planes now.</p><button class="btn acc gm-go" onclick="avPlace()">I’m Player 2 <i class="ti ti-arrow-right"></i></button></div>'; return; }
+  g.phase='play'; avPlay();
+}
+// ── the battle ──
+function avPlay(back){
+  const o=document.getElementById('gmWrap'); if(!o||!_av) return; const g=_av.g, n=avNames();
+  const box=i=>'<div class="tb-box pf-who" id="avWho'+i+'"><small>'+n[i]+'</small><b aria-label="planes down" id="avDn'+i+'"></b></div>';
+  o.innerHTML=gmTop('Plane battle','',true)+'<div class="pf-stats">'+box(0)+box(1)+'</div><div class="pf-say" id="avSay" role="status"></div>'+
+    '<div class="av-boards" id="avBoards"><div class="av-b"><small id="avCapM"></small><svg id="avMain" viewBox="0 0 11 11" role="img" aria-label="The field you shoot at"></svg></div><div class="av-b"><small id="avCapS"></small><svg id="avSide" viewBox="0 0 11 11" role="img" aria-label="The other field"></svg></div></div>'+
+    '<div class="av-btns two" id="avEnd" hidden><button class="btn" onclick="avSetup()">Back</button><button class="btn acc" onclick="avStart()"><i class="ti ti-refresh"></i> Play again</button></div>';
+  const sv=document.getElementById('avMain'), at=avAt(sv); let down=false;
+  const aim=e=>{ const q=at(e), c=q?avC(...q):null; if(c!==_av.aim){ _av.aim=c; avDraw(); } };
+  sv.addEventListener('pointerdown', e=>{ e.preventDefault(); if(!avMine()) return; down=true; try{ sv.setPointerCapture(e.pointerId); }catch(_){} aim(e); });
+  sv.addEventListener('pointermove', e=>{ if(_av && avMine() && (down||e.pointerType==='mouse')) aim(e); });
+  sv.addEventListener('pointerleave', ()=>{ if(_av && !down && _av.aim!=null){ _av.aim=null; avDraw(); } });
+  sv.addEventListener('pointerup', e=>{ if(!_av||!down) return; down=false; if(!avMine()) return; aim(e); const c=_av.aim; _av.aim=null; if(c!=null) avFire(c); else avDraw(); });
+  sv.addEventListener('pointercancel', ()=>{ down=false; if(_av){ _av.aim=null; avDraw(); } });
+  avQuiet(sv); _av.view=g.mode==='two'?g.turn:0; _av.busy=false; _av.say=back?'':n[g.first]+(g.first===0&&g.mode!=='two'?' start.':' starts.'); avKeep(); avLayout(); avDraw(); avNext();
+}
+function avMine(){ return !!_av && _av.g.phase==='play' && !_av.busy && _av.g.won==null && (_av.g.mode==='two'||_av.g.turn===0); }
+function avFire(c){
+  const g=_av.g, i=g.turn, two=g.mode==='two', r=avShoot(g,c);
+  if(!r){ _av.say=avName(c)+' is already known.'; return avDraw(); }
+  const me=avNames()[i], was=['air','hit','down!'][r.a]; _av.last=i; _av.say=me+': '+avName(c)+' '+was; avKeep();
+  if(g.won!=null) return avOver();
+  if(two){ _av.busy=true; avDraw(); _av.timer=setTimeout(()=>{ if(!_av) return; _av.busy=false; _av.view=g.turn; avDraw(); },1400); return; }
+  avDraw(); avNext();
+}
+function avNext(){
+  const a=_av, g=a.g; if(g.mode==='two'||g.turn!==1||g.won!=null) return;
+  a.busy=true; avDraw(); a.timer=setTimeout(()=>{ if(_av!==a) return; const c=avThink(avKnow(g,1),g.mode); a.busy=false; const mine=a.say; avFire(c); if(_av===a&&g.won==null&&/^You: /.test(mine)){ a.say=mine+' · '+a.say; avDraw(); } },900);
+}
+async function avOver(){
+  const g=_av.g, n=avNames(), w=g.won, two=g.mode==='two'; if(two) _av.view=w===1?1:0;
+  _av.say=w===2?'A draw: both found all three planes.':(two?n[w]+' wins':w?'The computer wins':'You win')+' with '+g.shots[w].length+' shots.';
+  document.getElementById('avEnd').hidden=false; avLayout(); avDraw();
+  if(!two) await gmPostRec('planes',{ level:g.mode, result:w===0?'won':w===1?'lost':'drawn', shots:g.shots[0].length });
+}
+function avGrid(names){
+  let h='<rect class="av-bg" x="1" y="1" width="10" height="10"/><g class="pf-grid">'; for(let i=1;i<=11;i++) h+='<path d="M'+i+' 1V11M1 '+i+'H11"/>'; h+='</g><rect class="av-edge" x="1" y="1" width="10" height="10"/>';
+  if(names) for(let i=0;i<10;i++) h+='<text x="'+(i+1.5)+'" y=".72">'+(i+1)+'</text><text x=".5" y="'+(i+1.68)+'">'+'ABCDEFGHIJ'[i]+'</text>';
+  return h;
+}
+// One plane: its ten squares as one shape, with a round window in the head.
+function avPlaneSvg(p,cls){
+  const a=avCells(p), has=(x,y)=>a.some(q=>q[0]===x&&q[1]===y); let f='', s='';
+  a.forEach(([x,y])=>{ const X=x+1, Y=y+1; f+='M'+X+' '+Y+'h1v1h-1z'; if(!has(x,y-1)) s+='M'+X+' '+Y+'h1'; if(!has(x,y+1)) s+='M'+X+' '+(Y+1)+'h1'; if(!has(x-1,y)) s+='M'+X+' '+Y+'v1'; if(!has(x+1,y)) s+='M'+(X+1)+' '+Y+'v1'; });
+  return '<g class="av-pl '+cls+'"><path class="f" d="'+f+'"/><path class="s" d="'+s+'"/><circle cx="'+(p.x+1.5)+'" cy="'+(p.y+1.5)+'" r=".27"/></g>';
+}
+// The field of player 1−i, as player i has shot at it. own: also draw the planes on it.
+function avField(i,names,own){
+  const g=_av.g, k=avKnow(g,i), P=g.planes[1-i], open=new Set(k.open.map(p=>P.indexOf(p))); let h=avGrid(names);
+  P.forEach((p,j)=>{ if(open.has(j)) h+=avPlaneSvg(p,'gone'); else if(own) h+=avPlaneSvg(p,'own'); });
+  const last=g.shots[i][g.shots[i].length-1];
+  k.shots.forEach(({c,a})=>{ const x=c%10+1, y=Math.floor(c/10)+1; if(c===last) h+='<rect class="av-last" x="'+x+'" y="'+y+'" width="1" height="1"/>';
+    h+=a===0?'<circle class="av-air" cx="'+(x+.5)+'" cy="'+(y+.5)+'" r=".16"/>':a===1?'<path class="av-hit" d="M'+(x+.24)+' '+(y+.24)+'l.52 .52m0 -.52l-.52 .52"/>':'<path class="av-head" d="M'+(x+.16)+' '+(y+.16)+'l.68 .68m0 -.68l-.68 .68"/><circle class="av-head" cx="'+(x+.5)+'" cy="'+(y+.5)+'" r=".42"/>'; });
+  return h;
+}
+function avDraw(){
+  const a=_av, m=document.getElementById('avMain'), s=document.getElementById('avSide'); if(!a||!m||!s) return;
+  const g=a.g, two=g.mode==='two', n=avNames(), v=two?a.view:0, end=g.won!=null; let h=avField(v,true,end);
+  if(a.aim!=null&&avMine()){ const x=a.aim%10+1, y=Math.floor(a.aim/10)+1; h+='<path class="av-aim" d="M'+x+' 1h1v10h-1zM1 '+y+'h10v1h-10z"/><rect class="av-aimc" x="'+x+'" y="'+y+'" width="1" height="1"/>'; }
+  m.innerHTML=h; s.innerHTML=avField(1-v,a.wide,end||!two);
+  document.getElementById('avCapM').textContent=two?n[v]+(end?'’s shots':' shoots here'):'The computer’s field'+(end?'':': shoot here');
+  document.getElementById('avCapS').textContent=two?n[1-v]+'’s shots':'Your planes';
+  for(const i of [0,1]){ document.getElementById('avDn'+i).textContent=avDowns(g,i)+' of 3'; document.getElementById('avWho'+i).classList.toggle('on',!end&&(a.busy&&two?a.view:g.turn)===i); }
+  const lastShot=!end&&avDowns(g,g.first)===3, t=end?a.say:a.aim!=null&&avMine()?'Shoot at '+avName(a.aim):[a.say, a.busy&&!two?'The computer is thinking…':avMine()?(lastShot?(two?n[g.turn]+': one last shot':'One last shot for you'):two?n[g.turn]+': your shot':'Your shot'):''].filter(Boolean).join(' · '), y=document.getElementById('avSay');
+  if(y.textContent!==t) y.textContent=t;
+}
+// Both fields as big as the screen allows: one above the other on a phone, side by side on a wide screen.
+function avLayout(){
+  const b=document.getElementById('avBoards'), m=document.getElementById('avMain'), s=document.getElementById('avSide'); if(!b||!m) return;
+  const W=Math.min(b.clientWidth,1100), H=b.clientHeight, px=(e,k)=>{ k=Math.floor(k); e.style.width=e.style.height=k+'px'; e.style.setProperty('--avt',Math.max(.46,134/k).toFixed(3)+'px'); };
+  if(!s) return px(m,Math.min(W,H,620));
+  const wide=W>H*1.25; b.classList.toggle('wide',wide); _av.wide=wide; s.setAttribute('viewBox',wide?'0 0 11 11':'.9 .9 10.2 10.2');   // no numbers around the small field
+  if(wide){ const k=Math.min((W-28)/2,H-22,560); px(m,k); px(s,k); }
+  else { const k=Math.min(W,H-22-22-10-130,560); px(m,k); px(s,Math.max(96,Math.min(W,H-54-k,k*.8))); }
+}
+window.addEventListener('resize', ()=>{ clearTimeout(_avRz); _avRz=setTimeout(()=>{ if(_gm.view==='av'&&_av){ avLayout(); if(_av.g.phase==='play') avDraw(); } },150); }); let _avRz=0;
+document.addEventListener('keydown', e=>{
+  if(_gm.view!=='av'||!_av||e.ctrlKey||e.metaKey||e.altKey||!document.getElementById('gmWrap')) return;
+  const d={ ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1] }[e.key], g=_av.g;
+  if(g.phase==='place'){
+    const P=g.planes[g.who]; if(d){ e.preventDefault(); P[_av.sel]=avFit({ ...P[_av.sel], x:P[_av.sel].x+d[0], y:P[_av.sel].y+d[1] }); avPlaceDraw(); }
+    else if(e.key==='r'||e.key==='R'){ e.preventDefault(); avSpin(); } else if(/^[123]$/.test(e.key)){ _av.sel=+e.key-1; avPlaceDraw(); } return;
+  }
+  if(!avMine()) return;
+  if(d){ e.preventDefault(); const c=_av.aim==null?44:_av.aim, x=Math.max(0,Math.min(9,c%10+(_av.aim==null?0:d[0]))), y=Math.max(0,Math.min(9,Math.floor(c/10)+(_av.aim==null?0:d[1]))); _av.aim=avC(x,y); avDraw(); }
+  else if(e.key==='Enter'&&_av.aim!=null&&!(document.activeElement&&document.activeElement.tagName==='BUTTON')){ e.preventDefault(); const c=_av.aim; _av.aim=null; avFire(c); }
+});
+
 // ════════ BUBBLES ════════
 // Aim with your finger and let go to shoot. Three or more bubbles of one colour that touch
 // pop; bubbles left hanging fall too. Every few shots without a pop, a new row comes down.
@@ -12367,7 +12620,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-24-paper-copy';
+const APP_BUILD='2026-12-25-plane-battle';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and

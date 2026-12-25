@@ -79,6 +79,7 @@ node tests/notify-when.js               # which notifications and when, settings
 node tests/touchpad-keyboard.js         # typing with Screen remote (own copy)
 node tests/paper-football.js            # Paper football: rules, whole games, screen (add "rules" for no server)
 node tests/tomapan.js                   # Țomapan: words, points, whole games, screen (add "rules" for no server)
+node tests/planes.js                    # Plane battle (Avioane): rules, whole games, screen (add "rules" for no server)
 node tests/secrets.js                   # debug pages never show a key; strong connector secret
 node --check server.js && node --check public/sw.js
 ```
@@ -192,3 +193,5 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
 - Paper football Copy game 24 Dec 2026 (build 2026-12-24-paper-copy): a button copies the moves and rules as text; when he pastes one,
   save it to a file and run `node tests/paper-replay.js game.txt`. On 24 Dec he found the computer's chains over crossed lines to
   empty dots wrong on the iPhone (all 68 lines followed the crossing rule); A (no extra line) or B (keep, show it) is still open.
+- Plane battle 25 Dec 2026 (build 2026-12-25-plane-battle): the school game "Avioane" in Games (`av*`, HANDOFF §4): three planes each
+  on 10 × 10 squares, only the head brings one down. Computer (3 levels; it never sees his planes) or two players on one device.
