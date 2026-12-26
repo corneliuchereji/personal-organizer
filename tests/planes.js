@@ -27,6 +27,16 @@ const H = [2, 7, 52];   // the three heads of P
 { const res = {}; let bad = ''; for (const show of [true, false]) for (const lv of ['easy', 'medium', 'hard']) { const N = lv === 'hard' ? 40 : 150; let sum = 0, slow = 0; for (let i = 0; i < N; i++) { const g = T.avNew(0, [T.avRandom(), T.avRandom()], show); let n = 0; while (T.avDowns(g, 0) < 3 && n < 101) { const k = T.avKnow(g, 0), t = Date.now(), c = T.avThink(k, lv); slow = Math.max(slow, Date.now() - t); if (k.seen.has(c)) bad = lv + ' shot twice'; g.turn = 0; g.won = null; T.avShoot(g, c); n++; } sum += n; } res[(show ? '' : 'say ') + lv] = +(sum / N).toFixed(1); if (slow > 900) bad = lv + ' slow ' + slow; }
   check(!bad && res.easy > res.medium + 3 && res.medium > res.hard + 2 && res['say easy'] > res['say medium'] + 3 && res['say medium'] > res['say hard'] + 2, 'shots to find three planes: ' + JSON.stringify(res) + bad);
   check(!/planes|localStorage|_av\b/.test(part.slice(part.indexOf('function avThink'), part.length).replace(/\/\/.*/g, '')), 'the computer\'s thinking never looks at your planes'); }
+// Does it peek? (He asked on 26 Dec 2026.) In the middle of a game your planes are secretly put somewhere else that fits the
+// same answers. With the same dice the computer must shoot at the same square, or it knows more than it was told.
+{ const dice = n => () => (n = (n * 16807) % 2147483647) / 2147483647; let same = 0, diff = 0, swaps = 0;
+  for (const show of [true, false]) for (const lv of ['easy', 'medium', 'hard']) for (let i = 0; i < 12; i++) { const g = T.avNew(1, [T.avRandom(), T.avRandom()], show);
+    for (let n = 0; n < 30 && T.avDowns(g, 1) < 3; n++) { const k = T.avKnow(g, 1), seed = 1 + Math.floor(Math.random() * 1e9), c = T.avThink(k, lv, dice(seed));
+      const fits = []; for (let t = 0; t < A.t.length; t += 3) { const m = [0, 1, 2].map(j => A.map[A.t[t + j]]); if (k.shots.every(s => m[0][s.c] + m[1][s.c] + m[2][s.c] === s.a) && k.open.every(o => [0, 1, 2].some(j => { const q = A.pl[A.t[t + j]]; return q.x === o.x && q.y === o.y && q.d === o.d; }))) fits.push(t); }
+      const t = fits[Math.floor(Math.random() * fits.length)], h = T.avNew(1, [[0, 1, 2].map(j => A.pl[A.t[t + j]]), g.planes[1]], show); h.shots = g.shots; if (fits.length > 1) swaps++;
+      if (T.avThink(T.avKnow(h, 1), lv, dice(seed)) === c) same++; else diff++;
+      g.turn = 1; g.won = null; T.avShoot(g, c); } }
+  check(!diff && swaps > 500, `the computer does not peek: planes moved ${swaps} times, same shot ${same}, other shot ${diff}`); }
 { let w = [0, 0, 0], first = 0, n = 200; for (let i = 0; i < n; i++) { const f = i % 2, g = T.avNew(f, [T.avRandom(), T.avRandom()], true); while (g.won == null) T.avShoot(g, T.avThink(T.avKnow(g, g.turn), 'medium')); w[g.won]++; if (g.won === f) first++; } check(first > n * .33 && first < n * .62, `medium against medium: ${w[0]}–${w[1]}, ${w[2]} draws; the starter won ${first} of ${n}`); }
 if (process.argv[2] === 'rules') { console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0); }
 
