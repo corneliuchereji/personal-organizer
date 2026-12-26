@@ -77,6 +77,7 @@ node tests/quick-add.js                 # quick add in the + sheet
 node tests/notify.js                    # kinds off, quiet hours, morning summary (own copy, ~2 min)
 node tests/notify-when.js               # which notifications and when, settings page (own copy, ~1 min)
 node tests/touchpad-keyboard.js         # typing with Screen remote (own copy)
+node tests/touchpad-frozen.js           # the pointer never stands still while it says "connected" (own copy)
 node tests/paper-football.js            # Paper football: rules, whole games, screen (add "rules" for no server)
 node tests/tomapan.js                   # Țomapan: words, points, whole games, screen (add "rules" for no server)
 node tests/planes.js                    # Plane battle (Avioane): rules, whole games, screen (add "rules" for no server)
@@ -196,3 +197,7 @@ right. Say plainly what you could not test (real push on his iPhone, real swipes
   "how it is working now is perfect": keep the crossing rule and the computer's play as they are.
 - Plane battle 25 Dec 2026 (build 2026-12-25-plane-battle): the school game "Avioane" in Games (`av*`, HANDOFF §4): three planes each
   on 10 × 10 squares, only the head brings one down. Computer (3 levels; it never sees his planes) or two players on one device.
+- Touchpad frozen 26 Dec 2026 (build 2026-12-26-touchpad-frozen): he reported a frozen cursor when typing with Screen remote on the
+  iPhone 16. Found and fixed: a phone link that died silently still said "connected" and nothing moved (`rmWatch`, `rmDead`); a lost
+  screen frame or a bad number stopped the pointer; a dead laptop link is noticed in 8 s (`rmLaptopCheck`). Whether that was his
+  case is not confirmed. If it still freezes while it says "connected", look at Windows (a program run as administrator is in front).

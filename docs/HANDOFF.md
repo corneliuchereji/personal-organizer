@@ -201,6 +201,8 @@ Needs the `ti-plane` icon (icon font rebuilt, cache v27). `node tests/planes.js`
 the box is compared with what was sent (`_pad.kbSent`) and only the difference goes (Backspaces, then text), so letters,
 swipe, suggestions, dictation and paste all work the same way. Whole text: goes on Send, and leaves the box only when the
 server answers. Nothing typed is stored or logged. The laptop helper is unchanged. Test: `tests/touchpad-keyboard.js`.
+While the touchpad is used, the server must have answered in the last 2 s, or it is asked (`rmWatch`); no answer in 2.5 s =
+new connection (`rmDead`). A phone's ping also makes the server ask the laptop (`rmLaptopCheck`, 8 s). `tests/touchpad-frozen.js`.
 
 **Diagnostic pages** (`/api/…debug…`): only for a signed-in device, and every answer goes through
 `maskSecrets` (a middleware), which replaces any saved key/secret/password with "…" + its last 4.

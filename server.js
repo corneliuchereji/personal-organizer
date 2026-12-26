@@ -1273,7 +1273,7 @@ async function processChatCommand(text, data) {
 // Reports which build is actually running. Deploy problems are otherwise
 // invisible — the app looks fine while serving stale code — so this gives
 // a definitive answer instead of inferring it from behaviour.
-const BUILD_VERSION = '2026-12-25-plane-battle';
+const BUILD_VERSION = '2026-12-26-touchpad-frozen';
 // ═══════════════════════════════════════════════════
 // WEB PUSH — notifications that arrive when the app is closed. VAPID keys are generated once and kept in
 // settings, so there's no extra environment setup: losing them would
@@ -4160,6 +4160,13 @@ app.post('/api/remote/phone-pair', requirePrivate, (req, res) => {
   res.json({ ok:true, token: tok });
 });
 let _rmWss = null;
+// Is the laptop really there? Asked when a phone asks; no answer in 8 s = its link is dead, and the phone is told
+// (it used to take up to 50 s). Not while the laptop is changing its screens: it can't answer then.
+function rmLaptopCheck(){
+  const l = _rmLaptop; if(!rmLaptopOpen() || l.ask || (_rmQueue && _rmQueue.sentAt && Date.now() - _rmQueue.sentAt < 30000)) return;
+  l.ask = setTimeout(() => { l.ask = null; if(_rmQueue && _rmQueue.sentAt && Date.now() - _rmQueue.sentAt < 30000) return; try{ l.terminate(); }catch(e){} }, 8000);
+  try{ l.ping(); }catch(e){}
+}
 function attachRemoteSockets(httpServer){
   let WebSocketServer;
   try{ ({ WebSocketServer } = require('ws')); }
@@ -4176,7 +4183,7 @@ function attachRemoteSockets(httpServer){
       }
     }
     _rmWss.handleUpgrade(req, socket, head, ws => {
-      ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; });
+      ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; clearTimeout(ws.ask); ws.ask = null; });
       if(role === 'laptop'){
         if(_rmLaptop){ try{ _rmLaptop.close(4000,'replaced'); }catch(e){} }
         _rmLaptop = ws; _rmSeen = Date.now();
@@ -4192,7 +4199,7 @@ function attachRemoteSockets(httpServer){
             _rmQueue = null;
           }
         });
-        ws.on('close', () => { if(_rmLaptop === ws){ _rmLaptop = null; _rmSeen = Date.now(); rmTellPhones('laptop off'); } });
+        ws.on('close', () => { clearTimeout(ws.ask); if(_rmLaptop === ws){ _rmLaptop = null; _rmSeen = Date.now(); rmTellPhones('laptop off'); } });
       } else {
         // The phone proves itself with its first message: "auth <token>".
         let authed = false;
@@ -4205,7 +4212,7 @@ function attachRemoteSockets(httpServer){
             else { try{ ws.close(4401,'bad token'); }catch(e){} }
             return;
           }
-          if(m === 'ping'){ try{ ws.send('pong'); }catch(e){} return; }
+          if(m === 'ping'){ try{ ws.send('pong'); }catch(e){} rmLaptopCheck(); return; }
           if(!RM_INPUT_RE.test(m)) return;
           // Remember a held left button, so it is let go even if the phone vanishes (Dec 2026).
           if(m === 'd l') ws.held = true; else if(m === 'u l' || m === 'c l') ws.held = false;

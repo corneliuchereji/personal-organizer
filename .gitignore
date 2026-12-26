@@ -13,3 +13,4 @@ tests/.run-pad/
 tests/.run-drag/
 tests/.run-kb/
 tests/.run-nw/
+tests/.run-frozen/

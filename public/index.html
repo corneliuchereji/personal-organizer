@@ -8207,16 +8207,18 @@ function rmPadStatus(kind, text){
 }
 function rmPadConnect(){
   if(!_pad || !_pad.alive) return;
-  const tok=rmTok();
+  const tok=rmTok(); clearTimeout(_pad.retryT); clearTimeout(_pad.watch); _pad.watch=0; rmAcksLost();
   if(!tok){ rmPadAskTrust(); return; }
   rmPadStatus('', 'Connecting…');
   let ws;
   try{ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/remote/phone'); }
   catch(e){ rmPadStatus('off','Can’t connect'); return; }
   _pad.ws=ws;
+  const P=_pad; let heard=false; setTimeout(()=>{ if(!heard && _pad===P && P.ws===ws && ws.readyState<2) rmDead(); },8000);   // never got through: try again
   ws.onopen=()=>{ ws.send('auth '+tok); _pad.retry=0; };
   ws.onmessage=e=>{
     if(!_pad || _pad.ws!==ws) return;
+    heard=true; _pad.okAt=performance.now(); clearTimeout(_pad.watch); _pad.watch=0;
     if(e.data==='laptop on'){ _pad.laptop=true; rmPadStatus('on', escHtml((_rm&&_rm.host)||'Laptop')+' connected'); rmKbDraw(); }
     else if(e.data==='pong'){ const f=_pad.acks.shift(); if(f) f(_pad.laptop); }
     else if(e.data==='laptop off'){ _pad.laptop=false; rmPadStatus('off','Laptop offline — is it on?'); rmKbDraw(); }
@@ -8262,7 +8264,19 @@ function rmPadSend(msg){
   // A click or a key moves the writing place on the laptop, so what's in the Live box is no longer "just typed".
   if(/^(c |d |dbl|k (?!back|vol|mute|play|f11))/.test(msg)) rmKbCommit();
   if(msg==='d l') _pad.ldown=true; else if(msg==='u l' || msg==='c l') _pad.ldown=false;
-  try{ _pad.ws.send(msg); return true; }catch(e){ return false; }
+  try{ _pad.ws.send(msg); }catch(e){ return false; }
+  rmWatch(); return true;
+}
+// "Connected" must be true: a link can die without a word (phone asleep, another app, Wi-Fi to mobile data) and
+// then the pointer stood still while the screen still said "connected". So while he uses the touchpad the server
+// must have answered in the last 2 s, or it is asked; no answer in 2.5 s = a new connection.
+function rmDead(){
+  const P=_pad; if(!P) return; const ws=P.ws;
+  P.laptop=false; P.ldown=false; rmPadStatus('off','Reconnecting…'); P.ws=null; rmAcksLost(); try{ ws && ws.close(); }catch(e){} rmKbDraw(); rmPadConnect();
+}
+function rmWatch(){
+  const P=_pad; if(!P || P.watch || document.hidden || !P.ws || P.ws.readyState!==1 || performance.now()-(P.okAt||-9e9)<2000) return;
+  const ws=P.ws; P.watch=setTimeout(()=>{ P.watch=0; if(_pad===P && P.ws===ws) rmDead(); },2500); rmPing(null);
 }
 function rmKey(k){
   const K=document.getElementById('padKb');
@@ -8299,7 +8313,8 @@ function rmKbDraw(){
   g('padEnter').hidden=live; g('padEnter').classList.toggle('on',rmKbEnterOn()); g('padEnter').setAttribute('aria-pressed',rmKbEnterOn());
   g('padSend').hidden=live && !wait; g('padSend').disabled=!up || !v && !(live && wait) || !!_pad.kbBusy;
   // Live sends exactly the letters he types; in Send mode the iPhone may correct and capitalise.
-  K.setAttribute('autocorrect',live?'off':'on'); K.setAttribute('autocapitalize',live?'off':'sentences'); K.spellcheck=!live;
+  // Only when it changes: this runs at every letter, and the phone's keyboard shouldn't be told again each time.
+  if(K.getAttribute('autocorrect')!==(live?'off':'on')){ K.setAttribute('autocorrect',live?'off':'on'); K.setAttribute('autocapitalize',live?'off':'sentences'); K.spellcheck=!live; }
   const s=g('padSay'), say=!up && wait ? {t:'Not sent. The text stays here.',bad:1} : _pad.kbSay || {t:live?'Each letter goes at once':'Write, then tap Send'};
   s.textContent=say.t; s.className='pad-say'+(say.bad?' bad':'');
   K.style.height='auto'; K.style.height=Math.min(92,K.scrollHeight+2)+'px';
@@ -8328,7 +8343,7 @@ function rmAcksLost(){ if(!_pad) return; const a=_pad.acks; _pad.acks=[]; a.forE
 function rmKbCheck(done){
   const P=_pad, ws=P.ws; let over=false;
   const fin=ok=>{ if(over || _pad!==P) return; over=true; clearTimeout(t); done(ok); };
-  const t=setTimeout(()=>{ if(over || _pad!==P) return; fin(false); if(P.ws===ws){ P.laptop=false; rmAcksLost(); try{ ws.close(); }catch(e){} rmPadConnect(); } },4000);
+  const t=setTimeout(()=>{ if(over || _pad!==P) return; fin(false); if(P.ws===ws) rmDead(); },4000);
   rmPing(fin);
 }
 const RM_KB_LOST='Connection lost. The last words may not have arrived, so check the laptop.';
@@ -8391,13 +8406,15 @@ function rmKbWire(){
 // swipe is a handful of messages rather than hundreds.
 function rmFlush(){
   if(!_pad) return;
-  _pad.raf=0;
+  cancelAnimationFrame(_pad.raf); clearTimeout(_pad.rafT); _pad.raf=0;
+  for(const k of ['ax','ay','sx','sy']) if(!isFinite(_pad[k])) _pad[k]=0;   // one bad number would stop the pointer for good
   const mx=Math.trunc(_pad.ax), my=Math.trunc(_pad.ay);
   if(mx||my){ _pad.ax-=mx; _pad.ay-=my; rmPadSend('m '+Math.max(-9999,Math.min(9999,mx))+' '+Math.max(-9999,Math.min(9999,my))); }
   const sy=Math.trunc(_pad.sy), sx=Math.trunc(_pad.sx);
   if(sy||sx){ _pad.sy-=sy; _pad.sx-=sx; rmPadSend('s '+Math.max(-99999,Math.min(99999,sy))+' '+Math.max(-99999,Math.min(99999,sx))); }
 }
-function rmQueue(){ if(_pad && !_pad.raf) _pad.raf=requestAnimationFrame(rmFlush); }
+// The phone can drop a screen frame when the app was in the background, so a timer sends the moves if the frame never comes.
+function rmQueue(){ if(!_pad) return; if(!_pad.raf) _pad.raf=requestAnimationFrame(rmFlush); if(performance.now()-(_pad.rafAt||0)>100){ _pad.rafAt=performance.now(); clearTimeout(_pad.rafT); _pad.rafT=setTimeout(rmFlush,100); } }
 function rmPadWire(){
   const A=document.getElementById('padArea'), SC=document.getElementById('padScroll'), hint=document.getElementById('padHint');
   // Only fingers on the touch area count (targetTouches): the finger holding Left must not turn a drag into a scroll.
@@ -8476,10 +8493,12 @@ function rmPadWire(){
   rmKbWire();
 }
 document.addEventListener('visibilitychange', ()=>{
-  if(_pad && document.hidden){ if(_pad.drag || _pad.ldown){ rmPadSend('u l'); _pad.drag=false; const A=document.getElementById('padArea'); if(A) A.classList.remove('dragging'); } return; }
+  if(_pad && document.hidden){ clearTimeout(_pad.watch); _pad.watch=0; if(_pad.drag || _pad.ldown){ rmPadSend('u l'); _pad.drag=false; const A=document.getElementById('padArea'); if(A) A.classList.remove('dragging'); } return; }
   if(!_pad || document.hidden) return;
-  if(!_pad.ws || _pad.ws.readyState>1){ clearTimeout(_pad.retryT); rmPadConnect(); }
+  if(!_pad.ws || _pad.ws.readyState>1) rmPadConnect();
+  else { _pad.okAt=-9e9; rmWatch(); }   // back from another app: is the link still alive?
 });
+window.addEventListener('online', ()=>{ if(_pad && !document.hidden && _pad.ws && _pad.ws.readyState===1){ _pad.okAt=-9e9; rmWatch(); } });
 window.addEventListener('keydown', e=>{ if(e.key==='Escape' && _pad && document.activeElement!==document.getElementById('padKb')) rmPadClose(); });
 
 // ─── WORSHIP SCHEDULE ────────────────────────────────────
@@ -12620,7 +12639,7 @@ function openSettingsTopic(name){
 // Browsers (phones especially) cache the app shell and keep running an old
 // build after a deploy. This shows what's actually running and provides a
 // reliable way to drop the cache and pick up the newest version.
-const APP_BUILD='2026-12-25-plane-battle';
+const APP_BUILD='2026-12-26-touchpad-frozen';
 // ─── OPENING FROM A NOTIFICATION ─────────────────────────
 // A reminder can be for tomorrow (or later), so tapping it has to move the
 // view to THAT day — opening on today showed a different day's events and
